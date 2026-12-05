@@ -59,13 +59,13 @@ Con el servidor en marcha, abre el [tablero de Nancy Couture](http://127.0.0.1:8
 
 ## Mapa de negocios
 
-Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAFRA** y **LIFIORE** muestran su estado «Próximamente». Usa **Volver al mapa** para regresar al exterior.
+Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAFRA** y **LIFIORE** muestran su estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
 
 | Estación | Panel de trabajo |
 | --- | --- |
 | Recepción | Los cuatro carriles de Ventas (CRM). |
-| Taller / Costurera | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
-| Estudio / Oficina superior | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
+| Taller | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
+| Estudio | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
 
 El globo dorado del edificio cuenta todas las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción muestra el conteo de Ventas y Estudio suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
@@ -73,13 +73,13 @@ Las ilustraciones `mapa.png` e `interior.png` se guardan junto a `index.html`. A
 
 ## Editar la oficina
 
-Abre **Editar oficina** en el mapa o en el interior. Selecciona un negocio o una estación para cambiar su nombre, texto, posición y área clicable. Cada vista acepta una ilustración PNG de 1376 × 768 píxeles y permite recuperar la original. En el mapa exterior puedes editar también la dirección, el enlace público de Facebook y los identificadores para las conexiones.
+Abre el menú **⋯** de la barra superior y selecciona **Editar oficina**. Selecciona un negocio o una estación para cambiar su nombre, texto, posición y área clicable. Cada vista acepta una ilustración PNG de 1376 × 768 píxeles y permite recuperar la original. En el mapa exterior puedes editar también la dirección, el enlace público de Facebook y los identificadores para las conexiones.
 
 El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. `project_state.json` sigue siendo la fuente de las tarjetas, departamentos y alertas de trabajo.
 
 ## Conectar y consultar cuentas
 
-Abre **Datos del negocio** y elige una ficha. La dirección habilita un enlace a Google Maps sin clave ni facturación. Para un mapa incrustado, agrega el valor `src` que Google Maps genera en **Compartir → Insertar un mapa**. La Maps Embed API es una alternativa opcional que requiere habilitar facturación y restringir una clave al servicio Maps Embed, cuyo uso se ofrece sin cargo por solicitud. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) · [Ayuda de Google Maps](https://support.google.com/maps/answer/7101463?hl=es) · [Maps Embed API](https://developers.google.com/maps/documentation/embed/quickstart)
+En el menú **⋯**, abre **Datos del negocio** y elige una ficha. La dirección habilita un enlace a Google Maps sin clave ni facturación. Para un mapa incrustado, agrega el valor `src` que Google Maps genera en **Compartir → Insertar un mapa**. La Maps Embed API es una alternativa opcional que requiere habilitar facturación y restringir una clave al servicio Maps Embed, cuyo uso se ofrece sin cargo por solicitud. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) · [Ayuda de Google Maps](https://support.google.com/maps/answer/7101463?hl=es) · [Maps Embed API](https://developers.google.com/maps/documentation/embed/quickstart)
 
 ### Facebook
 

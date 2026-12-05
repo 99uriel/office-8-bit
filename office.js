@@ -462,7 +462,7 @@
       }
       applyOffice(await requestJson("/api/office", payload));
       editor.close();
-      byId("scene-notice").textContent = "Configuración de la oficina guardada.";
+      setSceneNotice("Configuración de la oficina guardada.", true);
     } catch (error) {
       editorStatus.textContent = error.status === 409
         ? "Otra ventana guardó cambios. Recarga la configuración antes de volver a editar."

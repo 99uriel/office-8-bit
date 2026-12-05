@@ -1,5 +1,16 @@
 @import url("styles.css");
 
+:root {
+  color-scheme: dark;
+  --primary-background: #2D2520;
+  --secondary-background: #3B3028;
+  --text-and-accents: #F4E7D3;
+  --office-canvas: #181818;
+  --office-border: #806C52;
+  --office-brand-gold: #A98042;
+  --office-gold-ink: #1B1108;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -11,11 +22,15 @@
 }
 
 body {
-  background-color: var(--primary-background);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100svh;
+  overflow: hidden;
+  background-color: var(--office-canvas);
   color: var(--text-and-accents);
   font-family: Georgia, "Times New Roman", serif;
   line-height: 1.5;
-  padding: clamp(12px, 2.4vw, 32px);
+  padding: 5px;
 }
 
 button:focus-visible {
@@ -25,30 +40,69 @@ button:focus-visible {
 
 .site-header,
 .map-section {
-  max-width: 1376px;
-  max-width: min(1376px, max(920px, calc((100svh - 220px) * 1.792)));
+  width: 100%;
+  max-width: none;
   margin-inline: auto;
 }
 
 .site-header {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: center;
-  gap: 8px 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--highlights);
+  gap: 6px 20px;
+  min-height: 55px;
+  padding: 7px 15px;
+  border: 1px solid var(--office-border);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background-color: var(--primary-background);
 }
 
 .brand h1 {
-  font-size: clamp(1.45rem, 3vw, 2.25rem);
-  font-weight: 600;
-  letter-spacing: 0.115em;
-  line-height: 1.15;
-  text-transform: uppercase;
+  font: 700 1rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
-.brand span,
+.brand-bits {
+  display: inline-block;
+  padding-inline: 4px;
+  background-color: var(--office-brand-gold);
+  color: var(--office-gold-ink);
+}
+
+.scene-route,
+.route-part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.scene-route {
+  margin-inline-end: auto;
+  font: 0.83rem/1.35 system-ui, sans-serif;
+}
+
+.scene-route [aria-current="location"] {
+  font-weight: 700;
+}
+
+.scene-route button {
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.scene-route button:hover {
+  background-color: var(--secondary-background);
+}
+
 .scene-notice,
 .status-bar,
 .pin-detail,
@@ -57,49 +111,146 @@ button:focus-visible {
   font-size: 0.82rem;
 }
 
-.brand span {
-  display: block;
-  margin-top: 4px;
-}
-
 .status-bar {
   color: var(--text-and-accents);
   opacity: 0.85;
 }
 
-.scene-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 16px;
-  padding-block: clamp(10px, 2vw, 20px) 12px;
+#status-bar:not(.visually-hidden) {
+  flex-basis: 100%;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--highlights);
 }
 
-.scene-toolbar h2,
+.office-menu {
+  position: relative;
+  margin-inline-start: auto;
+  font-family: system-ui, sans-serif;
+}
+
+.office-menu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 36px;
+  min-height: 34px;
+  padding-inline: 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  list-style: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.office-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.office-menu > summary:focus-visible {
+  outline: 2px solid var(--text-and-accents);
+  outline-offset: 2px;
+}
+
+.office-menu[open] > summary,
+.office-menu > summary:hover {
+  border-color: var(--office-border);
+  background-color: var(--secondary-background);
+}
+
+.office-menu-items {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc(100% + 5px);
+  inset-inline-end: 0;
+  display: grid;
+  width: max-content;
+  max-width: calc(100vw - 42px);
+  gap: 3px;
+  padding: 5px;
+  border: 1px solid var(--office-border);
+  border-radius: 5px;
+  background-color: var(--primary-background);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 38%);
+}
+
+.office-menu-items button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-and-accents);
+  text-align: start;
+  letter-spacing: normal;
+}
+
+.office-menu-items button:hover {
+  background-color: var(--secondary-background);
+}
+
+.office-menu-items button:focus-visible {
+  outline-offset: -2px;
+}
+
+.map-section {
+  position: relative;
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  place-items: center;
+}
+
+#scene-notice:not(.visually-hidden) {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 8px;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 24px);
+  padding: 5px 9px;
+  border: 1px solid var(--office-border);
+  border-radius: 3px;
+  background-color: var(--primary-background);
+}
+
 .drawer-heading h2 {
   font-size: clamp(1.25rem, 2.4vw, 1.75rem);
   line-height: 1.2;
 }
 
-.scene-toolbar h2:focus {
-  outline: none;
-}
-
-.scene-notice,
 .drawer-heading p {
   margin-top: 4px;
+}
+
+.office-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  place-items: center;
+  border: 1px solid var(--office-border);
+  border-radius: 0 0 8px 8px;
+  background-color: var(--primary-background);
 }
 
 .scene {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
   aspect-ratio: 1376 / 768;
   overflow: hidden;
-  background: var(--secondary-background);
-  outline: 1px solid var(--highlights);
-  border-radius: 12px;
-  box-shadow: 0 16px 36px -24px var(--text-and-accents);
+  border-radius: 0 0 7px 7px;
+  background-color: var(--secondary-background);
+}
+
+.office-stage:has(> .station-drawer[open]) > .scene {
+  border-radius: 0;
 }
 
 .scene-layer,
@@ -164,9 +315,9 @@ button:focus-visible {
 }
 
 .scene-hotspots polygon:hover {
-  fill: var(--highlights);
-  fill-opacity: 0.22;
-  stroke: var(--highlights);
+  fill: var(--primary-background);
+  fill-opacity: 0.24;
+  stroke: var(--text-and-accents);
 }
 
 .scene-pin {
@@ -175,16 +326,16 @@ button:focus-visible {
   top: var(--y);
   transform: translate(-50%, -50%);
   max-width: 38%;
-  min-height: 44px;
-  padding: 5px clamp(7px, 1.5vw, 18px);
-  border: 1px solid var(--highlights);
-  border-radius: 7px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--office-border);
+  border-radius: 2px;
   background-color: var(--primary-background);
   color: var(--text-and-accents);
-  font: 700 clamp(0.72rem, 1.65vw, 1.1rem)/1.1 Georgia, "Times New Roman", serif;
+  font: 700 clamp(0.66rem, 1.6cqi, 0.75rem)/1.15 ui-monospace, "Cascadia Mono", Consolas, monospace;
   text-align: center;
   cursor: pointer;
-  box-shadow: 0 3px 11px -2px var(--text-and-accents);
+  box-shadow: 2px 2px 0 var(--office-border);
   transition: background-color 180ms ease, transform 180ms ease;
 }
 
@@ -196,34 +347,38 @@ button:focus-visible {
 }
 
 .scene-pin:focus-visible {
-  outline: 2px solid var(--primary-background);
-  box-shadow: 0 0 0 5px var(--text-and-accents);
+  outline: 2px solid var(--text-and-accents);
+  box-shadow: 0 0 0 5px var(--primary-background);
 }
 
-.scene-pin--main {
-  color: var(--primary-background);
-  background-color: var(--text-and-accents);
-}
-
-.scene-pin--main:hover,
-.scene-pin--main:focus-visible {
-  color: var(--text-and-accents);
-}
-
-.scene-pin--coming {
-  background-color: var(--secondary-background);
-}
-
-.scene-pin--coming:hover,
-.scene-pin--coming:focus-visible {
-  background-color: var(--primary-background);
+.scene-pin[aria-pressed="true"] {
+  border-color: var(--office-gold-ink);
+  background-color: var(--highlights);
+  color: var(--office-gold-ink);
 }
 
 .pin-detail {
   display: block;
-  margin-top: 4px;
-  font-size: clamp(0.58rem, 1.05vw, 0.78rem);
+  margin-top: 3px;
+  font-size: clamp(0.58rem, 1.5cqi, 0.6875rem);
   font-weight: 500;
+}
+
+@container (max-width: 480px) {
+  .scene-pin {
+    padding-inline: 6px;
+  }
+
+  .scene-interior .pin-detail {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .scene-pin {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .visually-hidden {
@@ -244,9 +399,9 @@ button:focus-visible {
   min-width: 25px;
   padding: 3px 6px;
   border: 1px solid var(--text-and-accents);
-  border-radius: 999px;
+  border-radius: 2px;
   color: var(--text-and-accents);
-  font: 750 0.72rem/1.2 system-ui, sans-serif;
+  font: 750 0.72rem/1.2 ui-monospace, Consolas, monospace;
   text-align: center;
   pointer-events: none;
 }
@@ -259,46 +414,47 @@ button:focus-visible {
 
 .scene-alert.has-pending {
   background-color: var(--highlights);
-  box-shadow: 0 0 0 3px var(--primary-background), 0 0 14px var(--highlights);
+  color: var(--office-gold-ink);
+  box-shadow: 2px 2px 0 var(--office-gold-ink);
 }
 
 .station-drawer {
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(1080px, 90vw);
+  position: static;
+  width: 100%;
+  min-width: 0;
   max-width: none;
-  height: 100%;
-  max-height: none;
-  border: none;
-  border-left: 1px solid var(--highlights);
-  padding: clamp(16px, 2.7vw, 32px);
+  padding: clamp(12px, 2vw, 20px);
+  border: 0;
+  border-block-start: 1px solid var(--office-border);
   background-color: var(--primary-background);
   color: var(--text-and-accents);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  transform: translateX(100%);
-  transition:
-    transform 320ms cubic-bezier(0.2, 0.65, 0.3, 1),
-    display 320ms allow-discrete,
-    overlay 320ms allow-discrete;
 }
 
-.station-drawer[open] {
-  transform: translateX(0);
+#btn-expand-station {
+  display: none;
 }
 
-@starting-style {
-  .station-drawer[open] {
-    transform: translateX(100%);
+@media (min-width: 800px) {
+  .office-stage:has(> .station-drawer[open]) {
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    transition: grid-template-columns 260ms ease;
   }
-}
 
-.station-drawer::backdrop {
-  background: rgb(57 43 36 / 55%);
-}
+  .office-stage.is-expanded:has(> .station-drawer[open]) {
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  }
 
-body:has(.station-drawer[open]) {
-  overflow: hidden;
+  .station-drawer {
+    max-height: max(20rem, calc(100svh - 4.5rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--office-border);
+  }
+
+  #btn-expand-station {
+    display: inline-block;
+  }
 }
 
 .drawer-content {
@@ -307,11 +463,26 @@ body:has(.station-drawer[open]) {
 
 .drawer-heading {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--highlights);
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--office-border);
+}
+
+.drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.drawer-actions .btn-secondary {
+  min-height: 34px;
+  padding: 5px 9px;
+  border-color: var(--office-border);
+  border-radius: 2px;
+  font-size: 0.78rem;
 }
 
 .controls {
@@ -334,7 +505,7 @@ body:has(.station-drawer[open]) {
   display: flex;
   flex-wrap: wrap;
   background-color: var(--secondary-background);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 6px;
 }
 
@@ -356,7 +527,7 @@ body:has(.station-drawer[open]) {
 .btn-primary {
   background-color: var(--text-and-accents);
   color: var(--primary-background);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   padding: 9px 14px;
   border-radius: 6px;
   cursor: pointer;
@@ -393,7 +564,7 @@ body:has(.station-drawer[open]) {
 
 .swimlane {
   background-color: var(--secondary-background);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 8px;
   padding: 16px;
   min-height: 200px;
@@ -406,7 +577,7 @@ body:has(.station-drawer[open]) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--highlights);
+  border-bottom: 1px solid var(--office-border);
   padding-bottom: 10px;
 }
 
@@ -417,7 +588,7 @@ body:has(.station-drawer[open]) {
 
 .badge {
   background-color: var(--primary-background);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   color: var(--text-and-accents);
   font-family: system-ui, -apple-system, sans-serif;
   font-size: 0.75rem;
@@ -442,7 +613,7 @@ body:has(.station-drawer[open]) {
 
 .card {
   background-color: var(--primary-background);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-left: 4px solid var(--text-and-accents);
   border-radius: 6px;
   padding: 14px;
@@ -484,7 +655,7 @@ body:has(.station-drawer[open]) {
 .card-actions button {
   background-color: var(--secondary-background);
   color: var(--text-and-accents);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 4px;
   padding: 4px 8px;
   font-size: 0.75rem;
@@ -493,6 +664,7 @@ body:has(.station-drawer[open]) {
 
 .card-actions button:hover:not(:disabled) {
   background-color: var(--highlights);
+  color: var(--office-gold-ink);
 }
 
 .card-actions button:disabled {
@@ -501,15 +673,14 @@ body:has(.station-drawer[open]) {
 }
 
 .modal::backdrop {
-  background-color: var(--text-and-accents);
-  opacity: 0.96;
+  background: rgb(24 19 16 / 75%);
 }
 
 .modal {
   margin: auto;
   background-color: var(--primary-background);
   color: var(--text-and-accents);
-  border: 2px solid var(--highlights);
+  border: 2px solid var(--office-border);
   border-radius: 8px;
   padding: 24px;
   width: 90%;
@@ -537,7 +708,7 @@ body:has(.station-drawer[open]) {
 .form-group select {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 4px;
   background-color: var(--primary-background);
   color: var(--text-and-accents);
@@ -553,7 +724,7 @@ body:has(.station-drawer[open]) {
 .btn-secondary {
   background-color: var(--secondary-background);
   color: var(--text-and-accents);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   padding: 8px 14px;
   border-radius: 6px;
   cursor: pointer;
@@ -572,11 +743,6 @@ body:has(.station-drawer[open]) {
 
 
 @media (max-width: 600px) {
-  .station-drawer {
-    width: 100%;
-    border-left: none;
-  }
-
   .dept-btn {
     padding-inline: 10px;
   }
@@ -586,23 +752,18 @@ body:has(.station-drawer[open]) {
   .scene-layer,
   .scene-pin,
   .scene-hotspots polygon,
-  .station-drawer,
+  .office-stage:has(> .station-drawer[open]),
   .card {
     transition: none;
   }
 }
 
-.scene-actions,
 .office-footer-actions,
 .office-connection-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.scene-actions {
-  font-family: system-ui, sans-serif;
 }
 
 .office-dialog {
@@ -612,7 +773,7 @@ body:has(.station-drawer[open]) {
   max-height: calc(100% - 24px);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 12px;
   background: var(--primary-background);
   color: var(--text-and-accents);
@@ -622,7 +783,7 @@ body:has(.station-drawer[open]) {
 }
 
 .office-dialog::backdrop {
-  background: rgb(57 43 36 / 55%);
+  background: rgb(24 19 16 / 65%);
 }
 
 body:has(.office-dialog[open]) {
@@ -641,7 +802,7 @@ body:has(.office-dialog[open]) {
 }
 
 .office-dialog-heading {
-  border-bottom: 1px solid var(--highlights);
+  border-bottom: 1px solid var(--office-border);
 }
 
 .office-dialog-heading h2,
@@ -664,7 +825,7 @@ body:has(.office-dialog[open]) {
   z-index: 1;
   bottom: 0;
   justify-content: flex-end;
-  border-top: 1px solid var(--highlights);
+  border-top: 1px solid var(--office-border);
 }
 
 #office-editor-status {
@@ -712,7 +873,7 @@ body:has(.office-dialog[open]) {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 5px;
   background: var(--primary-background);
   color: var(--text-and-accents);
@@ -734,7 +895,7 @@ body:has(.office-dialog[open]) {
   gap: 10px;
   min-width: 0;
   padding: 10px 12px 12px;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 5px;
 }
 
@@ -774,7 +935,7 @@ body:has(.office-dialog[open]) {
   max-width: 55%;
   padding: 3px 8px;
   overflow-wrap: anywhere;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 4px;
   background: var(--text-and-accents);
   color: var(--primary-background);
@@ -796,7 +957,7 @@ body:has(.office-dialog[open]) {
   gap: 8px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
@@ -829,6 +990,7 @@ body:has(.office-dialog[open]) {
   padding: 1px 5px;
   border-radius: 18px;
   background: var(--highlights);
+  color: var(--office-gold-ink);
   font-weight: 700;
 }
 
@@ -915,7 +1077,7 @@ body:has(.office-dialog[open]) {
   max-width: 100%;
   gap: 4px;
   padding: 3px;
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 8px;
   background: var(--secondary-background);
   font-family: system-ui, sans-serif;
@@ -966,7 +1128,7 @@ body:has(.office-dialog[open]) {
 
 .marketing-dashboard-header {
   padding-block: 5px 15px;
-  border-bottom: 1px solid var(--highlights);
+  border-bottom: 1px solid var(--office-border);
 }
 
 .marketing-dashboard-header h3,
@@ -1015,9 +1177,9 @@ body:has(.office-dialog[open]) {
   gap: 15px;
   min-width: 0;
   padding: clamp(14px, 2vw, 20px);
-  border: 1px solid var(--highlights);
+  border: 1px solid var(--office-border);
   border-radius: 9px;
-  background-color: color-mix(in srgb, var(--primary-background), white 36%);
+  background-color: color-mix(in srgb, var(--primary-background) 72%, var(--secondary-background));
 }
 
 .marketing-card-header {
@@ -1044,7 +1206,7 @@ body:has(.office-dialog[open]) {
 
 .marketing-provider-status:is([data-state="connected"], [data-state="manual"]) {
   border-color: var(--highlights);
-  background: color-mix(in srgb, var(--secondary-background), white 30%);
+  background: color-mix(in srgb, var(--secondary-background) 80%, var(--office-border));
 }
 
 .marketing-provider-status[data-state="error"] {

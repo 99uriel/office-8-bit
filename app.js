@@ -7,13 +7,13 @@ const STATIONS = {
     departments: ["Ventas"]
   },
   taller: {
-    title: "Taller / Costurera",
+    title: "Taller",
     summary: "Infraestructura Actual · Producción",
     departments: ["Ventas", "Marketing", "Propuestas"],
     swimlane: INFRASTRUCTURE_LANE
   },
   estudio: {
-    title: "Estudio / Oficina superior",
+    title: "Estudio",
     summary: "Marketing y Propuestas",
     departments: ["Marketing", "Propuestas"]
   }
@@ -31,7 +31,14 @@ let busy = true;
 const sceneEl = document.getElementById("scene");
 const sceneTitleEl = document.getElementById("scene-title");
 const sceneNoticeEl = document.getElementById("scene-notice");
+const officeMenu = document.getElementById("office-menu");
 const backToMapButton = document.getElementById("btn-back-to-map");
+const backToRoomButton = document.getElementById("btn-back-to-room");
+const businessRoute = document.getElementById("scene-route-business");
+const stationRoute = document.getElementById("scene-route-station");
+const stationRouteLabel = document.getElementById("scene-route-station-label");
+const officeStage = document.getElementById("office-stage");
+const expandStationButton = document.getElementById("btn-expand-station");
 const sceneLayers = sceneEl.querySelectorAll("[data-layer]");
 const sceneAlerts = sceneEl.querySelectorAll("[data-alert]");
 const stationDrawer = document.getElementById("station-drawer");
@@ -125,26 +132,50 @@ async function refreshState() {
   }
 }
 
-function renderSceneTitle() {
+function renderSceneLocation() {
   const isInterior = sceneEl.dataset.view === "interior";
   const businessName = window.office?.nameOf("nancy") || "Nancy Couture";
+  const activeStation = isInterior && stationDrawer.open ? stationTrigger : null;
   sceneTitleEl.textContent = isInterior ? "Interior de " + businessName : "Mapa de negocios";
+  businessRoute.hidden = !isInterior;
+  backToRoomButton.textContent = businessName;
+  stationRoute.hidden = !activeStation;
+  backToMapButton.setAttribute("aria-current", isInterior ? "false" : "location");
+  backToRoomButton.setAttribute("aria-current", isInterior && !activeStation ? "location" : "false");
+
+  if (activeStation) {
+    const label = window.office?.nameOf(activeStation.dataset.location, currentStation.title) || currentStation.title;
+    stationTitleEl.textContent = label;
+    stationRouteLabel.textContent = label;
+  }
+  for (const button of sceneEl.querySelectorAll(".scene-interior button[data-location]")) {
+    button.setAttribute("aria-pressed", String(button === activeStation));
+  }
+}
+
+function setStationExpanded(expanded) {
+  officeStage.classList.toggle("is-expanded", expanded);
+  expandStationButton.setAttribute("aria-pressed", String(expanded));
 }
 
 function setScene(view) {
   const isInterior = view === "interior";
   sceneEl.dataset.view = view;
+  officeMenu.open = false;
   for (const layer of sceneLayers) layer.inert = layer.dataset.layer !== view;
-  backToMapButton.hidden = !isInterior;
-  renderSceneTitle();
-  sceneNoticeEl.textContent = isInterior ? "Selecciona una estación." : "Selecciona un negocio.";
+  if (!isInterior && stationDrawer.open) stationDrawer.close();
+  renderSceneLocation();
+  setSceneNotice(isInterior ? "Selecciona una estación." : "Selecciona un negocio.");
   const focusTarget = isInterior ? sceneTitleEl : sceneEl.querySelector('button[data-location="nancy"]');
   focusTarget.focus({ preventScroll: true });
 }
 
 function openStation(location) {
+  const trigger = sceneEl.querySelector(`button[data-location="${location}"]`);
+  if (stationDrawer.open && stationTrigger === trigger) return;
+  officeMenu.open = false;
   currentStation = STATIONS[location];
-  stationTrigger = sceneEl.querySelector(`button[data-location="${location}"]`);
+  stationTrigger = trigger;
   stationTitleEl.textContent = window.office?.nameOf(location, currentStation.title) || currentStation.title;
   stationSummaryEl.textContent = currentStation.summary;
   for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
@@ -152,7 +183,8 @@ function openStation(location) {
   }
   deptTabsEl.hidden = currentStation.departments.length === 1;
   selectDepartment(currentStation.departments[0]);
-  stationDrawer.showModal();
+  if (!stationDrawer.open) stationDrawer.show();
+  renderSceneLocation();
   stationDrawer.scrollTop = 0;
 }
 
@@ -208,8 +240,14 @@ async function mutateState(payload) {
   }
 }
 
+function setSceneNotice(message, visible = false) {
+  sceneNoticeEl.textContent = message;
+  sceneNoticeEl.classList.toggle("visually-hidden", !visible);
+}
+
 function setStatus(message) {
   statusBarEl.textContent = message;
+  statusBarEl.classList.toggle("visually-hidden", !message.startsWith("Error"));
   drawerStatusEl.textContent = message;
 }
 
@@ -378,15 +416,38 @@ sceneEl.addEventListener("click", (event) => {
   } else if (location === "lafra" || location === "lifiore") {
     window.office?.useBusiness(location);
     const businessName = window.office?.nameOf(location) || location.toUpperCase();
-    sceneNoticeEl.textContent = businessName + " abrirá próximamente.";
+    setSceneNotice(businessName + " abrirá próximamente.", true);
   } else {
     openStation(location);
   }
 });
 
 backToMapButton.addEventListener("click", () => setScene("exterior"));
+backToRoomButton.addEventListener("click", () => {
+  if (stationDrawer.open) stationDrawer.close();
+  else sceneTitleEl.focus({ preventScroll: true });
+});
+expandStationButton.addEventListener("click", () => {
+  setStationExpanded(!officeStage.classList.contains("is-expanded"));
+});
 document.getElementById("btn-close-station").addEventListener("click", () => stationDrawer.close());
-stationDrawer.addEventListener("close", () => stationTrigger?.focus({ preventScroll: true }));
+stationDrawer.addEventListener("close", () => {
+  if (stationDrawer.open) return;
+  setStationExpanded(false);
+  renderSceneLocation();
+  if (sceneEl.dataset.view === "interior") stationTrigger?.focus();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
+  if (officeMenu.open) {
+    event.preventDefault();
+    officeMenu.open = false;
+    officeMenu.querySelector("summary").focus();
+  } else if (stationDrawer.open) {
+    event.preventDefault();
+    stationDrawer.close();
+  }
+});
 
 deptTabsEl.addEventListener("click", (event) => {
   const button = event.target.closest(".dept-btn");
@@ -408,5 +469,5 @@ function escapeHtml(text) {
 
 initialize();
 document.addEventListener("visibilitychange", refreshState);
-document.addEventListener("officechange", renderSceneTitle);
+document.addEventListener("officechange", renderSceneLocation);
 window.setInterval(refreshState, 10000);
