@@ -1,0 +1,33 @@
+{
+  "project": "Nancy Couture",
+  "theme": {
+    "palette": {
+      "primary_background": "#F7F3EB",
+      "secondary_background": "#EAE0CE",
+      "text_and_accents": "#392B24",
+      "highlights": "#C5AC81"
+    }
+  },
+  "swimlanes": [
+    "Infraestructura Actual",
+    "Proyectos Pendientes",
+    "Cosas por Modificar",
+    "Cosas por Añadir"
+  ],
+  "departments": {
+    "Ventas": {
+      "cards": []
+    },
+    "Marketing": {
+      "cards": []
+    },
+    "Propuestas": {
+      "cards": []
+    }
+  },
+  "agent_orquestation": {
+    "Codex": "Infraestructura y Código",
+    "Gemini": "Analítica y Previsualización",
+    "Claude": "Redacción y Estrategia"
+  }
+}

@@ -1,0 +1,154 @@
+# OFFICE 8-BIT
+
+Oficina virtual de Nancy Couture para Windows, con mapa, departamentos y tablero de Marketing.
+
+## Arquitectura
+
+| Ubicación | Uso |
+| --- | --- |
+| `project_state.json` | Estado maestro del proyecto. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
+| [`styles.css`](styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
+| [`server.py`](server.py) | Servidor HTTP local y API de lectura y actualización del estado. |
+| [`index.html`](index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
+| [`board.css`](board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. |
+| [`app.js`](app.js) | Coordina la navegación y las tarjetas a través de la API local. |
+| [`office.js`](office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
+| `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
+| `office-assets/` | Ilustraciones que se cargan desde el editor. |
+| [`mapa.png`](mapa.png) | Ilustración del mapa exterior de los tres negocios. |
+| [`interior.png`](interior.png) | Ilustración del interior de Nancy Couture con las tres estaciones. |
+| `Escritorio/Oficina Nancy Couture.exe` | Aplicación de Windows con la vista del mapa integrada. |
+| [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
+| `Ventas/` | Materiales y avances de ventas. |
+| `Marketing/` | Materiales, análisis y campañas de marketing. |
+| `Propuestas/` | Documentos y borradores de propuestas. |
+
+## Preparar una copia del repositorio
+
+Abre PowerShell en la raíz de la copia. Para inicializar el archivo maestro con los carriles y departamentos vacíos, ejecuta este comando.
+
+```powershell
+if (-not (Test-Path -LiteralPath 'project_state.json')) {
+    Copy-Item -LiteralPath 'project_state.example.json' -Destination 'project_state.json'
+}
+```
+
+Para compilar la aplicación de escritorio en Windows x64, ejecuta el siguiente comando. El script descarga el SDK oficial de WebView2 de la versión indicada y compila el ejecutable en `Escritorio`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Escritorio\compilar.ps1
+```
+
+Los datos de trabajo, la configuración local, las credenciales y los reportes pertenecen a cada instalación. La plantilla inicial trae únicamente la estructura del estado maestro.
+
+## Abrir la oficina en Windows
+
+Abre `Escritorio/Oficina Nancy Couture.exe` con doble clic. También puedes usar [iniciar_tablero.bat](iniciar_tablero.bat) desde la raíz. La oficina abre en el mapa de negocios dentro de su propia ventana.
+
+La aplicación de Windows x64 usa Python 3 y el runtime de Microsoft Edge WebView2. Inicia el servidor local en un puerto libre y lo cierra al salir de la ventana. Mantén la carpeta `Escritorio` dentro del proyecto para que el ejecutable encuentre los archivos compartidos.
+
+## Abrir en el navegador
+
+Para usar la versión web, ejecuta estos comandos en PowerShell.
+
+```powershell
+python server.py
+```
+
+Con el servidor en marcha, abre el [tablero de Nancy Couture](http://127.0.0.1:8080). Puedes detener el servidor con `Ctrl+C` en la terminal.
+
+## Mapa de negocios
+
+Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAFRA** y **LIFIORE** muestran su estado «Próximamente». Usa **Volver al mapa** para regresar al exterior.
+
+| Estación | Panel de trabajo |
+| --- | --- |
+| Recepción | Los cuatro carriles de Ventas (CRM). |
+| Taller / Costurera | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
+| Estudio / Oficina superior | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
+
+El globo dorado del edificio cuenta todas las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción muestra el conteo de Ventas y Estudio suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
+
+Las ilustraciones `mapa.png` e `interior.png` se guardan junto a `index.html`. Ambas miden 1376 × 768 píxeles. Para conservar la alineación de las áreas clicables al sustituirlas, mantén la proporción y el encuadre de cada ilustración.
+
+## Editar la oficina
+
+Abre **Editar oficina** en el mapa o en el interior. Selecciona un negocio o una estación para cambiar su nombre, texto, posición y área clicable. Cada vista acepta una ilustración PNG de 1376 × 768 píxeles y permite recuperar la original. En el mapa exterior puedes editar también la dirección, el enlace público de Facebook y los identificadores para las conexiones.
+
+El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. `project_state.json` sigue siendo la fuente de las tarjetas, departamentos y alertas de trabajo.
+
+## Conectar y consultar cuentas
+
+Abre **Datos del negocio** y elige una ficha. La dirección habilita un enlace a Google Maps sin clave ni facturación. Para un mapa incrustado, agrega el valor `src` que Google Maps genera en **Compartir → Insertar un mapa**. La Maps Embed API es una alternativa opcional que requiere habilitar facturación y restringir una clave al servicio Maps Embed, cuyo uso se ofrece sin cargo por solicitud. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) · [Ayuda de Google Maps](https://support.google.com/maps/answer/7101463?hl=es) · [Maps Embed API](https://developers.google.com/maps/documentation/embed/quickstart)
+
+### Facebook
+
+Guarda el ID de una **Página de Facebook** en el editor. Usa un token de esa Página emitido por Meta para una cuenta con acceso a ella. Las vistas, el alcance y la audiencia requieren `read_insights` y `pages_read_engagement`. Para obtener el token mediante la lista de Páginas administradas se usa `pages_show_list`. El conteo de conversaciones requiere además el acceso de mensajería aplicable, incluido `pages_messaging`. Meta puede limitar ciertas métricas por permisos y tamaño de la audiencia. [API de Páginas](https://developers.facebook.com/documentation/pages-api/overview) · [Page Insights](https://developers.facebook.com/docs/graph-api/reference/insights/) · [API de conversaciones](https://developers.facebook.com/docs/graph-api/reference/page/conversations/)
+
+La ficha muestra visualizaciones y alcance de 28 días, seguidores y los desgloses agregados que Meta devuelva. La actividad resume comentarios y reacciones de hasta 10 publicaciones recientes y conversaciones sin leer de hasta 25 conversaciones consultadas. Los avisos opcionales funcionan por consulta periódica mientras la oficina está abierta. Los resultados dependen de las métricas y permisos que devuelva la Página.
+
+### Google Business Profile
+
+Guarda el ID numérico de la ubicación de Google Business Profile en el editor. El proyecto de Google necesita acceso aprobado a Business Profile APIs y un cliente OAuth que haya recibido autorización de la cuenta administradora con el alcance `https://www.googleapis.com/auth/business.manage`. **Consultar rendimiento** muestra 28 días de impresiones en Búsqueda y Maps, clics al sitio y al botón de llamada, y solicitudes de indicaciones. [Requisitos de Google](https://developers.google.com/my-business/content/prereqs) · [OAuth](https://developers.google.com/my-business/content/implement-oauth) · [API de rendimiento](https://developers.google.com/my-business/reference/performance/rest/v1/locations/fetchMultiDailyMetricsTimeSeries)
+
+### Guardar credenciales en Windows
+
+En **Administrador de credenciales → Credenciales de Windows → Agregar una credencial genérica**, usa el nombre de la tabla como destino. Escribe `Nancy Couture` como nombre de usuario y pega el valor correspondiente en el campo de contraseña. Crea una entrada por valor. La aplicación también acepta variables de entorno con esos mismos nombres para sesiones de desarrollo.
+
+| Credencial genérica | Valor |
+| --- | --- |
+| `NANCY_FACEBOOK_TOKEN_NANCY_COUTURE` | Token de Página de Nancy Couture. Para los otros negocios, usa `NANCY_FACEBOOK_TOKEN_LAFRA` o `NANCY_FACEBOOK_TOKEN_LIFIORE`. |
+| `NANCY_GOOGLE_BUSINESS_CLIENT_ID` | ID del cliente OAuth autorizado para Business Profile. |
+| `NANCY_GOOGLE_BUSINESS_CLIENT_SECRET` | Secreto del cliente OAuth. |
+| `NANCY_GOOGLE_BUSINESS_REFRESH_TOKEN` | Token de actualización de la cuenta administradora. |
+| `NANCY_GOOGLE_MAPS_EMBED_KEY` | Clave opcional y restringida a Maps Embed API. Google la recibe al mostrar el mapa. |
+
+## Tablero de Marketing
+
+Entra a **Nancy Couture → Estudio → Marketing**. **Resultados** reúne las cifras de Facebook, del Perfil de Empresa en Google y los pendientes de Marketing. **Actualizar** consulta las cuentas configuradas. **Plan de trabajo** abre los carriles de tarjetas del departamento.
+
+Cuando una cuenta aún no devuelve métricas, usa **Registrar cifras** para capturar las de un reporte de 28 días. Selecciona la plataforma y la fecha de cierre. Deja en blanco las métricas que el reporte no incluye y escribe `0` cuando la fuente confirme cero. El tablero indica si usa cifras de la cuenta o el último registro manual de esa fuente. Los avisos de actividad de Facebook requieren acceso a Meta.
+
+La primera captura crea `Marketing/reportes.json`. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing se administran en `project_state.json` con el flujo habitual de tarjetas.
+
+## Flujo de trabajo
+
+Cada departamento usa los mismos cuatro carriles visuales, en el orden de `swimlanes`.
+
+1. **Infraestructura Actual** reúne recursos, procesos y entregables que ya están en uso.
+2. **Proyectos Pendientes** reúne iniciativas que esperan ejecución.
+3. **Cosas por Modificar** reúne cambios solicitados a elementos existentes.
+4. **Cosas por Añadir** reúne elementos nuevos por incorporar.
+
+Al crear una tarjeta, agrégala a `departments.<departamento>.cards` con un `id` único y estable, un `title` y un `swimlane` que coincida exactamente con uno de los nombres del estado maestro. Para cambiarla de carril, actualiza `swimlane` sin cambiar su `id`. Si la tarjeta referencia un archivo, usa una ruta relativa a la raíz del proyecto.
+
+## Paleta Couture Luxury
+
+Los colores de `theme.palette` en `project_state.json` deben coincidir con las variables de `:root` en `styles.css`.
+
+| Clave en el estado maestro | Variable CSS | Valor |
+| --- | --- | --- |
+| `primary_background` | `--primary-background` | `#F7F3EB` |
+| `secondary_background` | `--secondary-background` | `#EAE0CE` |
+| `text_and_accents` | `--text-and-accents` | `#392B24` |
+| `highlights` | `--highlights` | `#C5AC81` |
+
+## Colaboración entre agentes
+
+| Agente | Responsabilidad |
+| --- | --- |
+| Codex | **Infraestructura y Código.** Mantiene la estructura local, las integraciones y el código del proyecto. |
+| Gemini | **Analítica y Previsualización.** Analiza datos y revisa las previsualizaciones de los entregables. |
+| Claude | **Redacción y Estrategia.** Prepara textos y desarrolla propuestas y planes. |
+
+Los tres agentes consultan `project_state.json` antes de trabajar y registran ahí los cambios de sus tarjetas. La sincronización requiere acceso a la misma carpeta local. Si un agente trabaja fuera de ella, puede preparar el cambio para que un agente con acceso lo aplique siguiendo este protocolo.
+
+### Lectura y actualización del estado
+
+1. Para consultar el estado, lee el JSON en UTF-8 y cierra el archivo al terminar la lectura. Si Windows indica que está temporalmente ocupado, vuelve a intentar la lectura.
+2. Antes de editar, adquiere un bloqueo creando `project_state.json.lock` de forma exclusiva en la raíz (`FileMode.CreateNew` con `FileShare.None` en .NET). Mantén abierto el bloqueo durante la operación. Si el archivo ya existe, espera y reintenta. Si parece abandonado, coordina con el equipo y verifica que la operación anterior haya terminado antes de retirarlo.
+3. Con el bloqueo activo, vuelve a leer `project_state.json` y aplica el cambio sobre esa versión. Conserva las modificaciones ajenas y las claves del esquema. Si otro agente cambió los mismos campos de una tarjeta, libera el bloqueo y coordina la resolución antes de iniciar otra actualización.
+4. Escribe el resultado en un archivo temporal único en la misma carpeta, en UTF-8. Comprueba que sea JSON válido, que se conserven los departamentos y carriles, que los identificadores sean únicos y que las tarjetas apunten a carriles válidos. Cierra el temporal y publica el cambio con `System.IO.File.Replace` para reemplazar el estado maestro de forma atómica.
+5. Tras guardar, o si la operación falla, limpia el temporal si sigue presente, cierra el bloqueo y elimina `project_state.json.lock` en un bloque `finally`. Si falla el reemplazo, vuelve a leer el estado maestro antes de reintentar.
+
+Mantén el entorno con un presupuesto de **$0 MXN**. Usa herramientas locales o gratuitas que no carguen dinero ni consuman créditos del usuario.

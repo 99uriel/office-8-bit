@@ -1,0 +1,23 @@
+# Datos de la instalación local
+/project_state.json
+/office_config.json
+/office-assets/
+/Marketing/
+/Propuestas/
+/Ventas/
+
+# Ejecutables y dependencias reconstruibles de Windows
+/Escritorio/*.exe
+/Escritorio/*.dll
+/Escritorio/LICENSE.txt
+/Escritorio/NOTICE.txt
+
+# Archivos temporales y credenciales
+*.lock
+*.tmp
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.pem
+*.key

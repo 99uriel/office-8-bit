@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F7F3EB" />
+  <title>Nancy Couture — Oficina virtual</title>
+  <link rel="stylesheet" href="board.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <h1>Nancy Couture</h1>
+      <span>Oficina virtual</span>
+    </div>
+    <p class="status-bar" id="status-bar" role="status">Cargando estado local…</p>
+  </header>
+
+  <main>
+    <section class="map-section" aria-labelledby="scene-title">
+      <div class="scene-toolbar">
+        <div>
+          <h2 id="scene-title" tabindex="-1">Mapa de negocios</h2>
+          <p class="scene-notice" id="scene-notice" role="status">Selecciona un negocio.</p>
+        </div>
+        <div class="scene-actions">
+          <button type="button" class="btn-secondary" id="btn-back-to-map" hidden>← Volver al mapa</button>
+          <button type="button" class="btn-secondary" id="btn-business-info" aria-haspopup="dialog">Datos del negocio <span class="office-activity-badge" id="office-activity-badge" hidden></span></button>
+          <button type="button" class="btn-primary" id="btn-edit-office" aria-haspopup="dialog">Editar oficina</button>
+        </div>
+      </div>
+
+      <div class="scene" id="scene" data-view="exterior">
+        <div class="scene-layer scene-exterior" data-layer="exterior">
+          <img class="scene-image" src="mapa.png" alt="" width="1376" height="768" draggable="false" />
+          <svg class="scene-hotspots" viewBox="0 0 1376 768" aria-hidden="true">
+            <polygon data-location="lafra" points="173,283 416,140 500,187 500,407 418,459 173,355" />
+            <polygon data-location="lifiore" points="877,196 1009,123 1223,254 1223,312 1010,442 878,365" />
+            <polygon data-location="nancy" points="503,176 647,101 644,74 661,51 689,42 721,51 737,75 736,102 874,176 873,514 690,619 503,517" />
+          </svg>
+          <button type="button" class="scene-pin scene-pin--coming" data-location="lafra" style="--x: 22.9%; --y: 49%;">
+            <span class="pin-label">LAFRA</span> <span class="pin-detail">Próximamente</span>
+          </button>
+          <button type="button" class="scene-pin scene-pin--main" data-location="nancy" style="--x: 50%; --y: 71%;" aria-describedby="building-alert">
+            <span class="pin-label">Nancy Couture</span> <span class="pin-detail">Entrar al atelier ↗</span>
+          </button>
+          <button type="button" class="scene-pin scene-pin--coming" data-location="lifiore" style="--x: 77%; --y: 48%;">
+            <span class="pin-label">LIFIORE</span> <span class="pin-detail">Próximamente</span>
+          </button>
+          <span class="scene-alert scene-alert--roof" id="building-alert" data-alert="nancy" aria-hidden="true" hidden></span>
+        </div>
+
+        <div class="scene-layer scene-interior" data-layer="interior" inert>
+          <img class="scene-image" src="interior.png" alt="" width="1376" height="768" draggable="false" />
+          <svg class="scene-hotspots" viewBox="0 0 1376 768" aria-hidden="true">
+            <polygon data-location="estudio" points="419,244 471,95 689,0 942,129 941,284 663,426 420,302" />
+            <polygon data-location="recepcion" points="177,242 417,128 417,309 650,438 650,604 742,713 695,768 437,768 177,606" />
+            <polygon data-location="taller" points="664,438 942,290 1189,231 1189,602 932,768 700,768 754,713 664,604" />
+          </svg>
+          <button type="button" class="scene-pin" data-location="estudio" style="--x: 49%; --y: 23%;" aria-haspopup="dialog" aria-describedby="studio-alert">
+            <span class="pin-label">Estudio</span> <span class="pin-detail">Marketing y propuestas</span>
+            <span class="scene-alert" id="studio-alert" data-alert="estudio" aria-hidden="true" hidden></span>
+          </button>
+          <button type="button" class="scene-pin" data-location="recepcion" style="--x: 28%; --y: 78%;" aria-haspopup="dialog" aria-describedby="reception-alert">
+            <span class="pin-label">Recepción</span> <span class="pin-detail">Ventas · CRM</span>
+            <span class="scene-alert" id="reception-alert" data-alert="recepcion" aria-hidden="true" hidden></span>
+          </button>
+          <button type="button" class="scene-pin" data-location="taller" style="--x: 76%; --y: 77%;" aria-haspopup="dialog">
+            <span class="pin-label">Taller</span> <span class="pin-detail">Producción</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="station-drawer" id="station-drawer" aria-labelledby="station-title" aria-describedby="station-summary">
+    <div class="drawer-content">
+      <div class="drawer-heading">
+        <div>
+          <h2 id="station-title"></h2>
+          <p id="station-summary"></p>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-close-station" autofocus>Cerrar</button>
+      </div>
+      <div class="station-navigation">
+        <div class="dept-tabs" id="dept-tabs" role="group" aria-label="Departamento" inert>
+          <button type="button" class="dept-btn" data-dept="Ventas" aria-pressed="false">Ventas</button>
+          <button type="button" class="dept-btn" data-dept="Marketing" aria-pressed="false">Marketing</button>
+          <button type="button" class="dept-btn" data-dept="Propuestas" aria-pressed="false">Propuestas</button>
+        </div>
+        <div class="marketing-views" id="marketing-views" role="group" aria-label="Vista de Marketing" hidden>
+          <button type="button" data-marketing-view="results" aria-pressed="true" aria-controls="marketing-dashboard">Resultados</button>
+          <button type="button" data-marketing-view="work" aria-pressed="false" aria-controls="station-work">Plan de trabajo</button>
+        </div>
+      </div>
+      <section class="marketing-dashboard" id="marketing-dashboard" aria-labelledby="marketing-results-title" hidden>
+        <header class="marketing-dashboard-header">
+          <div>
+            <h3 id="marketing-results-title">Resultados de marketing</h3>
+            <p class="marketing-business-name" id="marketing-business-name">Nancy Couture</p>
+          </div>
+          <div class="marketing-buttons">
+            <button type="button" class="btn-secondary" id="marketing-account-settings" aria-haspopup="dialog" aria-controls="office-business">Datos del negocio</button>
+            <button type="button" class="btn-secondary" id="marketing-record" aria-haspopup="dialog" aria-controls="marketing-record-dialog">Registrar cifras</button>
+            <button type="button" class="btn-primary" id="marketing-refresh">Actualizar</button>
+          </div>
+          <p class="marketing-feedback" id="marketing-sync" role="status"></p>
+        </header>
+
+        <div class="marketing-providers">
+          <section class="marketing-card marketing-card--facebook" aria-labelledby="marketing-facebook-title">
+            <header class="marketing-card-header">
+              <div>
+                <h4 id="marketing-facebook-title">Facebook</h4>
+                <p class="marketing-feedback" id="marketing-facebook-period"></p>
+              </div>
+              <p class="marketing-provider-status" id="marketing-facebook-status" data-state="idle">Pendiente de consulta</p>
+            </header>
+            <dl class="marketing-metrics marketing-primary-metrics" id="marketing-facebook-metrics"></dl>
+            <section class="marketing-metric-group" aria-labelledby="marketing-audience-title">
+              <h5 id="marketing-audience-title">Público</h5>
+              <div class="marketing-comparisons" id="marketing-audience"></div>
+            </section>
+            <section class="marketing-metric-group" aria-labelledby="marketing-activity-title">
+              <h5 id="marketing-activity-title">Actividad de la página</h5>
+              <dl class="marketing-metrics" id="marketing-activity"></dl>
+              <p class="marketing-feedback" id="marketing-activity-scope"></p>
+            </section>
+          </section>
+
+          <section class="marketing-card marketing-card--google" aria-labelledby="marketing-google-title">
+            <header class="marketing-card-header">
+              <div>
+                <h4 id="marketing-google-title">Perfil de Empresa en Google</h4>
+                <p class="marketing-feedback" id="marketing-google-period"></p>
+              </div>
+              <p class="marketing-provider-status" id="marketing-google-status" data-state="idle">Pendiente de consulta</p>
+            </header>
+            <section class="marketing-metric-group" aria-labelledby="marketing-google-discovery-title">
+              <h5 id="marketing-google-discovery-title">Descubrimiento</h5>
+              <div class="marketing-comparisons" id="marketing-google-discovery"></div>
+            </section>
+            <section class="marketing-metric-group" aria-labelledby="marketing-google-actions-title">
+              <h5 id="marketing-google-actions-title">Acciones en el perfil</h5>
+              <dl class="marketing-metrics" id="marketing-google-actions"></dl>
+            </section>
+          </section>
+        </div>
+
+        <section class="marketing-card marketing-plan" aria-labelledby="marketing-plan-title">
+          <header class="marketing-card-header">
+            <h4 id="marketing-plan-title">Siguientes acciones</h4>
+            <button type="button" class="btn-secondary" id="marketing-go-work" aria-controls="station-work">Ver plan de trabajo</button>
+          </header>
+          <div class="marketing-plan-content">
+            <dl class="marketing-metrics" id="marketing-work-summary"></dl>
+            <div>
+              <ul class="marketing-task-list" id="marketing-next-actions"></ul>
+              <p class="marketing-feedback" id="marketing-work-empty"></p>
+            </div>
+          </div>
+        </section>
+      </section>
+      <div id="station-work">
+        <div class="controls drawer-controls">
+          <button type="button" class="btn-primary" id="btn-new-card" disabled>+ Nueva tarjeta</button>
+        </div>
+        <p class="status-bar drawer-status" id="drawer-status" role="status"></p>
+        <div class="board" id="board" inert></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal marketing-record-dialog" id="marketing-record-dialog" aria-labelledby="marketing-record-title" aria-describedby="marketing-record-hint">
+    <h3 id="marketing-record-title">Registrar cifras</h3>
+    <p class="marketing-feedback" id="marketing-record-hint">Usa el periodo de 28 días del reporte original.</p>
+    <form id="marketing-record-form">
+      <div class="marketing-record-grid">
+        <div class="form-group">
+          <label for="marketing-record-provider">Plataforma</label>
+          <select id="marketing-record-provider" required autofocus>
+            <option value="facebook">Facebook</option>
+            <option value="google">Perfil de Empresa en Google</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="marketing-record-date">Fecha de cierre del periodo</label>
+          <input type="date" id="marketing-record-date" required />
+        </div>
+      </div>
+      <div class="marketing-record-grid" id="marketing-record-fields"></div>
+      <p class="form-error" id="marketing-record-status" role="status"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="marketing-record-cancel">Cancelar</button>
+        <button type="submit" class="btn-primary" id="marketing-record-save">Guardar cifras</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="card-modal" aria-labelledby="modal-title">
+    <h3 id="modal-title">Nueva tarjeta</h3>
+    <form id="card-form">
+      <div class="form-group">
+        <label for="card-title-input">Título de la tarjeta</label>
+        <input type="text" id="card-title-input" required placeholder="Ej. Catálogo Primavera-Verano" />
+      </div>
+      <div class="form-group">
+        <label for="card-swimlane-select">Carril</label>
+        <select id="card-swimlane-select" required></select>
+      </div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btn-cancel-modal">Cancelar</button>
+        <button type="submit" class="btn-primary">Guardar en JSON</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="office-dialog office-editor" id="office-editor" aria-labelledby="office-editor-title">
+    <form id="office-editor-form">
+      <div class="office-dialog-heading">
+        <div>
+          <h2 id="office-editor-title">Editar oficina</h2>
+          <p>Edita el fondo, los marcadores y los datos del negocio.</p>
+        </div>
+        <button type="button" class="btn-secondary" id="office-editor-close">Cancelar</button>
+      </div>
+      <div class="office-editor-layout">
+        <section class="office-scene-editor" aria-label="Vista previa y fondo">
+          <div class="office-field">
+            <label for="office-edit-view">Escena</label>
+            <select id="office-edit-view">
+              <option value="exterior">Mapa de negocios</option>
+              <option value="interior">Interior de Nancy Couture</option>
+            </select>
+          </div>
+          <div class="office-preview" id="office-preview">
+            <img id="office-preview-image" alt="" width="1376" height="768" draggable="false" />
+            <svg viewBox="0 0 1376 768" aria-hidden="true">
+              <polygon id="office-preview-polygon" />
+            </svg>
+            <span class="office-preview-pin" id="office-preview-pin" aria-hidden="true"></span>
+          </div>
+          <p class="office-hint">Haz clic en la vista previa o cambia X e Y para mover el marcador seleccionado.</p>
+          <div class="office-field">
+            <label for="office-scene-image">Imagen de fondo (PNG de 1376 × 768)</label>
+            <input type="file" id="office-scene-image" accept="image/png,.png" />
+            <span class="office-hint" id="office-image-status"></span>
+          </div>
+          <button type="button" class="btn-secondary" id="office-restore-image">Restaurar imagen original</button>
+        </section>
+        <section class="office-location-editor" aria-label="Marcador y datos del negocio">
+          <div class="office-field">
+            <label for="office-edit-location">Marcador</label>
+            <select id="office-edit-location"></select>
+          </div>
+          <div class="office-field">
+            <label for="office-pin-label">Nombre</label>
+            <input id="office-pin-label" required maxlength="70" />
+          </div>
+          <div class="office-field">
+            <label for="office-pin-detail">Texto secundario</label>
+            <input id="office-pin-detail" maxlength="120" />
+          </div>
+          <div class="office-field-row">
+            <div class="office-field">
+              <label for="office-pin-x">X (%)</label>
+              <input type="number" id="office-pin-x" inputmode="decimal" min="0" max="100" step="any" required />
+            </div>
+            <div class="office-field">
+              <label for="office-pin-y">Y (%)</label>
+              <input type="number" id="office-pin-y" inputmode="decimal" min="0" max="100" step="any" required />
+            </div>
+          </div>
+          <div class="office-field">
+            <label for="office-pin-points">Contorno interactivo</label>
+            <textarea id="office-pin-points" rows="3" aria-describedby="office-points-hint" required></textarea>
+            <p class="office-hint" id="office-points-hint">Separa los pares x,y con un espacio. Usa coordenadas de 0 a 1376 en X y de 0 a 768 en Y.</p>
+          </div>
+          <fieldset class="office-location-data" id="office-business-fields">
+            <legend>Datos del negocio</legend>
+            <div class="office-field">
+              <label for="office-address">Dirección para Google Maps</label>
+              <input id="office-address" maxlength="300" />
+            </div>
+            <div class="office-field">
+              <label for="office-facebook-url">URL de la página pública de Facebook</label>
+              <input type="url" id="office-facebook-url" maxlength="512" placeholder="https://www.facebook.com/..." spellcheck="false" />
+            </div>
+            <div class="office-field">
+              <label for="office-facebook-id">ID numérico de página de Meta (opcional)</label>
+              <input id="office-facebook-id" inputmode="numeric" pattern="[0-9]*" maxlength="30" />
+            </div>
+            <div class="office-field">
+              <label for="office-google-location-id">ID de ubicación (Google Business Profile, opcional)</label>
+              <input id="office-google-location-id" inputmode="numeric" pattern="[0-9]*" maxlength="40" />
+            </div>
+            <div class="office-field">
+              <label for="office-google-embed">URL del mapa insertado (opcional)</label>
+              <input type="url" id="office-google-embed" maxlength="4096" aria-describedby="office-google-hint" placeholder="https://www.google.com/maps/embed?pb=..." spellcheck="false" />
+              <p class="office-hint" id="office-google-hint">Copia el valor de src que aparece en Google Maps al seleccionar Compartir e Insertar un mapa.</p>
+            </div>
+          </fieldset>
+        </section>
+      </div>
+      <footer class="office-dialog-footer">
+        <p id="office-editor-status" role="status"></p>
+        <div class="office-footer-actions">
+          <button type="button" id="office-retry-load" class="btn-secondary" hidden>Recargar configuración</button>
+          <button type="submit" class="btn-primary" id="office-save">Guardar cambios</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog class="office-dialog office-business" id="office-business" aria-labelledby="office-business-title">
+    <div class="office-dialog-heading">
+      <h2 id="office-business-title">Datos y actividad del negocio</h2>
+      <button type="button" class="btn-secondary" id="office-business-close">Cerrar</button>
+    </div>
+    <div class="office-business-body">
+      <div class="office-field">
+        <label for="office-business-select">Negocio</label>
+        <select id="office-business-select"></select>
+      </div>
+      <div class="office-connection">
+        <h3>Facebook</h3>
+        <p id="office-facebook-message" class="office-hint" role="status"></p>
+        <div class="office-connection-actions">
+          <a id="office-facebook-link" href="" target="_blank" rel="noopener noreferrer" hidden>Abrir Facebook ↗</a>
+          <button type="button" class="btn-secondary" id="office-facebook-connect">Consultar página de Meta</button>
+        </div>
+        <section class="office-activity" id="office-facebook-report" aria-label="Métricas y actividad de Facebook" hidden>
+          <div>
+            <h4>Rendimiento</h4>
+            <p class="office-hint" id="office-facebook-period"></p>
+          </div>
+          <dl class="office-metrics" id="office-facebook-metrics"></dl>
+          <section aria-labelledby="office-facebook-audience-title">
+            <h4 id="office-facebook-audience-title">Público</h4>
+            <p class="office-hint" id="office-facebook-audience-message"></p>
+            <ul id="office-facebook-audience" class="office-audience"></ul>
+          </section>
+          <section aria-labelledby="office-facebook-activity-title">
+            <h4 id="office-facebook-activity-title">Actividad reciente</h4>
+            <p class="office-hint" id="office-facebook-activity-scope"></p>
+            <dl class="office-metrics" id="office-facebook-activity"></dl>
+          </section>
+        </section>
+        <div class="office-notifications">
+          <label for="office-facebook-watch">
+            <input type="checkbox" id="office-facebook-watch" />
+            Revisar novedades cada 90 s durante esta sesión
+          </label>
+          <p class="office-hint" id="office-facebook-notifications" role="status"></p>
+          <button type="button" class="btn-secondary" id="office-facebook-clear" hidden>Marcar novedades como vistas</button>
+        </div>
+      </div>
+      <div class="office-connection">
+        <h3>Google Maps</h3>
+        <p id="office-maps-message" class="office-hint" role="status"></p>
+        <div class="office-connection-actions">
+          <button type="button" class="btn-secondary" id="office-maps-connect">Mostrar ubicación</button>
+          <a id="office-maps-link" href="" target="_blank" rel="noopener noreferrer" hidden>Abrir en Google Maps ↗</a>
+        </div>
+        <div id="office-maps-frame"></div>
+      </div>
+      <section class="office-connection" aria-labelledby="office-google-performance-title">
+        <h3 id="office-google-performance-title">Rendimiento del Perfil de Empresa en Google</h3>
+        <p id="office-google-performance-message" class="office-hint" role="status"></p>
+        <div class="office-connection-actions">
+          <button type="button" class="btn-secondary" id="office-google-performance">Consultar rendimiento</button>
+        </div>
+        <dl class="office-metrics" id="office-google-metrics"></dl>
+      </section>
+    </div>
+  </dialog>
+  <script src="app.js"></script>
+  <script src="office.js"></script>
+  <script src="marketing.js"></script>
+</body>
+</html>
