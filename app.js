@@ -7,13 +7,13 @@ const STATIONS = {
     departments: ["Ventas"]
   },
   taller: {
-    title: "Taller",
+    title: "Operativo",
     summary: "Infraestructura Actual · Producción",
     departments: ["Ventas", "Marketing", "Propuestas"],
     swimlane: INFRASTRUCTURE_LANE
   },
   estudio: {
-    title: "Estudio",
+    title: "Administración",
     summary: "Marketing y Propuestas",
     departments: ["Marketing", "Propuestas"]
   }

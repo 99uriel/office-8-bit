@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#2D2520" />
   <title>OFFICE 8-BIT — Oficina virtual</title>
   <link rel="stylesheet" href="board.css" />
+  <link rel="stylesheet" href="map-motion.css" />
+  <link rel="stylesheet" href="interior-motion.css" />
 </head>
 <body>
   <header class="site-header">
@@ -45,7 +47,12 @@
         <div class="scene" id="scene" data-view="exterior">
           <div class="scene-layer scene-exterior" data-layer="exterior">
             <img class="scene-image" src="mapa.png" alt="" width="1376" height="768" draggable="false" />
-            <svg class="scene-hotspots" viewBox="0 0 1376 768" aria-hidden="true">
+            <div class="scene-night-overlay" aria-hidden="true"></div>
+            <svg class="scene-motion-layer" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
+              <g id="motion-actors"></g>
+              <g id="motion-night-lights"></g>
+            </svg>
+            <svg class="scene-hotspots" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
               <polygon data-location="lafra" points="173,283 416,140 500,187 500,407 418,459 173,355" />
               <polygon data-location="lifiore" points="877,196 1009,123 1223,254 1223,312 1010,442 878,365" />
               <polygon data-location="nancy" points="503,176 647,101 644,74 661,51 689,42 721,51 737,75 736,102 874,176 873,514 690,619 503,517" />
@@ -63,22 +70,23 @@
           </div>
 
           <div class="scene-layer scene-interior" data-layer="interior" inert>
-            <img class="scene-image" src="interior.png" alt="" width="1376" height="768" draggable="false" />
-            <svg class="scene-hotspots" viewBox="0 0 1376 768" aria-hidden="true">
-              <polygon data-location="estudio" points="419,244 471,95 689,0 942,129 941,284 663,426 420,302" />
-              <polygon data-location="recepcion" points="177,242 417,128 417,309 650,438 650,604 742,713 695,768 437,768 177,606" />
-              <polygon data-location="taller" points="664,438 942,290 1189,231 1189,602 932,768 700,768 754,713 664,604" />
+            <img class="scene-image" src="showroom-estatico.png" alt="" width="1376" height="768" draggable="false" />
+            <svg class="interior-motion-layer" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <svg class="scene-hotspots" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
+              <polygon data-location="estudio" points="432,123 686,7 925,131 925,239 662,397 432,286" />
+              <polygon data-location="recepcion" points="167,225 432,123 432,286 662,397 662,523 788,619 852,695 755,764 564,764 156,582 156,555 167,554" />
+              <polygon data-location="taller" points="662,397 925,239 925,131 1208,242 1208,553 755,764 852,695 788,619 662,523" />
             </svg>
-            <button type="button" class="scene-pin" data-location="estudio" style="--x: 49%; --y: 23%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="studio-alert">
-              <span class="pin-label">Estudio</span> <span class="pin-detail">Marketing y propuestas</span>
+            <button type="button" class="scene-pin" data-location="estudio" style="--x: 53%; --y: 39%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="studio-alert">
+              <span class="pin-label">Administración</span> <span class="pin-detail">Marketing y propuestas</span>
               <span class="scene-alert" id="studio-alert" data-alert="estudio" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin" data-location="recepcion" style="--x: 28%; --y: 78%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="reception-alert">
+            <button type="button" class="scene-pin" data-location="recepcion" style="--x: 25%; --y: 64%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="reception-alert">
               <span class="pin-label">Recepción</span> <span class="pin-detail">Ventas · CRM</span>
               <span class="scene-alert" id="reception-alert" data-alert="recepcion" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin" data-location="taller" style="--x: 76%; --y: 77%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
-              <span class="pin-label">Taller</span> <span class="pin-detail">Producción</span>
+            <button type="button" class="scene-pin" data-location="taller" style="--x: 81%; --y: 70%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
+              <span class="pin-label">Operativo</span> <span class="pin-detail">Producción</span>
             </button>
           </div>
         </div>
@@ -394,5 +402,7 @@
   <script src="app.js"></script>
   <script src="office.js"></script>
   <script src="marketing.js"></script>
+  <script src="map-motion.js"></script>
+  <script src="interior-motion.js"></script>
 </body>
 </html>

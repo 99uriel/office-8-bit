@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0Escritorio\Oficina Nancy Couture.exe"
+start "" "%~dp0Escritorio\office_8-bit.exe"

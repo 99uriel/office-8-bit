@@ -4,7 +4,7 @@
     exterior: ["nancy", "lafra", "lifiore"],
     interior: ["estudio", "recepcion", "taller"]
   };
-  const originalImages = { exterior: "mapa.png", interior: "interior.png" };
+  const originalImages = { exterior: "mapa.png", interior: "showroom-estatico.png" };
   const width = 1376;
   const height = 768;
   const businesses = views.exterior;

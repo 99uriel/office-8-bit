@@ -24,7 +24,25 @@ MARKETING_FILE = os.path.join(BASE_DIR, "Marketing", "reportes.json")
 MARKETING_LOCK_FILE = MARKETING_FILE + ".lock"
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
-STATIC_FILES = {"/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js", "/marketing.js", "/mapa.png", "/interior.png"}
+STATIC_FILES = {"/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js", "/marketing.js", "/mapa.png", "/map-motion.css", "/map-motion.js"}
+STATIC_FILES.add("/mapa-limpio.png")
+STATIC_FILES.update({
+    "/sprites/car-burgundy.png", "/sprites/car-green-lafra.png", "/sprites/car-red.png",
+    "/sprites/car-green.png", "/sprites/car-black.png", "/sprites/ped-pink-left.png",
+    "/sprites/ped-pink-pair.png", "/sprites/ped-blue-pair.png", "/sprites/ped-man-backpack.png",
+    "/sprites/ped-man-green.png", "/sprites/ped-red-park.png", "/sprites/ped-orange-crosswalk.png",
+    "/sprites/ped-woman-gold.png", "/sprites/ped-man-blue.png", "/sprites/ped-green-north.png",
+    "/sprites/ped-pale-north.png", "/sprites/ped-brown-east.png",
+})
+STATIC_FILES.update({
+    "/interior-motion.css", "/interior-motion.js", "/showroom-estatico.png", "/showroom-limpio.png",
+    "/interior-sprites/posiciones.json", "/interior-sprites/rec-recepcionista-torso.png",
+    "/interior-sprites/rec-recepcionista-brazo.png", "/interior-sprites/rec-clienta-1.png",
+    "/interior-sprites/rec-clienta-2.png", "/interior-sprites/mesa-hombre-torso.png",
+    "/interior-sprites/mesa-hombre-tableta.png", "/interior-sprites/mesa-mujer-torso.png",
+    "/interior-sprites/mesa-mujer-tela.png", "/interior-sprites/taller-costurera-cuerpo.png",
+    "/interior-sprites/taller-costurera-manos.png", "/interior-sprites/taller-maquina-aguja.png",
+})
 DEPARTMENTS = {"Ventas", "Marketing", "Propuestas"}
 SWIMLANES = [
     "Infraestructura Actual",

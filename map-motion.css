@@ -1,0 +1,69 @@
+.scene-exterior > .scene-night-overlay,
+.scene-exterior > .scene-motion-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene-exterior > .scene-night-overlay {
+  background: radial-gradient(ellipse at 50% 46%, rgb(34 49 84 / 45%), rgb(7 14 35 / 76%));
+  mix-blend-mode: multiply;
+}
+
+.scene-exterior > .scene-night-overlay,
+.scene-exterior #motion-night-lights {
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+
+#scene[data-time-period="night"] .scene-exterior > .scene-night-overlay,
+#scene[data-time-period="night"] .scene-exterior #motion-night-lights {
+  opacity: 1;
+}
+
+.scene-exterior.motion-inactive > .scene-night-overlay,
+.scene-exterior.motion-inactive > .scene-motion-layer {
+  display: none;
+}
+
+.scene-exterior > .scene-motion-background,
+.scene-exterior #motion-actors {
+  display: none;
+}
+
+.scene-exterior.motion-ready > .scene-motion-background,
+.scene-exterior.motion-ready #motion-actors {
+  display: block;
+}
+
+.scene-exterior .pedestrian-sprite {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: ped-walk 0.48s ease-in-out infinite alternate;
+}
+
+.scene-exterior.motion-paused .pedestrian-sprite {
+  animation-play-state: paused;
+}
+
+#scene[data-time-period="night"] .scene-exterior #motion-actors {
+  filter: brightness(0.72) saturate(0.85);
+}
+
+@keyframes ped-walk {
+  from { transform: rotate(-1.5deg); }
+  to { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-exterior .pedestrian-sprite {
+    animation: none;
+  }
+
+  .scene-exterior > .scene-night-overlay,
+  .scene-exterior #motion-night-lights {
+    transition: none;
+  }
+}

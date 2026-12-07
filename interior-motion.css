@@ -1,0 +1,130 @@
+.scene-interior > .interior-clean-image,
+.scene-interior > .interior-motion-layer {
+  display: none;
+}
+
+.scene-interior.interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
+  display: block;
+}
+
+.interior-motion-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.interior-piece {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+}
+
+.scene-interior.interior-paused .interior-piece {
+  animation-play-state: paused;
+}
+
+.rec-recepcionista-torso { animation: rec-consulta 9s ease-in-out infinite; }
+.rec-recepcionista-brazo {
+  transform-origin: 15% 55%;
+  animation: rec-responde 9s ease-in-out infinite;
+}
+.rec-clienta-1 { animation: rec-pregunta 9s ease-in-out infinite; }
+.rec-clienta-2 { animation: rec-asiente 9s ease-in-out infinite; }
+
+@keyframes rec-consulta {
+  0%, 14%, 90%, 100% { transform: none; }
+  24%, 38% { transform: rotate(3deg) translateY(1px); }
+  48%, 74% { transform: rotate(-2deg); }
+}
+@keyframes rec-responde {
+  0%, 40%, 84%, 100% { transform: none; }
+  52%, 72% { transform: rotate(-6deg); }
+  62% { transform: rotate(-2deg); }
+}
+@keyframes rec-pregunta {
+  0%, 10%, 34%, 59%, 88%, 100% { transform: none; }
+  20%, 66%, 79% { transform: rotate(-3deg) translateY(1px); }
+}
+@keyframes rec-asiente {
+  0%, 51%, 94%, 100% { transform: none; }
+  59%, 78% { transform: rotate(-3deg); }
+  69% { transform: rotate(1deg); }
+}
+
+.mesa-hombre-torso { animation: mesa-muestra 10.5s ease-in-out -3.8s infinite; }
+.mesa-hombre-tableta {
+  transform-origin: 20% 75%;
+  animation: mesa-tableta 10.5s ease-in-out -3.8s infinite;
+}
+.mesa-mujer-torso { animation: mesa-reacciona 10.5s ease-in-out -3.8s infinite; }
+.mesa-mujer-tela {
+  transform-origin: 65% 75%;
+  animation: mesa-levanta-tela 10.5s ease-in-out -3.8s infinite;
+}
+
+@keyframes mesa-muestra {
+  0%, 15%, 66%, 100% { transform: none; }
+  30%, 48% { transform: rotate(3deg); }
+}
+@keyframes mesa-tableta {
+  0%, 15%, 66%, 100% { transform: none; }
+  30%, 48% { transform: rotate(-3deg) translateY(-1px); }
+}
+@keyframes mesa-reacciona {
+  0%, 40%, 96%, 100% { transform: none; }
+  56%, 79% { transform: rotate(-3deg); }
+}
+@keyframes mesa-levanta-tela {
+  0%, 42%, 92%, 100% { transform: none; }
+  57%, 78% { transform: translateY(-2px) rotate(-3deg); }
+  68% { transform: translateY(-1px); }
+}
+
+.taller-costurera-cuerpo { animation: taller-acomoda 7.5s ease-in-out infinite; }
+.taller-costurera-manos { animation: taller-guia 7.5s ease-in-out infinite; }
+.aguja-activa {
+  animation: aguja-puntada 106ms steps(2, jump-none) infinite, aguja-activa 7.5s step-end infinite;
+}
+.aguja-en-pausa {
+  transform: translateY(-1px);
+  animation: aguja-en-pausa 7.5s step-end infinite;
+}
+
+@keyframes taller-acomoda {
+  0%, 58%, 97%, 100% { transform: none; }
+  70%, 84% { transform: translateY(-1px) rotate(-3deg); }
+}
+@keyframes taller-guia {
+  0%, 24%, 48%, 100% { transform: none; }
+  12%, 36%, 59% { transform: translate(-1px, 1px); }
+  72%, 81% { transform: translate(1px, -2px); }
+}
+@keyframes aguja-puntada {
+  from { transform: translateY(-1px); }
+  to { transform: translateY(1px); }
+}
+@keyframes aguja-activa {
+  0%, 88%, 100% { opacity: 1; }
+  66% { opacity: 0; }
+}
+@keyframes aguja-en-pausa {
+  0%, 88%, 100% { opacity: 0; }
+  66% { opacity: 1; }
+}
+
+.estudio-laptop-pantalla {
+  fill: #e1dbba;
+  mix-blend-mode: screen;
+  animation: estudio-brillo 8s ease-in-out infinite;
+}
+@keyframes estudio-brillo {
+  0%, 34%, 100% { opacity: .05; }
+  53%, 71% { opacity: .31; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-interior.interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
+    display: none;
+  }
+}

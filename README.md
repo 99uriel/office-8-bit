@@ -2,6 +2,8 @@
 
 Oficina virtual de Nancy Couture para Windows, con mapa, departamentos y tablero de Marketing.
 
+Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pendientes](read.me/README.md).
+
 ## Arquitectura
 
 | Ubicación | Uso |
@@ -16,8 +18,9 @@ Oficina virtual de Nancy Couture para Windows, con mapa, departamentos y tablero
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
 | [`mapa.png`](mapa.png) | Ilustración del mapa exterior de los tres negocios. |
-| [`interior.png`](interior.png) | Ilustración del interior de Nancy Couture con las tres estaciones. |
-| `Escritorio/Oficina Nancy Couture.exe` | Aplicación de Windows con la vista del mapa integrada. |
+| [`showroom-estatico.png`](showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
+| `map-motion.*`, `interior-motion.*` | Animaciones del mapa y del showroom. |
+| `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
 | `Ventas/` | Materiales y avances de ventas. |
 | `Marketing/` | Materiales, análisis y campañas de marketing. |
@@ -43,7 +46,7 @@ Los datos de trabajo, la configuración local, las credenciales y los reportes p
 
 ## Abrir la oficina en Windows
 
-Abre `Escritorio/Oficina Nancy Couture.exe` con doble clic. También puedes usar [iniciar_tablero.bat](iniciar_tablero.bat) desde la raíz. La oficina abre en el mapa de negocios dentro de su propia ventana.
+Abre `Escritorio/office_8-bit.exe` con doble clic. También puedes usar [iniciar_tablero.bat](iniciar_tablero.bat) desde la raíz. La oficina abre en el mapa de negocios dentro de su propia ventana.
 
 La aplicación de Windows x64 usa Python 3 y el runtime de Microsoft Edge WebView2. Inicia el servidor local en un puerto libre y lo cierra al salir de la ventana. Mantén la carpeta `Escritorio` dentro del proyecto para que el ejecutable encuentre los archivos compartidos.
 
@@ -64,12 +67,12 @@ Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAF
 | Estación | Panel de trabajo |
 | --- | --- |
 | Recepción | Los cuatro carriles de Ventas (CRM). |
-| Taller | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
-| Estudio | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
+| Operativo | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
+| Administración | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
 
-El globo dorado del edificio cuenta todas las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción muestra el conteo de Ventas y Estudio suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
+El globo dorado del edificio cuenta todas las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
-Las ilustraciones `mapa.png` e `interior.png` se guardan junto a `index.html`. Ambas miden 1376 × 768 píxeles. Para conservar la alineación de las áreas clicables al sustituirlas, mantén la proporción y el encuadre de cada ilustración.
+Las ilustraciones originales `mapa.png` y `showroom-estatico.png` miden 1376 × 768 píxeles. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. El mapa cambia de día a las 07:00 y de noche a las 19:00, según el reloj de la PC. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
 
 ## Editar la oficina
 
