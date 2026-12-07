@@ -1,6 +1,10 @@
 const INFRASTRUCTURE_LANE = "Infraestructura Actual";
 const PENDING_LANES = new Set(["Proyectos Pendientes", "Cosas por Modificar"]);
-const STATIONS = {
+const ROOMS = {
+  interior: { business: "nancy", name: "Nancy Couture", notice: "Selecciona una estación." },
+  lafra: { business: "lafra", name: "LAFRA", notice: "Selecciona una estación." }
+};
+const NANCY_STATIONS = {
   recepcion: {
     title: "Recepción",
     summary: "Ventas · CRM",
@@ -15,18 +19,32 @@ const STATIONS = {
   estudio: {
     title: "Administración",
     summary: "Marketing y Propuestas",
-    departments: ["Marketing", "Propuestas"]
+    departments: ["Marketing", "Propuestas"],
+    marketing: true
+  }
+};
+const STATIONS = {
+  ...NANCY_STATIONS,
+  "lafra-estudio": { ...NANCY_STATIONS.estudio, business: "lafra", title: "Administración y Marketing" },
+  "lafra-taller": { ...NANCY_STATIONS.taller, business: "lafra" },
+  "lafra-crm": {
+    ...NANCY_STATIONS.recepcion,
+    business: "lafra",
+    title: "CRM y cartera de clientes",
+    summary: "Ventas · Seguimiento de clientes",
+    clients: true
   }
 };
 
-let projectState = null;
+const projectStates = new Map();
+const refreshingProjects = new Set();
+const savingProjects = new Set();
+let activeBusiness = "nancy";
 let currentStation = STATIONS.recepcion;
 let currentDept = currentStation.departments[0];
 let stationTrigger = null;
-let refreshing = false;
 let draggedCard = null;
 let editingCard = null;
-let busy = true;
 
 const sceneEl = document.getElementById("scene");
 const sceneTitleEl = document.getElementById("scene-title");
@@ -41,6 +59,7 @@ const officeStage = document.getElementById("office-stage");
 const expandStationButton = document.getElementById("btn-expand-station");
 const sceneLayers = sceneEl.querySelectorAll("[data-layer]");
 const sceneAlerts = sceneEl.querySelectorAll("[data-alert]");
+const stationPins = sceneEl.querySelectorAll('button[aria-controls="station-drawer"]');
 const stationDrawer = document.getElementById("station-drawer");
 const stationTitleEl = document.getElementById("station-title");
 const stationSummaryEl = document.getElementById("station-summary");
@@ -53,16 +72,26 @@ const modalEl = document.getElementById("card-modal");
 const cardFormEl = document.getElementById("card-form");
 const modalTitleEl = document.getElementById("modal-title");
 const cardTitleInput = document.getElementById("card-title-input");
+const cardTitleLabel = document.getElementById("card-title-label");
+const clientFieldsEl = document.getElementById("client-fields");
+const clientFields = {
+  phone: document.getElementById("client-phone"),
+  email: document.getElementById("client-email"),
+  notes: document.getElementById("client-notes")
+};
 const cardSwimlaneSelect = document.getElementById("card-swimlane-select");
 const formErrorEl = document.getElementById("form-error");
 
-function setBusy(value) {
-  busy = value;
-  const blocked = busy || !projectState;
+function boardIsBusy() {
+  return savingProjects.has(activeBusiness) || !projectStates.has(activeBusiness);
+}
+
+function syncBoardControls() {
+  const blocked = boardIsBusy();
   boardEl.inert = blocked;
   deptTabsEl.inert = blocked;
   newCardButton.disabled = blocked;
-  for (const control of cardFormEl.elements) control.disabled = busy;
+  for (const control of cardFormEl.elements) control.disabled = blocked;
 }
 
 async function readResponse(response) {
@@ -73,34 +102,36 @@ async function readResponse(response) {
   return data;
 }
 
-async function requestState() {
-  const response = await fetch("/api/state", { cache: "no-store" });
+function stateUrl(business) {
+  return business === "lafra" ? "/api/state?business=lafra" : "/api/state";
+}
+
+async function requestState(business) {
+  const response = await fetch(stateUrl(business), { cache: "no-store" });
   return readResponse(response);
 }
 
-function updateState(state) {
-  const previousCards = projectState?.departments[currentDept].cards;
-  projectState = state;
+function updateState(business, state) {
+  const previous = projectStates.get(business);
+  projectStates.set(business, state);
   renderAlerts();
-  window.marketing?.updateWork(state);
+  if (business !== activeBusiness) return;
 
-  if (stationDrawer.open && JSON.stringify(previousCards) !== JSON.stringify(state.departments[currentDept].cards)) {
+  syncBoardControls();
+  window.marketing?.updateWork(state);
+  if (stationDrawer.open && JSON.stringify(previous?.departments[currentDept].cards) !== JSON.stringify(state.departments[currentDept].cards)) {
     renderBoard();
   }
 }
 
 function renderAlerts() {
-  const pendingByDept = (name) => projectState.departments[name].cards
-    .filter((card) => PENDING_LANES.has(card.swimlane)).length;
-  const pendingFor = (departments) => departments.reduce((total, name) => total + pendingByDept(name), 0);
-  const counts = {
-    nancy: pendingFor(Object.keys(projectState.departments)),
-    recepcion: pendingFor(STATIONS.recepcion.departments),
-    estudio: pendingFor(STATIONS.estudio.departments)
-  };
-
   for (const alert of sceneAlerts) {
-    const count = counts[alert.dataset.alert];
+    const id = alert.dataset.alert;
+    const station = STATIONS[id];
+    const state = projectStates.get(station ? station.business ?? "nancy" : id);
+    const departments = station?.departments ?? Object.keys(state?.departments ?? {});
+    const count = state ? departments.reduce((total, dept) =>
+      total + state.departments[dept].cards.filter((card) => PENDING_LANES.has(card.swimlane)).length, 0) : 0;
     alert.classList.toggle("has-pending", count > 0);
     alert.hidden = count === 0;
     alert.textContent = count || "";
@@ -113,42 +144,50 @@ function renderAlerts() {
   }
 }
 
-async function refreshState() {
-  if (busy || refreshing || document.hidden || draggedCard || modalEl.open) return;
-  const previousState = projectState;
-  refreshing = true;
+function stateIsInUse(business) {
+  return savingProjects.has(business) || (business === activeBusiness && (draggedCard || modalEl.open));
+}
 
+async function refreshProject(business) {
+  if (refreshingProjects.has(business) || stateIsInUse(business)) return;
+  const previousState = projectStates.get(business);
+  refreshingProjects.add(business);
   try {
-    const state = await requestState();
-    if (busy || draggedCard || modalEl.open || projectState !== previousState) return;
+    const state = await requestState(business);
+    if (stateIsInUse(business) || projectStates.get(business) !== previousState) return;
     if (JSON.stringify(state) === JSON.stringify(previousState)) return;
-    updateState(state);
-    setBusy(false);
-    setStatus("Sincronizado con project_state.json");
-  } catch {
-    // La siguiente consulta reintenta sin descartar el último estado válido.
+    updateState(business, state);
+    setStatus("Datos sincronizados.", business);
+  } catch (error) {
+    if (!previousState) setStatus(`Error al cargar el tablero. ${error.message}`, business);
   } finally {
-    refreshing = false;
+    refreshingProjects.delete(business);
   }
 }
 
+function refreshState() {
+  if (document.hidden) return;
+  for (const room of Object.values(ROOMS)) void refreshProject(room.business);
+}
+
 function renderSceneLocation() {
-  const isInterior = sceneEl.dataset.view === "interior";
-  const businessName = window.office?.nameOf("nancy") || "Nancy Couture";
-  const activeStation = isInterior && stationDrawer.open ? stationTrigger : null;
-  sceneTitleEl.textContent = isInterior ? "Interior de " + businessName : "Mapa de negocios";
-  businessRoute.hidden = !isInterior;
+  const view = sceneEl.dataset.view;
+  const room = ROOMS[view];
+  const activeStation = room && stationDrawer.open ? stationTrigger : null;
+  const businessName = room ? window.office?.nameOf(room.business) || room.name : "";
+  sceneTitleEl.textContent = room ? "Interior de " + businessName : "Mapa de negocios";
+  businessRoute.hidden = !room;
   backToRoomButton.textContent = businessName;
   stationRoute.hidden = !activeStation;
-  backToMapButton.setAttribute("aria-current", isInterior ? "false" : "location");
-  backToRoomButton.setAttribute("aria-current", isInterior && !activeStation ? "location" : "false");
+  backToMapButton.setAttribute("aria-current", room ? "false" : "location");
+  backToRoomButton.setAttribute("aria-current", room && !activeStation ? "location" : "false");
 
   if (activeStation) {
     const label = window.office?.nameOf(activeStation.dataset.location, currentStation.title) || currentStation.title;
     stationTitleEl.textContent = label;
     stationRouteLabel.textContent = label;
   }
-  for (const button of sceneEl.querySelectorAll(".scene-interior button[data-location]")) {
+  for (const button of stationPins) {
     button.setAttribute("aria-pressed", String(button === activeStation));
   }
 }
@@ -159,14 +198,23 @@ function setStationExpanded(expanded) {
 }
 
 function setScene(view) {
-  const isInterior = view === "interior";
+  const previousBusiness = ROOMS[sceneEl.dataset.view]?.business ?? "nancy";
+  const room = ROOMS[view];
   sceneEl.dataset.view = view;
   officeMenu.open = false;
   for (const layer of sceneLayers) layer.inert = layer.dataset.layer !== view;
-  if (!isInterior && stationDrawer.open) stationDrawer.close();
+  if (room?.business !== previousBusiness && stationDrawer.open) stationDrawer.close();
+  if (room && room.business !== activeBusiness) {
+    activeBusiness = room.business;
+    draggedCard = null;
+    boardEl.replaceChildren();
+    syncBoardControls();
+    setStatus(projectStates.has(activeBusiness) ? "Datos locales cargados." : "Cargando el tablero…");
+    void refreshProject(activeBusiness);
+  }
   renderSceneLocation();
-  setSceneNotice(isInterior ? "Selecciona una estación." : "Selecciona un negocio.");
-  const focusTarget = isInterior ? sceneTitleEl : sceneEl.querySelector('button[data-location="nancy"]');
+  setSceneNotice(room?.notice ?? "Selecciona un negocio.");
+  const focusTarget = room ? sceneTitleEl : sceneEl.querySelector(`button[data-location="${previousBusiness}"]`);
   focusTarget.focus({ preventScroll: true });
 }
 
@@ -176,6 +224,11 @@ function openStation(location) {
   officeMenu.open = false;
   currentStation = STATIONS[location];
   stationTrigger = trigger;
+  const operativoLink = document.getElementById("nc-operativo-link");
+  operativoLink.hidden = location !== "taller" && location !== "recepcion";
+  operativoLink.href = location === "recepcion" ? "/operativo/admin" : "/operativo";
+  operativoLink.textContent = location === "recepcion" ? "Ventas y clientes" : "NC Operativo";
+  newCardButton.textContent = currentStation.clients ? "+ Nueva ficha de cliente" : "+ Nueva tarjeta";
   stationTitleEl.textContent = window.office?.nameOf(location, currentStation.title) || currentStation.title;
   stationSummaryEl.textContent = currentStation.summary;
   for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
@@ -195,48 +248,40 @@ function selectDepartment(dept) {
     tab.classList.toggle("active", active);
     tab.setAttribute("aria-pressed", String(active));
   }
+  const projectState = projectStates.get(activeBusiness);
   if (projectState) renderBoard();
-  window.marketing?.select(currentStation === STATIONS.estudio && dept === "Marketing", projectState);
-}
-
-async function initialize() {
-  setBusy(true);
-  try {
-    updateState(await requestState());
-    setStatus("Sincronizado con project_state.json");
-  } catch (error) {
-    setStatus(`Error al cargar el estado. Recarga la página para reintentar. ${error.message}`);
-  } finally {
-    setBusy(false);
-  }
+  window.marketing?.select(currentStation.marketing === true && dept === "Marketing", projectState, activeBusiness);
 }
 
 async function mutateState(payload) {
-  if (busy) return false;
-  setBusy(true);
+  if (boardIsBusy()) return false;
+  const business = activeBusiness;
+  savingProjects.add(business);
+  syncBoardControls();
   formErrorEl.textContent = "";
-  setStatus("Guardando en project_state.json...");
+  setStatus("Guardando cambios…", business);
   try {
-    const response = await fetch("/api/state", {
+    const response = await fetch(stateUrl(business), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    updateState(await readResponse(response));
-    setStatus("Cambios guardados en project_state.json");
+    updateState(business, await readResponse(response));
+    setStatus("Cambios guardados.", business);
     return true;
   } catch (error) {
     let message = `Error al guardar: ${error.message}`;
     try {
-      updateState(await requestState());
+      updateState(business, await requestState(business));
     } catch {
       message += " Recarga la página para obtener el estado actual.";
     }
-    setStatus(message);
-    if (modalEl.open) formErrorEl.textContent = message;
+    setStatus(message, business);
+    if (business === activeBusiness && modalEl.open) formErrorEl.textContent = message;
     return false;
   } finally {
-    setBusy(false);
+    savingProjects.delete(business);
+    syncBoardControls();
   }
 }
 
@@ -245,13 +290,15 @@ function setSceneNotice(message, visible = false) {
   sceneNoticeEl.classList.toggle("visually-hidden", !visible);
 }
 
-function setStatus(message) {
+function setStatus(message, business = activeBusiness) {
+  if (business !== activeBusiness) return;
   statusBarEl.textContent = message;
   statusBarEl.classList.toggle("visually-hidden", !message.startsWith("Error"));
   drawerStatusEl.textContent = message;
 }
 
 function renderBoard() {
+  const projectState = projectStates.get(activeBusiness);
   boardEl.replaceChildren();
   const swimlanes = projectState.swimlanes;
   const visibleLanes = currentStation.swimlane ? [currentStation.swimlane] : swimlanes;
@@ -273,7 +320,7 @@ function renderBoard() {
     cardsContainer.dataset.swimlane = laneName;
 
     cardsContainer.addEventListener("dragover", (event) => {
-      if (!draggedCard || busy) return;
+      if (!draggedCard || boardIsBusy()) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
       cardsContainer.classList.add("drag-over");
@@ -284,7 +331,7 @@ function renderBoard() {
       }
     });
     cardsContainer.addEventListener("drop", (event) => {
-      if (!draggedCard || busy) return;
+      if (!draggedCard || boardIsBusy()) return;
       event.preventDefault();
       cardsContainer.classList.remove("drag-over");
       moveCardToLane(draggedCard, laneName);
@@ -308,10 +355,12 @@ function renderBoard() {
 
       const prevDisabled = laneIndex === 0 ? "disabled" : "";
       const nextDisabled = laneIndex === swimlanes.length - 1 ? "disabled" : "";
+      const contacts = currentStation.clients ? [card.phone, card.email, card.notes].filter(Boolean) : [];
 
       cardEl.innerHTML = `
         <div class="card-id">${escapeHtml(card.id)}</div>
         <div class="card-title">${escapeHtml(card.title)}</div>
+        ${contacts.map((value) => `<p class="card-contact">${escapeHtml(value)}</p>`).join("")}
         <div class="card-actions">
           <div>
             <button type="button" class="btn-prev" ${prevDisabled} aria-label="Mover a carril anterior" title="Mover a carril anterior">&larr;</button>
@@ -354,19 +403,30 @@ function moveCardToLane(card, targetLane) {
 
 function deleteCard(card) {
   if (!window.confirm(`¿Eliminar la tarjeta «${card.title}»?`)) return;
+  const expected = { title: card.title, swimlane: card.swimlane };
+  if (activeBusiness === "lafra" && currentDept === "Ventas") {
+    for (const name of Object.keys(clientFields)) expected[name] = card[name] ?? null;
+  }
   return mutateState({
     action: "delete",
     department: currentDept,
     id: card.id,
-    expected: { title: card.title, swimlane: card.swimlane }
+    expected
   });
 }
 
 function openModal(card = null) {
-  if (busy || !projectState) return;
+  if (boardIsBusy()) return;
+  const projectState = projectStates.get(activeBusiness);
   editingCard = card;
-  modalTitleEl.textContent = card ? `Editar tarjeta (${card.id})` : `Nueva tarjeta (${currentDept})`;
+  const isClient = Boolean(currentStation.clients);
+  modalTitleEl.textContent = isClient ? (card ? "Editar ficha de cliente" : "Nueva ficha de cliente") :
+    (card ? `Editar tarjeta (${card.id})` : `Nueva tarjeta (${currentDept})`);
+  cardTitleLabel.textContent = isClient ? "Nombre del cliente o empresa" : "Título de la tarjeta";
+  cardTitleInput.placeholder = isClient ? "" : "Ej. Catálogo Primavera-Verano";
   cardTitleInput.value = card?.title ?? "";
+  clientFieldsEl.hidden = !isClient;
+  for (const [name, input] of Object.entries(clientFields)) input.value = isClient ? card?.[name] ?? "" : "";
   const lanes = !card && currentStation.swimlane ? [currentStation.swimlane] : projectState.swimlanes;
   cardSwimlaneSelect.replaceChildren(...lanes.map((lane) => new Option(lane, lane)));
   cardSwimlaneSelect.value = card?.swimlane ?? lanes[0];
@@ -377,29 +437,35 @@ function openModal(card = null) {
 
 cardFormEl.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (boardIsBusy()) return;
   const title = cardTitleInput.value.trim();
   if (!title) {
-    formErrorEl.textContent = "Escribe un título para la tarjeta.";
+    formErrorEl.textContent = currentStation.clients ? "Escribe el nombre del cliente o empresa." : "Escribe un título para la tarjeta.";
     cardTitleInput.focus();
     return;
   }
 
-  const swimlane = cardSwimlaneSelect.value;
+  const fields = { title, swimlane: cardSwimlaneSelect.value };
+  if (currentStation.clients) {
+    for (const [name, input] of Object.entries(clientFields)) {
+      const value = input.value.trim();
+      if (value || editingCard?.[name] !== undefined) fields[name] = value;
+    }
+  }
   const payload = { department: currentDept };
   if (editingCard) {
     Object.assign(payload, { action: "update", id: editingCard.id, expected: {} });
-    for (const [key, value] of Object.entries({ title, swimlane })) {
+    for (const [key, value] of Object.entries(fields)) {
       if (value === editingCard[key]) continue;
       payload[key] = value;
-      payload.expected[key] = editingCard[key];
+      payload.expected[key] = editingCard[key] ?? null;
     }
     if (!Object.keys(payload.expected).length) {
       modalEl.close();
       return;
     }
   } else {
-    Object.assign(payload, { action: "create", id: crypto.randomUUID(), title, swimlane });
+    Object.assign(payload, { action: "create", id: crypto.randomUUID(), ...fields });
   }
 
   if (await mutateState(payload)) modalEl.close();
@@ -410,14 +476,14 @@ sceneEl.addEventListener("click", (event) => {
   if (!hotspot || hotspot.closest("[inert]")) return;
 
   const location = hotspot.dataset.location;
-  if (location === "nancy") {
+  if (location === "nancy" || location === "lafra") {
     window.office?.useBusiness(location);
-    setScene("interior");
-  } else if (location === "lafra" || location === "lifiore") {
+    setScene(location === "nancy" ? "interior" : "lafra");
+  } else if (location === "lifiore") {
     window.office?.useBusiness(location);
     const businessName = window.office?.nameOf(location) || location.toUpperCase();
     setSceneNotice(businessName + " abrirá próximamente.", true);
-  } else {
+  } else if (STATIONS[location]) {
     openStation(location);
   }
 });
@@ -435,7 +501,8 @@ stationDrawer.addEventListener("close", () => {
   if (stationDrawer.open) return;
   setStationExpanded(false);
   renderSceneLocation();
-  if (sceneEl.dataset.view === "interior") stationTrigger?.focus();
+  window.marketing?.select(false, projectStates.get(activeBusiness), activeBusiness);
+  if (stationTrigger && !stationTrigger.closest("[inert]")) stationTrigger.focus();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
@@ -451,14 +518,14 @@ document.addEventListener("keydown", (event) => {
 
 deptTabsEl.addEventListener("click", (event) => {
   const button = event.target.closest(".dept-btn");
-  if (!button || button.hidden || busy || !projectState || currentDept === button.dataset.dept) return;
+  if (!button || button.hidden || boardIsBusy() || currentDept === button.dataset.dept) return;
   selectDepartment(button.dataset.dept);
 });
 
 newCardButton.addEventListener("click", () => openModal());
 document.getElementById("btn-cancel-modal").addEventListener("click", () => modalEl.close());
 modalEl.addEventListener("cancel", (event) => {
-  if (busy) event.preventDefault();
+  if (boardIsBusy()) event.preventDefault();
 });
 
 function escapeHtml(text) {
@@ -467,7 +534,8 @@ function escapeHtml(text) {
   return element.innerHTML;
 }
 
-initialize();
+syncBoardControls();
+refreshState();
 document.addEventListener("visibilitychange", refreshState);
 document.addEventListener("officechange", renderSceneLocation);
 window.setInterval(refreshState, 10000);

@@ -1,0 +1,68 @@
+# NC Operativo V1.0
+
+NC Operativo se abre en la oficina virtual de Nancy Couture. En **Operativo**, pulsa **NC Operativo**. El acceso **Recepción → Ventas y clientes** abre la consulta administrativa de la misma información. Los tableros, las escenas y Marketing conservan sus rutas de trabajo.
+
+## Primera apertura
+
+1. En la PC, abre `Escritorio/office_8-bit.exe` o ejecuta `python server.py` en la raíz y abre `http://127.0.0.1:8080/operativo`.
+2. Crea la primera cuenta administradora con un usuario y una contraseña de 12 caracteres o más. Esta cuenta puede abrir NC Admin y gestionar los permisos.
+3. En **Perfil → Ubicaciones y servicios**, da de alta los lugares físicos del taller y los servicios que quieras sugerir. En **Usuarios y permisos**, crea las cuentas operativas y revisa los permisos de cada persona. Planchado consulta los trabajos asignados a su cuenta.
+4. Registra el pedido desde **Nuevo pedido**. Usa su folio para revisar el avance, confirmar revisión y ubicación, registrar cobros y entregar. Una liquidación posterior suma en el día del cobro y conserva la fecha de la venta original.
+
+La primera apertura crea `Datos NC/nancy.sqlite3`. SQLite aplica la migración inicial del esquema y activa las claves foráneas. La carpeta se encuentra excluida de Git. Los tableros anteriores siguen usando sus archivos de estado JSON. Si existe histórico manual, se concilia con sus folios antes de incorporarlo.
+
+El servidor usa `America/Monterrey` para la agenda, el día de ventas y el corte. Puedes indicar otra zona IANA antes de empezar a registrar pedidos.
+
+```powershell
+$env:NC_OPERATIVO_TIMEZONE = 'America/Monterrey'
+python server.py
+```
+
+Si Python para Windows carece de la zona configurada, instala el paquete gratuito `tzdata` con `python -m pip install tzdata` en el mismo Python que inicia la oficina.
+
+## Acceso desde el celular
+
+Primero crea la cuenta administradora en la PC. Para usar la cámara en un celular, el equipo debe poder llegar a la PC por una red privada y confiar en el certificado HTTPS. El servidor necesita un certificado para el nombre o la IP que se usará en el navegador y su clave privada. Conserva la clave fuera del repositorio.
+
+Ejemplo con una IP privada y rutas ilustrativas, después de preparar y confiar en el certificado.
+
+```powershell
+python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' --nc-cert 'D:\Certificados\oficina-cert.pem' --nc-clave 'D:\Certificados\oficina-clave.pem'
+```
+
+En el celular, abre la ruta `/operativo` de ese origen. La cámara y la linterna necesitan permisos y hardware compatibles. La galería y la búsqueda por folio también llevan al pedido. La app incluye un manifiesto y un aviso de desconexión sin guardar fichas en caché. Los avisos internos se generan al consultar Inicio o Notificaciones. La PC y el servidor deben estar encendidos.
+
+## Uso de cobros y tickets
+
+- **Corte de cobros.** Registra el efectivo contado y separa las transferencias. Los egresos y el fondo de caja requieren su propio registro para calcular un arqueo completo.
+- **Entrega.** La salida ordinaria requiere revisión, ubicación de las prendas y saldo liquidado. Una excepción exige permiso y motivo. La entrega abarca el folio completo.
+- **Ticket.** Se descarga como PNG. El QR contiene un identificador opaco y requiere iniciar sesión para consultar el pedido. Confirma el destinatario antes de compartir. En equipos compatibles puedes compartir el archivo. En los demás, descárgalo y adjúntalo en la conversación de WhatsApp.
+- **Historial.** El ticket conserva su importe al momento de emitirlo. El detalle del pedido muestra los movimientos y el saldo vigentes. Los cobros se revierten mediante movimientos auditados.
+
+## Datos y rutas
+
+| Dato | Fuente que comparten Operativo y Admin |
+| --- | --- |
+| Clientes y pedidos | `clients`, `orders` y `order_items`, vinculados por cliente y folio |
+| Trabajo y custodia | `service_units`, `garments`, `locations` y `movements` |
+| Cobros y caja | `payments` y `cash_closures`; ventas por alta y cobros por fecha efectiva |
+| Entrega, comprobante y aviso | `deliveries`, `tickets` y `notices` |
+| Accesos y trazabilidad | `users`, `sessions` y `audit` |
+
+Las vistas están bajo `/operativo`. Sus rutas son `ventas/nueva`, `pedidos`, `pedidos/:id`, `escanear`, `entregas/:id`, `agenda`, `ventas`, `servicios`, `notificaciones`, `perfil` y `admin`. La API de la misma aplicación está en `/api/operativo/`. Valida la sesión, el permiso y el estado del pedido en el servidor. Guarda en una transacción cada alta de pedido, cobro o salida. Los importes se expresan en centavos MXN.
+
+## Respaldo y restauración
+
+Para respaldar la instalación completa, cierra el ejecutable y cualquier servidor de la oficina. Copia el código, `Datos NC/` y los archivos y carpetas de datos locales enumerados en `.gitignore` a una carpeta privada fuera del repositorio. Conserva la copia anterior hasta comprobar la nueva.
+
+Restaura primero a otra carpeta y prueba inicio de sesión, consulta de un folio y totales del día. Confirma la integridad de SQLite antes de usar la copia en producción. La prueba automatizada crea y valida un respaldo SQLite de un pedido ficticio.
+
+## Validación y registro de cambios
+
+```powershell
+python -B -m unittest discover -s tests -v
+```
+
+V1.0 incorpora el registro transaccional con anticipo y saldos, búsqueda de clientes, gestión de prendas y servicios, agenda, avisos en la oficina, ticket con QR, entrega, corte de cobros, perfil con permisos y consulta administrativa. Los controles de la referencia que simulaban acciones se sustituyeron por operaciones del servidor.
+
+Bibliotecas QR incluidas localmente: `qrcode-generator` 2.0.4 y `jsQR` 1.4.0. Sus licencias están en `vendor/`. El navegador carga esos archivos desde la misma oficina.

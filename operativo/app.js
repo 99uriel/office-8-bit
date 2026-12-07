@@ -1,0 +1,520 @@
+import * as view from "./views.js";
+import { drawQR, readImage, startScanner, stopScanner, ticketFile, toggleTorch } from "./ticket.js";
+
+const base = "/operativo";
+const screen = document.querySelector("#screen");
+const banner = document.querySelector("#app-message");
+const outer = document.querySelector("#operativo");
+const state = {session:null,data:null,config:null,query:{},draft:null,people:null,ticket:null,account:null};
+let loadCycle = 0, suggestionTimer, lookupCycle=0, searchTimer, searchCycle=0, saving=false;
+let clientHits = [];
+const requestKeys = new Map();
+
+function tell(message = "", bad = false) {
+  banner.hidden = !message;
+  banner.classList.toggle("error", bad);
+  banner.replaceChildren();
+  banner.textContent = message;
+  if (bad) banner.scrollIntoView({block:"nearest"});
+}
+const can = permission=>view.can(state,permission);
+const params = values => new URLSearchParams(Object.entries(values).filter(([,value])=>value!==undefined && value!=="")).toString();
+
+async function api(endpoint, body) {
+  const options = {cache:"no-store"};
+  if (body !== undefined) {
+    options.method="POST";
+    options.headers={"Content-Type":"application/json","X-NC-CSRF":state.session?.csrf??""};
+    options.body=JSON.stringify(body);
+  }
+  let response;
+  try { response=await fetch("/api/operativo/"+endpoint,options); }
+  catch { throw new Error("No hay conexión con la oficina. Conservé los datos que capturaste en esta pantalla."); }
+  const data=await response.json().catch(()=>({}));
+  if (!response.ok) {
+    const error=new Error(data.error || `La oficina respondió con un error (${response.status}).`);
+    error.status=response.status;
+    if (response.status===401 && state.session?.user && endpoint!=="login") {
+      state.session={...state.session,user:null,csrf:null};
+      state.draft=null;
+      requestKeys.clear();
+      stopScanner();
+      render();
+    }
+    throw error;
+  }
+  return data;
+}
+
+function route() {
+  const current=location.pathname.slice(base.length).replace(/^\/|\/$/g,"");
+  const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
+  if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
+  return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
+     servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin"})[current]||"home"};
+}
+
+function nav(path, replace = false, preserve = false) {
+  const url=new URL(path,location.href);
+  if (url.origin!==location.origin || !url.pathname.startsWith(base)) return;
+  if (!preserve) state.account=null;
+  state.ticket=null;
+  searchCycle++;
+  clearTimeout(searchTimer);
+  if (url.pathname!==location.pathname || url.search!==location.search)
+    history[replace?"replaceState":"pushState"]({}, "", url.pathname+url.search);
+  return load();
+}
+
+function initDraft() {
+  return {client_id:null,client_name:"",client_phone:"",confirm_new:false,lines:[{d:"",q:"1",p:""}],
+          kind:"advance",method:"cash",advance:"",due_date:state.session.day,due_time:"",
+          location_id:"",garment_count:"1",garments:"",notes:"",schedule_reason:""};
+}
+
+function monday(day) {
+  return view.calendarDay(day, -((new Date(day+"T12:00:00Z").getUTCDay()+6)%7));
+}
+
+function render() {
+  outer.classList.toggle("wide", route().page==="sale" || Boolean(state.ticket));
+  if (!state.session?.user) {
+    const old=screen.querySelector("form");
+    if (old && !state.session) return;
+    screen.innerHTML=state.session ? view.auth(state.session) : "<p class='empty'>Cargando la oficina…</p>";
+    return;
+  }
+  if (state.ticket) {
+    screen.innerHTML=view.ticket(state.ticket,state);
+    drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5);
+    return;
+  }
+  const {page}=route();
+  screen.innerHTML=view[page](state);
+}
+
+async function load() {
+  const id=++loadCycle;
+  const {page,id:orderId}=route();
+  stopScanner();
+  clearTimeout(suggestionTimer);
+  lookupCycle++;
+  tell();
+  if (!state.session?.user) { render(); return; }
+  state.query=Object.fromEntries(new URLSearchParams(location.search));
+  const date=state.query.date??state.session.day;
+  screen.setAttribute("aria-busy","true");
+  screen.innerHTML="<p class='empty' role='status'>Cargando…</p>";
+  try {
+    const queries = {
+      home:()=>api("home"),
+      sale:()=>api("config"),
+      orderList:()=>api("orders?"+params(state.query)),
+      detail:()=>Promise.all([api("orders/"+orderId),api("config")]),
+      delivery:()=>api("orders/"+orderId),
+      scan:()=>null,
+      agenda:()=>{
+        state.selectedDay=state.query.day??state.session.day;
+        state.week=monday(state.selectedDay);
+        return api("agenda?"+params({from:state.week,to:view.calendarDay(state.week,7)}));
+      },
+      sales:()=>api("sales?"+params({date})),
+      services:()=>Promise.all([api("services?"+params({date,worker:state.query.worker})),api("config")]),
+      notices:()=>api("notifications"),
+      profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
+      admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
+        state.query.q?api("clients/search?"+params({q:state.query.q})):[],state.account?api("clients/"+state.account):null])
+    };
+    const result=await queries[page]();
+    if (id!==loadCycle) return;
+    if (page==="sale") {
+      state.config=result;
+      state.draft??=initDraft();
+    } else if (page==="detail" || page==="services") {
+      [state.data,state.config]=result;
+    } else if (page==="profile") {
+      [state.config,state.people]=result;
+    } else if (page==="admin") {
+      state.data={...result[0], history:result[1], clients:result[2], account:result[3]};
+    } else {
+      state.data=result;
+    }
+    render();
+    window.scrollTo(0,0);
+  } catch (error) {
+    if (id!==loadCycle || !state.session.user) return;
+    screen.innerHTML='<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="/operativo" data-page>Volver al inicio</a>';
+    tell(error.message,true);
+  } finally {
+    if (id===loadCycle) screen.removeAttribute("aria-busy");
+  }
+}
+
+function applyOrder(data) {
+  state.data=data;
+  render();
+}
+
+function preserveDraft(input) {
+  const {name,value}=input;
+  const match=name.match(/^line_(\d+)_(q|p|d)$/);
+  const draft=state.draft;
+  if (match) {
+    draft.lines[Number(match[1])][match[2]]=value;
+  } else if (name in draft) {
+    draft[name]=input.type==="checkbox"?input.checked:value;
+  }
+  if ((name==="client_name" || name==="client_phone") && draft.client_id!==null) {
+    draft.client_id=null;
+    draft.confirm_new=false;
+    document.querySelector('[name="confirm_new"]').checked=false;
+    document.querySelector("#client-selection").hidden=true;
+  }
+}
+
+function amounts() {
+  const d=state.draft;
+  let sum=0;
+  d.lines.forEach((line,index)=>{
+    const result=(view.cents(line.p)??0)*(Number(line.q)||0);
+    sum+=result;
+    document.querySelector("#line-total-"+index).textContent=view.money(result);
+  });
+  const paid=d.kind==="complete"?sum:d.kind==="advance"?(view.cents(d.advance)??0):0;
+  document.querySelector("#sale-total").textContent=view.money(sum)+" MXN";
+  document.querySelector("#sale-paid").textContent=view.money(paid);
+  document.querySelector("#sale-balance").textContent=view.money(sum-paid);
+}
+
+function suggest(input) {
+  clearTimeout(suggestionTimer);
+  const early=++lookupCycle;
+  const target=input.name.endsWith("name") ? "name" : "phone";
+  document.querySelector("#suggest-"+(target==="name"?"phone":"name")).replaceChildren();
+  const box=document.querySelector("#suggest-"+target);
+  box.replaceChildren();
+  const term=input.value.trim();
+  if (term.length < (target==="name"?2:3)) return;
+  suggestionTimer=setTimeout(async ()=>{
+    try {
+      const hits=await api("clients/search?"+params({q:term}));
+      if (early!==lookupCycle || !box.isConnected) return;
+      clientHits=hits;
+      box.innerHTML=hits.map((client,index)=>`<button type="button" class="select-result" data-do="pick-client" data-id="${index}">
+        <strong>${view.esc(client.name)}</strong><br><small>${view.esc(client.phone)}</small></button>`).join("")
+        || "<small>Sin coincidencias · Cliente nuevo</small>";
+    } catch(error) { if (early===lookupCycle && box.isConnected) tell(error.message,true); }
+  },300);
+}
+
+function setQuery(parsed, push=false) {
+  const uri=location.pathname+"?"+params(parsed);
+  state.query=parsed;
+  history[push?"pushState":"replaceState"]({}, "", uri);
+}
+
+async function searchOrders(change) {
+  const run=++searchCycle;
+  const query={...state.query,...change};
+  setQuery(query);
+  try {
+    const found=await api("orders?"+params(query));
+    if (run!==searchCycle || route().page!=="orderList") return;
+    state.data=found;
+    const results=document.querySelector("#order-results");
+    if (results) results.innerHTML=view.orderCards(state);
+    for (const button of screen.querySelectorAll('[data-do="orders-filter"]'))
+      button.classList.toggle("active",button.dataset.filter===(query.state??"all"));
+  } catch(error) { if(run===searchCycle) tell(error.message,true); }
+}
+
+function withKey(action,payload) {
+  const signature=JSON.stringify(payload);
+  if (requestKeys.get(action)?.signature!==signature)
+    requestKeys.set(action,{signature,key:crypto.randomUUID()});
+  return {...payload,request_key:requestKeys.get(action).key};
+}
+
+async function save(task, button) {
+  if (saving) return;
+  saving=true;
+  tell();
+  if (button) button.disabled=true;
+  try { await task(); }
+  catch (error) { tell(error.message,true); }
+  finally {
+    saving=false;
+    if (button?.isConnected) button.disabled=false;
+  }
+}
+
+function positiveAmount(value, label) {
+  const parsed=view.cents(value);
+  if (parsed===null || parsed<1) throw new Error("Revisa "+label+". Escribe un importe con hasta dos decimales.");
+  return parsed;
+}
+
+async function register() {
+  const d=state.draft, count=Number(d.garment_count);
+  const labels=d.garments.split("\n").map(label=>label.trim()).filter(Boolean);
+  if (!Number.isInteger(count) || count<1 || count>100 || labels.length>count)
+    throw new Error("Verifica el número de prendas y las descripciones.");
+  const items=d.lines.map(line=>{
+    const amount=view.cents(line.p);
+    if (amount===null) throw new Error("Revisa el precio unitario de los servicios.");
+    return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,
+            catalog_id:state.config.catalog.find(c=>c.name===line.d.trim())?.id??null};
+  });
+  const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);
+  const paid=d.kind==="complete"?total:d.kind==="advance"?positiveAmount(d.advance,"el anticipo"):0;
+  const payload=withKey("new-order",{
+    client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new},
+    items,garments:Array.from({length:count},(_,i)=>labels[i]??"Prenda "+(i+1)),
+    due_local:d.due_date+"T"+d.due_time,notes:d.notes,schedule_reason:d.schedule_reason,
+    location_id:d.location_id?Number(d.location_id):null,
+    payment:{kind:d.kind,method:d.method,amount_minor:paid},
+  });
+  let confirmed;
+  try {
+    confirmed=await api("orders",payload);
+  } catch (error) {
+    if (error.status===409 && error.message.startsWith("Ya hay un cliente")) {
+      d.duplicate=true;
+      render();
+    }
+    throw error;
+  }
+  state.draft=null;
+  requestKeys.delete("new-order");
+  await nav(`${base}/pedidos/${confirmed.id}`);
+  if (can("tickets.issue")) {
+    try { await showTicket(confirmed.id,"order"); }
+    catch { tell(`Pedido ${confirmed.folio} guardado. Abre «Ver ticket» para reintentar la emisión.`,true); return; }
+  }
+  tell(`Pedido ${confirmed.folio} guardado.`);
+}
+
+async function showTicket(orderId, kind) {
+  state.ticket=await api("orders/"+orderId+"/tickets",{kind});
+  render();
+  window.scrollTo(0,0);
+}
+
+async function updateOrder(action,data={}) {
+  const current=state.data;
+  applyOrder(await api(`orders/${current.id}/${action}`,{version:current.version,...data}));
+}
+
+async function collectPayment(fields, partial) {
+  const o=state.data;
+  const amount=partial?positiveAmount(fields.amount,"el cobro"):o.balance_minor;
+  const payload=withKey("payment-"+o.id,{
+    version:o.version,method:fields.method,kind:amount===o.balance_minor?"settlement":"partial",
+    amount_minor:amount,reference:fields.reference??"",
+  });
+  applyOrder(await api(`orders/${o.id}/payment`,payload));
+  requestKeys.delete("payment-"+o.id);
+  tell("Cobro registrado.");
+}
+
+function download(file) {
+  const url=URL.createObjectURL(file);
+  const trigger=document.createElement("a");
+  trigger.href=url;
+  trigger.download=file.name;
+  trigger.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+async function resolveQR(token) {
+  const found=await api("qr",{token});
+  await nav(`${base}/${can("deliveries.confirm")||can("payments.create")?"entregas":"pedidos"}/${found.id}`);
+}
+
+screen.addEventListener("input",event=>{
+  const input=event.target;
+  const key=input.name||"";
+  const page=route().page;
+  if (page==="sale" && state.draft) {
+    preserveDraft(input);
+    if (key==="client_name" || key==="client_phone") suggest(input);
+    if (key==="advance" || key.startsWith("line_")) amounts();
+  }
+  if (page==="orderList" && key==="q") {
+    clearTimeout(searchTimer);
+    searchCycle++;
+    searchTimer=setTimeout(()=>searchOrders({q:input.value,page:"1"}),250);
+  }
+});
+
+screen.addEventListener("change",event=>{
+  const input=event.target;
+  if (input.id==="qr-image") {
+    const file=input.files[0];
+    if (!file) return;
+    save(async()=>{
+      stopScanner();
+      const token=await readImage(file);
+      if (!token) throw new Error("No encontré un QR en esa imagen. Puedes buscar por folio.");
+      await resolveQR(token);
+    });
+    input.value="";
+    return;
+  }
+  if (route().page==="sale" && ["method","kind"].includes(input.name)) {
+    preserveDraft(input);
+    if(input.name==="kind") render();
+    return;
+  }
+  if (input.name==="view_date" || input.name==="worker_filter") {
+    setQuery({...state.query,[input.name==="view_date"?"date":"worker"]:input.value},true);
+    load();
+  }
+  if (input.dataset.unit || input.hasAttribute("data-quality")) {
+    const current=input.checked;
+    input.checked=!current;
+    save(async()=>{
+      if (input.hasAttribute("data-quality")) await updateOrder("status",{state:"review"});
+      else await updateOrder("unit/"+input.dataset.unit,{action:current?"complete":"reopen"});
+    },input);
+  }
+});
+
+screen.addEventListener("submit",event=>{
+  const form=event.target;
+  if (!form.dataset.action) return;
+  event.preventDefault();
+  const fields=Object.fromEntries(new FormData(form).entries());
+  const action=form.dataset.action;
+  if(action==="search-orders") { searchOrders({q:fields.q,page:"1"}); return; }
+  const tasks={
+    setup: async()=>{state.session=await api("setup",fields); await afterSignIn();},
+    login: async()=>{state.session=await api("login",fields); await afterSignIn();},
+    sale:register,
+    stage:()=>updateOrder("status",{state:fields.state}),
+    ready:()=>updateOrder("status",{state:"ready",location_id:fields.location_id?Number(fields.location_id):null,confirm_location:Boolean(fields.confirm_location)}),
+    move:()=>updateOrder("move",{location_id:Number(fields.location_id),garment_id:fields.garment_id?Number(fields.garment_id):null}),
+    assign:()=>updateOrder("unit/"+fields.unit_id,{action:"assign",user_id:fields.user_id?Number(fields.user_id):null,garment_id:fields.garment_id?Number(fields.garment_id):null}),
+    schedule:()=>updateOrder("schedule",{due_local:fields.due_local,reason:fields.reason,exception:Boolean(fields.exception)}),
+    cancel:()=>updateOrder("cancel",{reason:fields.reason}),
+    payment:()=>collectPayment(fields,false),
+    partial:()=>collectPayment(fields,true),
+    reverse:()=>updateOrder("reverse/"+fields.payment_id,{reason:fields.reason}),
+    "delivery-override":()=>updateOrder("delivery",{reason:fields.reason}),
+    "close-cash": async()=>{
+      const counted=view.cents(fields.counted);
+      if (counted===null) throw new Error("Indica el efectivo contado.");
+      state.data=await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,closed_at:state.data.closure?.closed_at});
+      render();tell("Corte guardado.");
+    },
+    "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
+    "edit-client":async()=>{await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at});await load();tell("Cliente actualizado.");},
+    preferences:async()=>{state.session.user=await api("preferences",{notices:Boolean(fields.notices)}); render();tell("Preferencia guardada.");},
+    password:async()=>{await api("password",fields); render();tell("Contraseña actualizada.");},
+    config:async()=>{await api(fields.group+(fields.id?"/"+fields.id:""),{...fields,active:Boolean(fields.active)});await load();tell("Configuración guardada.");},
+    user:async()=>{
+      const overrides=Object.fromEntries(Object.entries(fields).filter(([key,val])=>key.startsWith("perm:") && val).map(([key,val])=>[key.slice(5),val==="yes"]));
+      await api("users"+(fields.id?"/"+fields.id:""),{name:fields.name,username:fields.username,role:fields.role,active:Boolean(fields.active),password:fields.password,overrides});
+      await load();tell("Usuario guardado.");
+    },
+  };
+  if (tasks[action]) {
+    if (action==="cancel" && !window.confirm("¿Confirmar la cancelación de este pedido?")) return;
+    if (action==="reverse" && !window.confirm("¿Confirmar la reversión de este cobro?")) return;
+    save(tasks[action],event.submitter);
+  }
+});
+
+screen.addEventListener("click",event=>{
+  const element=event.target.closest("[data-page],[data-do]");
+  if (!element) return;
+  if (element.hasAttribute("data-page")) {
+    if (event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0) return;
+    event.preventDefault();nav(element.href);return;
+  }
+  const actions={
+    retry:()=>load(),
+    "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:""});render();},
+    "remove-line":()=>{state.draft.lines.splice(Number(element.dataset.id),1);render();},
+    half:()=>{
+      const sum=state.draft.lines.reduce((value,line)=>value+(Number(line.q)||0)*(view.cents(line.p)??0),0);
+      state.draft.advance=(Math.floor(sum/2)/100).toFixed(2); render();
+    },
+    "pick-client":()=>{
+      const client=clientHits[Number(element.dataset.id)];
+      if(!client)return;
+      Object.assign(state.draft,{client_id:client.id,client_name:client.name,client_phone:client.phone,confirm_new:false,duplicate:false});
+      lookupCycle++;render();
+    },
+    "orders-filter":()=>{clearTimeout(searchTimer);return searchOrders({state:element.dataset.filter,page:"1",q:screen.querySelector("[name=q]").value});},
+    "orders-page":()=>searchOrders({page:element.dataset.pageNumber}),
+    "confirm-delivery":()=>updateOrder("delivery"),
+    "agenda-day":()=>{state.selectedDay=element.dataset.day;setQuery({day:state.selectedDay});render();},
+    week:()=>{setQuery({day:view.calendarDay(state.selectedDay,Number(element.dataset.id))});return load();},
+    ticket:()=>showTicket(state.data.id,"order"),
+    "payment-ticket":()=>showTicket(state.data.id,"payment"),
+    "download-ticket":async()=>download(await ticketFile(state.ticket,state.session.timezone)),
+    "share-ticket":async()=>{
+      const ticket=state.ticket;
+      if (!window.confirm("¿Preparar el ticket para el celular "+ticket.phone+"?")) return;
+      const file=await ticketFile(ticket,state.session.timezone);
+      if (navigator.canShare?.({files:[file]})) {
+        try { await navigator.share({files:[file],title:"Nancy Couture · "+ticket.folio}); return; }
+        catch (error) { if (error.name==="AbortError") return; }
+      }
+      download(file);
+      tell("Ticket descargado. Abre WhatsApp para adjuntar el archivo.");
+      const link=document.createElement("a");
+      link.href="https://wa.me/52"+ticket.phone+"?text="+encodeURIComponent("Nancy Couture · Ticket "+ticket.folio);
+      link.target="_blank";link.rel="noopener noreferrer";link.className="btn ghost";
+      link.textContent="Abrir WhatsApp";
+      banner.append(link);
+    },
+    camera:()=>startScanner(document.querySelector("#camera-video"),element,document.querySelector("#torch-control"),
+      token=>resolveQR(token).catch(error=>{
+        tell(error.message,true);element.hidden=false;document.querySelector("#torch-control").disabled=true;
+      })),
+    torch:()=>toggleTorch(element),
+    gallery:()=>document.querySelector("#qr-image").click(),
+    "open-notice":async()=>{await api("notifications/"+element.dataset.id+"/read",{});await nav(`${base}/pedidos/${element.dataset.order}`);},
+    "read-notice":async()=>{await api("notifications/"+element.dataset.id+"/read",{});await load();},
+    "client-account":()=>{state.account=element.dataset.id;return load();},
+    logout:async()=>{state.session=await api("logout",{});state.draft=null;state.ticket=null;requestKeys.clear();await nav(base,true);},
+  };
+  if (actions[element.dataset.do]) save(actions[element.dataset.do],element);
+});
+
+async function afterSignIn() {
+  if (new URLSearchParams(location.search).get("panel")==="oficina" && can("office.admin")) {
+    location.replace("/");
+    return;
+  }
+  await load();
+}
+
+window.addEventListener("popstate",()=>{state.ticket=null;state.account=null;load();});
+window.addEventListener("pagehide", stopScanner);
+window.addEventListener("offline",()=>tell("Sin conexión. Las operaciones se confirman cuando responde la oficina.",true));
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden) stopScanner();
+  else if(!saving && state.session?.user && route().page==="home") load();
+});
+setInterval(async()=>{
+  if (document.hidden || saving || !state.session?.user || route().page!=="home") return;
+  const cycle=loadCycle;
+  try {const fresh=await api("home"); if(cycle===loadCycle){state.data=fresh;render();}}
+  catch(error){if(cycle===loadCycle)tell(error.message,true);}
+},45000);
+
+try {
+  state.session=await api("me");
+  if (state.session.user) await afterSignIn();
+  else render();
+  if (window.isSecureContext && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register(base+"/service-worker.js",{scope:base}).catch(()=>{});
+  }
+} catch(error) {
+  state.session={};
+  render();
+  tell(error.message,true);
+}

@@ -1,0 +1,213 @@
+import json
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from datetime import datetime, timedelta
+from http.cookiejar import CookieJar
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import operativo_store as store
+import server
+
+
+class QuietHandler(server.CoutureHandler):
+    def log_message(self, *_):
+        pass
+
+
+class Session:
+    def __init__(self, root):
+        self.root = root
+        self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        self.csrf = ""
+
+    def request(self, path, data=None):
+        if not path.startswith("/"):
+            path = "/api/operativo/" + path
+        headers = {"Origin": self.root, "X-NC-CSRF": self.csrf, "Content-Type": "application/json"}
+        payload = None if data is None else json.dumps(data).encode()
+        request = urllib.request.Request(self.root + path, data=payload, headers=headers)
+        try:
+            response = self.client.open(request, timeout=10)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            value = response.read()
+            if response.headers.get_content_type() == "application/json":
+                value = json.loads(value)
+                if isinstance(value, dict) and value.get("csrf"):
+                    self.csrf = value["csrf"]
+            return response.status, value
+
+
+class OperativoTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        private = Path(self.temp.name)
+        self.original_database = store.DB_PATH
+        store.DB_PATH = private / "test.sqlite3"
+        self.addCleanup(setattr, store, "DB_PATH", self.original_database)
+        self.original_state = server.STATE_FILES["nancy"]
+        snapshot = private / "project_state.json"
+        snapshot.write_bytes(Path(server.STATE_EXAMPLE).read_bytes())
+        server.STATE_FILES["nancy"] = str(snapshot)
+        self.addCleanup(server.STATE_FILES.__setitem__, "nancy", self.original_state)
+        listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        thread = threading.Thread(target=listener.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(listener.server_close)
+        self.addCleanup(listener.shutdown)
+        self.origin = f"http://127.0.0.1:{listener.server_port}"
+        self.admin = Session(self.origin)
+
+    def success(self, client, path, data=None):
+        status, value = client.request(path, data)
+        self.assertEqual(status, 200, value)
+        return value
+
+    def bootstrap(self):
+        self.success(self.admin, "/api/state")
+        password = "Caso de prueba Uriel 2026"
+        self.success(self.admin, "setup", {"username": "uriel", "name": "Uriel", "password": password})
+        self.success(self.admin, "/api/state")
+        self.assertFalse(self.success(self.admin, "me")["setup"])
+
+    def test_workflow_and_shared_data(self):
+        self.bootstrap()
+        created = self.success(self.admin, "locations", {"code":"A-01", "label":"Rack A — 01", "kind":"pending"})
+        original_location = created["locations"][0]["id"]
+        configured = self.success(self.admin, "locations", {"code":"B-03", "label":"Rack B — 03", "kind":"ready"})
+        ready_location = configured["locations"][1]["id"]
+        person = self.success(self.admin, "users", {"name":"Pruebas Planchado", "username":"planchado",
+            "password":"Clave ficticia taller 123", "role":"planchado", "overrides":{}})["id"]
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username":"planchado", "password":"Clave ficticia taller 123"})
+        self.assertEqual(operator.request("sales")[0],403)
+        self.assertEqual(operator.request("/api/state")[0],403)
+        self.assertEqual(operator.request("users")[0],403)
+        today=store.local_now().date()
+        tomorrow=datetime.combine(today+timedelta(days=1), datetime.min.time()).replace(hour=16)
+        payload = {"client":{"name":"Juan Pérez", "phone":"8110000001"}, "garments":["Pantalón negro","Pantalón azul"],
+            "items":[{"description":"Bastillas","quantity":2,"unit_minor":5000}], "location_id":original_location,
+            "due_local":tomorrow.isoformat(timespec="minutes"), "schedule_reason":"Fixture fuera de horario si aplica",
+            "payment":{"kind":"advance","amount_minor":5000,"method":"cash"}, "request_key":"request-order-test-2026"}
+        order = self.success(self.admin,"orders",payload)
+        key = "orders/"+str(order["id"])
+        self.assertEqual(order["total_minor"],10000)
+        self.assertEqual(order["balance_minor"],5000)
+        self.assertEqual(self.success(self.admin,"orders",payload)["id"],order["id"])
+        changed={**payload,"notes":"Diferente"}
+        self.assertEqual(self.admin.request("orders",changed)[0],409)
+        self.assertEqual(self.success(self.admin,"clients/search?q=Juan")[0]["name"],"Juan Pérez")
+        self.assertEqual(self.success(self.admin,"clients/search?q=811")[0]["id"],order["client_id"])
+        self.assertEqual(operator.request(key)[0],404)
+        ticket=self.success(self.admin,key+"/tickets",{"kind":"order"})
+        self.assertEqual(ticket["balance_minor"],5000)
+        self.assertEqual(self.success(self.admin,key+"/tickets",{"kind":"order"})["token"],ticket["token"])
+        anonymous=Session(self.origin)
+        self.assertEqual(anonymous.request("qr",{"token":ticket["token"]})[0],401)
+        self.assertEqual(operator.request("qr",{"token":ticket["token"]})[0],404)
+
+        # Move only test timestamps to the previous business day.
+        prior=store.local_now()-timedelta(days=1)
+        with store.database(write=True) as db:
+            previous=store.utc_stamp(prior.astimezone(store.UTC))
+            db.execute("UPDATE orders SET created_at=?, due_at=?, due_local=? WHERE id=?",
+                       (previous,previous,prior.replace(tzinfo=None).isoformat(timespec="minutes"),order["id"]))
+            db.execute("UPDATE payments SET received_at=? WHERE order_id=?",(previous,order["id"]))
+        notices=self.success(self.admin,"notifications")
+        self.assertEqual([n["kind"] for n in notices if not n["resolved_at"]],["late"])
+        self.assertEqual(len(self.success(self.admin,"notifications")),1)
+        order=self.success(self.admin,key+"/schedule",{"version":order["version"],"due_local":payload["due_local"],
+                                                       "reason":"Fecha confirmada","exception":True})
+        self.assertTrue(self.success(self.admin,"notifications")[-1]["resolved_at"])
+        self.assertEqual(self.admin.request(key+"/status",{"version":order["version"],"state":"ready"})[0],409)
+        first,second=(unit["id"] for unit in order["units"])
+        order=self.success(self.admin,key+"/unit/"+str(first),{"version":order["version"],"action":"assign",
+            "user_id":person,"garment_id":order["garments"][0]["id"]})
+        restricted=self.success(operator,key)
+        self.assertEqual(len(restricted["units"]),1)
+        self.assertNotIn("total_minor",restricted)
+        self.assertNotIn("phone",restricted)
+        self.assertEqual(operator.request(key+"/payment",{})[0],403)
+        self.assertEqual(operator.request(key+"/unit/"+str(second),{"version":order["version"],"action":"complete"})[0],404)
+        order=self.success(operator,key+"/unit/"+str(first),{"version":order["version"],"action":"complete"})
+        self.assertEqual(self.success(operator,"services")["completed"],1)
+        stale=order["version"]-1
+        self.assertEqual(self.admin.request(key+"/status",{"version":stale,"state":"review"})[0],409)
+        order=self.success(self.admin,key+"/unit/"+str(second),{"version":order["version"],"action":"complete"})
+        result=self.success(self.admin,"services")
+        self.assertEqual((result["completed"],result["value_minor"]),(2,10000))
+        order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"review"})
+        order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"ready","location_id":ready_location})
+        self.assertEqual({g["code"] for g in order["garments"]},{"B-03"})
+        self.assertEqual(self.admin.request(key+"/delivery",{"version":order["version"]})[0],422)
+        pay={"version":order["version"],"kind":"settlement","amount_minor":5000,"method":"transfer",
+             "request_key":"settlement-request-test-2026"}
+        order=self.success(self.admin,key+"/payment",pay)
+        self.assertEqual(self.success(self.admin,key+"/payment",pay)["paid_minor"],10000)
+        self.assertEqual(self.success(self.admin,"qr",{"token":ticket["token"]})["id"],order["id"])
+        new=self.success(self.admin,key+"/tickets",{"kind":"payment"})
+        self.assertEqual((new["version"],new["balance_minor"]),(2,0))
+        self.assertEqual(self.admin.request(key+"/delivery",{"version":order["version"],"garment_ids":[order["garments"][0]["id"]]})[0],422)
+        once=self.success(self.admin,key+"/delivery",{"version":order["version"]})
+        twice=self.success(self.admin,key+"/delivery",{"version":order["version"]})
+        self.assertEqual(once,twice)
+        self.assertEqual(once["state"],"delivered")
+        self.assertTrue(all(g["delivered_at"] and g["location_id"] is None for g in once["garments"]))
+        earlier=self.success(self.admin,"sales?date="+prior.date().isoformat())
+        current=self.success(self.admin,"sales?date="+today.isoformat())
+        self.assertEqual((earlier["contracted_minor"],earlier["cash_minor"]),(10000,5000))
+        self.assertEqual((current["contracted_minor"],current["transfer_minor"]),(0,5000))
+        self.assertEqual(self.success(self.admin,"admin")["balance_minor"],0)
+        self.assertEqual(self.success(self.admin,"clients/"+str(order["client_id"]))["orders"][0]["folio"],once["folio"])
+        closure=self.success(self.admin,"cash",{"day":today.isoformat(),"counted_minor":0})["closure"]
+        self.assertEqual((closure["expected_minor"],closure["transfer_minor"]),(0,5000))
+        with store.database() as db:
+            restored=Path(self.temp.name)/"restored.sqlite3"
+            import sqlite3
+            with closing(sqlite3.connect(restored)) as target:
+                db.backup(target)
+                self.assertEqual(target.execute("PRAGMA integrity_check").fetchone()[0],"ok")
+                self.assertEqual(target.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0],1)
+
+    def test_duplicate_submission_shared_phone_and_permission_revocation(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        data = {
+            "client": {"name": "Cliente de prueba", "phone": "8120000023"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "case-two-same-write-1234",
+        }
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(lambda _: self.admin.request("orders",data), range(2)))
+        self.assertEqual([status for status,_ in outcomes],[200,200])
+        self.assertEqual({order["id"] for _,order in outcomes},{1})
+        self.assertEqual(outcomes[0][1]["payments"],[])
+        other = {**data, "request_key":"case-two-another-person-1234",
+                 "client":{"name":"Otra persona","phone":"8120000023"}}
+        self.assertEqual(self.admin.request("orders",other)[0],409)
+        other["client"]["confirm_new"]=True
+        saved = self.success(self.admin,"orders",other)
+        self.assertNotEqual(saved["client_id"],outcomes[0][1]["client_id"])
+        self.assertEqual(len(self.success(self.admin,"clients/search?q=8120000023")),2)
+        form = {"name":"Cuenta de prueba","username":"testrole","password":"Clave ficticia taller 456",
+                "role":"nancy","overrides":{}}
+        person = self.success(self.admin,"users",form)["id"]
+        operator = Session(self.origin)
+        self.success(operator,"login",{"username":form["username"],"password":form["password"]})
+        self.success(operator,"sales")
+        self.success(self.admin,"users/"+str(person),{**form,"password":"","overrides":{"sales.read":False}})
+        self.assertEqual(operator.request("sales")[0],403)
+        self.assertEqual(operator.request("/Datos%20NC/nancy.sqlite3")[0],404)
+
+
+if __name__ == "__main__":
+    unittest.main()

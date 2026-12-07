@@ -10,12 +10,12 @@ from office_integrations import valid_facebook_url, valid_google_embed_url
 
 
 BUSINESSES = {"nancy", "lafra", "lifiore"}
-LOCATIONS = BUSINESSES | {"recepcion", "taller", "estudio"}
-VIEWS = {"exterior", "interior"}
+LOCATIONS = BUSINESSES | {"recepcion", "taller", "estudio", "lafra-estudio", "lafra-taller", "lafra-crm"}
+VIEWS = {"exterior", "interior", "lafra"}
 ASSET_DIGEST = re.compile(r"[a-f0-9]{64}")
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_BASE64 = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
-MAX_OFFICE_PAYLOAD = 2 * MAX_IMAGE_BASE64 + 65536
+MAX_OFFICE_PAYLOAD = len(VIEWS) * MAX_IMAGE_BASE64 + 65536
 
 TEXT_LENGTHS = {
     "label": 70,
@@ -143,7 +143,7 @@ def decode_png(encoded):
 def prepare_update(current, payload):
     images = payload.get("images", {})
     if not isinstance(images, dict) or images.keys() - VIEWS:
-        raise ValueError("Las imágenes deben corresponder al mapa o al interior.")
+        raise ValueError("Las imágenes deben corresponder a una escena de la oficina.")
 
     updated = {
         "revision": current["revision"] + 1,

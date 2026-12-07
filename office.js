@@ -2,9 +2,14 @@
   const byId = (id) => document.getElementById(id);
   const views = {
     exterior: ["nancy", "lafra", "lifiore"],
-    interior: ["estudio", "recepcion", "taller"]
+    interior: ["estudio", "recepcion", "taller"],
+    lafra: ["lafra-estudio", "lafra-taller", "lafra-crm"]
   };
-  const originalImages = { exterior: "mapa.png", interior: "showroom-estatico.png" };
+  const originalImages = {
+    exterior: "mapa-lafra.jpg",
+    interior: "showroom-estatico.png",
+    lafra: "lafra-interior.jpg"
+  };
   const width = 1376;
   const height = 768;
   const businesses = views.exterior;
@@ -174,7 +179,9 @@
   }
 
   function locationOf(id) {
-    return { ...originals[id], ...officeState.locations[id] };
+    const location = { ...originals[id], ...officeState.locations[id] };
+    if (id === "lafra" && location.detail === "Próximamente") location.detail = originals.lafra.detail;
+    return location;
   }
 
   function facebookConnectionKey(id) {
@@ -415,7 +422,7 @@
         message = "Introduce la URL del mapa insertado que Google Maps genera al compartir.";
       }
       if (message) {
-        editView.value = businesses.includes(id) ? "exterior" : "interior";
+        editView.value = Object.keys(views).find((view) => views[view].includes(id));
         selectView(editView.value, id);
         throw new Error(`${location.label || originals[id].label}. ${message}`);
       }

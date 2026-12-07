@@ -29,13 +29,24 @@
 }
 
 .scene-exterior > .scene-motion-background,
+.scene-exterior > .scene-motion-facade,
 .scene-exterior #motion-actors {
   display: none;
 }
 
 .scene-exterior.motion-ready > .scene-motion-background,
+.scene-exterior.motion-ready > .scene-motion-facade,
 .scene-exterior.motion-ready #motion-actors {
   display: block;
+}
+
+/* El recorte deja fuera al peatón dibujado frente al taller. */
+.scene-motion-facade {
+  clip-path: polygon(
+    13.75% 17.37%, 20.55% 10.36%, 23.91% 13.73%, 31.56% 6.30%, 42.03% 15.55%,
+    36.72% 21.85%, 36.72% 61.48%, 30.08% 63.59%, 27.81% 61.90%, 27.50% 54.90%,
+    26.09% 54.48%, 25.63% 59.52%, 11.48% 46.78%, 11.72% 34.59%, 13.75% 32.07%
+  );
 }
 
 .scene-exterior .pedestrian-sprite {

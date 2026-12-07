@@ -1,8 +1,9 @@
 (() => {
   const byId = (id) => document.getElementById(id);
-  const business = "nancy";
   const views = byId("marketing-views");
   const dashboard = byId("marketing-dashboard");
+  const history = byId("marketing-history");
+  const historyList = byId("marketing-history-list");
   const stationWork = byId("station-work");
   const refreshButton = byId("marketing-refresh");
   const syncStatus = byId("marketing-sync");
@@ -51,20 +52,27 @@
 
   let active = false;
   let mode = "work";
-  let updating = false;
-  let saving = false;
-  let reports = null;
-  let reportRequest = null;
+  let scope = { business: "nancy" };
+  let recordSession = null;
 
   window.marketing = {
-    select(enabled, state) {
+    select(enabled, state, business = "nancy") {
+      if (scope.business !== business) {
+        scope = { business };
+        if (recordDialog.open) recordDialog.close();
+        recordSession = null;
+        recordDate.value = "";
+        recordFields.replaceChildren();
+        syncStatus.textContent = "";
+      }
       active = enabled;
       setView(active ? "results" : "work");
       if (!active) return;
+      const current = scope;
       renderWork(state);
       renderResults();
-      loadReports().catch(() => {
-        syncStatus.textContent = "No se pudieron leer los registros manuales.";
+      loadReports(current).catch(() => {
+        if (current === scope && active) syncStatus.textContent = "No se pudieron leer los registros manuales.";
       });
     },
     updateWork(state) {
@@ -94,10 +102,16 @@
   }
 
   function metric(container, entries) {
-    container.replaceChildren(...entries.map(([label, value]) => {
+    container.replaceChildren(...entries.map(([label, value, approximate]) => {
       const item = makeElement("div", "", "marketing-metric");
       const term = makeElement("dt", label);
-      const amount = makeElement("dd", count(value));
+      const formatted = count(value);
+      const amount = makeElement("dd", formatted);
+      if (approximate) {
+        const mark = makeElement("span", "≈ ");
+        mark.setAttribute("aria-hidden", "true");
+        amount.replaceChildren(mark, makeElement("span", "Aproximadamente ", "visually-hidden"), formatted);
+      }
       if (!Number.isFinite(value)) {
         item.dataset.state = "missing";
         amount.setAttribute("aria-label", "Sin datos");
@@ -138,7 +152,7 @@
   }
 
   function latestManual(provider) {
-    return reports?.reports.find((report) => report.provider === provider);
+    return scope.reports?.reports.find((report) => report.provider === provider);
   }
 
   function displayDate(input) {
@@ -235,13 +249,29 @@
     metric(byId("marketing-google-actions"), values(googleActions, displayed));
   }
 
+  function renderHistory() {
+    const reports = scope.historicalReports ?? [];
+    history.hidden = reports.length === 0;
+    historyList.replaceChildren(...reports.map(({ provider, title, period, metrics }) => {
+      const report = makeElement("article", "", "marketing-metric-group marketing-history-report");
+      const providerLabel = provider === "facebook" ? "Facebook" : "Perfil de Empresa en Google";
+      const details = makeElement("dl", "", "marketing-metrics");
+      metric(details, metrics.map(({ label, value, approximate }) => [label, value, approximate]));
+      report.append(makeElement("h5", title), makeElement("p", providerLabel + " · " + period, "marketing-feedback"), details);
+      return report;
+    }));
+  }
+
   function renderResults() {
     if (!active) return;
-    byId("marketing-business-name").textContent = window.office?.nameOf(business) || "Nancy Couture";
+    const { business } = scope;
+    const fallbackName = business === "nancy" ? "Nancy Couture" : business.toUpperCase();
+    byId("marketing-business-name").textContent = window.office?.nameOf(business, fallbackName) || fallbackName;
     const snapshot = window.office?.marketingSnapshot(business);
-    refreshButton.disabled = updating || !!snapshot?.facebook.pending || !!snapshot?.google.pending;
+    refreshButton.disabled = !!scope.updating || !!snapshot?.facebook.pending || !!snapshot?.google.pending;
     renderFacebook(snapshot?.facebook);
     renderGoogle(snapshot?.google);
+    renderHistory();
   }
 
   function renderWork(state) {
@@ -264,16 +294,21 @@
       : "Sin tarjetas pendientes en Marketing.";
   }
 
-  async function loadReports() {
-    if (!reportRequest) {
-      reportRequest = fetch("/api/marketing", { cache: "no-store" })
+  function reportUrl(business) {
+    return business === "nancy" ? "/api/marketing" : `/api/marketing?business=${encodeURIComponent(business)}`;
+  }
+
+  function loadReports(current) {
+    if (!current.reportRequest) {
+      const previous = current.reports;
+      current.reportRequest = fetch(reportUrl(current.business), { cache: "no-store" })
         .then(readResponse).then((data) => {
-          reports = data;
-          renderResults();
-          return data;
-        }).finally(() => { reportRequest = null; });
+          if (current.reports === previous) current.reports = data;
+          current.historicalReports = data.historicalReports;
+          if (scope === current) renderResults();
+        }).finally(() => { current.reportRequest = null; });
     }
-    return reportRequest;
+    return current.reportRequest;
   }
 
   views.addEventListener("click", (event) => {
@@ -284,26 +319,28 @@
     setView("work");
     views.querySelector("[data-marketing-view='work']").focus();
   });
-  byId("marketing-account-settings").addEventListener("click", () => window.office?.openBusiness(business));
+  byId("marketing-account-settings").addEventListener("click", () => window.office?.openBusiness(scope.business));
 
   refreshButton.addEventListener("click", async () => {
-    if (updating) return;
-    updating = true;
+    const current = scope;
+    if (current.updating) return;
+    current.updating = true;
     syncStatus.textContent = "Consultando Meta y Google…";
     renderResults();
     try {
-      await window.office.refreshMarketing(business);
-      const snapshot = window.office.marketingSnapshot(business);
+      await window.office.refreshMarketing(current.business);
+      if (current !== scope) return;
+      const snapshot = window.office.marketingSnapshot(current.business);
       const sources = [snapshot.facebook.report, snapshot.google.report];
       const connected = sources.filter((source) => source?.status === "connected").length;
       syncStatus.textContent = connected
         ? (connected === 2 ? "Se consultaron ambas fuentes." : "Se consultó una fuente. Revisa el estado de la otra.")
         : "Sin cifras conectadas. Puedes registrar un reporte manual.";
     } catch (error) {
-      syncStatus.textContent = error.message;
+      if (current === scope) syncStatus.textContent = error.message;
     } finally {
-      updating = false;
-      renderResults();
+      current.updating = false;
+      if (current === scope) renderResults();
     }
   });
   document.addEventListener("officechange", renderResults);
@@ -317,7 +354,7 @@
   }
 
   function renderRecordFields() {
-    const existing = reports?.reports.find((entry) =>
+    const existing = scope.reports?.reports.find((entry) =>
       entry.provider === recordProvider.value && entry.endDate === recordDate.value
     );
     recordFields.replaceChildren();
@@ -343,34 +380,41 @@
   function setRecordBusy(value) {
     for (const control of recordForm.elements) control.disabled = value;
     recordCancel.disabled = false;
-    recordSave.disabled = value || !reports;
+    recordSave.disabled = value || !scope.reports;
+  }
+
+  function isCurrentRecord(session) {
+    return recordDialog.open && recordSession === session;
   }
 
   byId("marketing-record").addEventListener("click", async () => {
+    const session = { scope };
+    recordSession = session;
     recordDate.max = localDate(0);
     recordStatus.textContent = "Cargando los reportes…";
     recordDialog.showModal();
     setRecordBusy(true);
     try {
-      await loadReports();
-      if (!recordDialog.open) return;
+      await loadReports(session.scope);
+      if (!isCurrentRecord(session)) return;
       recordDate.value = recordDate.value || latestManual(recordProvider.value)?.endDate || localDate(1);
       renderRecordFields();
       setRecordBusy(false);
       recordProvider.focus();
     } catch (error) {
-      recordStatus.textContent = error.message;
+      if (isCurrentRecord(session)) recordStatus.textContent = error.message;
     }
   });
 
   recordProvider.addEventListener("change", renderRecordFields);
   recordDate.addEventListener("change", renderRecordFields);
-  recordCancel.addEventListener("click", () => { if (!saving) recordDialog.close(); });
-  recordDialog.addEventListener("cancel", (event) => { if (saving) event.preventDefault(); });
+  recordCancel.addEventListener("click", () => { if (!recordSession?.saving) recordDialog.close(); });
+  recordDialog.addEventListener("cancel", (event) => { if (recordSession?.saving) event.preventDefault(); });
 
   recordForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!reports || saving) return;
+    const session = recordSession;
+    if (!session || !isCurrentRecord(session) || !session.scope.reports || session.saving) return;
     const metrics = {};
     for (const [key, value] of new FormData(recordForm)) {
       if (captureFields[recordProvider.value].some(([metric]) => metric === key) && value !== "") {
@@ -381,34 +425,37 @@
       recordStatus.textContent = "Introduce al menos una cifra del reporte.";
       return;
     }
-    saving = true;
+    session.saving = true;
     setRecordBusy(true);
     recordCancel.disabled = true;
     recordStatus.textContent = "Guardando el reporte…";
     try {
-      const response = await fetch("/api/marketing", {
+      const response = await fetch(reportUrl(session.scope.business), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          revision: reports.revision,
+          revision: session.scope.reports.revision,
           provider: recordProvider.value,
           endDate: recordDate.value,
           metrics
         })
       });
       if (response.status === 409) {
-        recordStatus.textContent = "Otra ventana guardó un reporte. Cierra y vuelve a abrir para cargar esa versión.";
+        if (isCurrentRecord(session)) {
+          recordStatus.textContent = "Otra ventana guardó un reporte. Cierra y vuelve a abrir para cargar esa versión.";
+        }
         return;
       }
-      reports = await readResponse(response);
+      session.scope.reports = await readResponse(response);
+      if (!isCurrentRecord(session)) return;
       recordDialog.close();
       syncStatus.textContent = "Reporte manual guardado.";
       renderResults();
     } catch (error) {
-      recordStatus.textContent = error.message;
+      if (isCurrentRecord(session)) recordStatus.textContent = error.message;
     } finally {
-      saving = false;
-      setRecordBusy(false);
+      session.saving = false;
+      if (isCurrentRecord(session)) setRecordBusy(false);
     }
   });
 })();

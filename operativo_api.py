@@ -1,0 +1,216 @@
+"""HTTP routes for the integrated NC workflow."""
+import hmac
+import re
+import sqlite3
+import threading
+import time
+from http.cookies import CookieError, SimpleCookie
+from urllib.parse import parse_qs
+
+import operativo_orders as orders
+import operativo_reports as reports
+import operativo_store as store
+
+API = "/api/operativo/"
+RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
+SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/nueva)?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
+FILES = {
+    "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
+    "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
+    "/operativo/service-worker.js", "/operativo/icon.svg",
+}
+_attempts = {}
+_limit_lock = threading.Lock()
+_dummy_hash = store.passhash("Contraseña de comprobación local")
+
+
+def throttle(category, key, limit, seconds):
+    now = time.monotonic()
+    with _limit_lock:
+        for bucket, (_, expires) in tuple(_attempts.items()):
+            if expires <= now:
+                del _attempts[bucket]
+        bucket = category, key
+        count, deadline = _attempts.get(bucket, (0, now + seconds))
+        if count >= limit:
+            raise store.OperativoError(429, "Espera un momento antes de volver a intentar.")
+        _attempts[bucket] = (count + 1, deadline)
+
+
+def require_same_origin(handler):
+    allowed = getattr(handler.server, "operativo_origin", None) or "http://" + handler.headers.get("Host", "")
+    if handler.headers.get("Origin") != allowed or handler.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+        raise store.OperativoError(403, "Abre NC Operativo en la dirección local de la oficina.")
+
+
+def read_cookie(handler):
+    cookie = SimpleCookie()
+    try:
+        cookie.load(handler.headers.get("Cookie", ""))
+    except CookieError:
+        return None
+    return cookie[store.COOKIE].value if store.COOKIE in cookie else None
+
+
+def session_result(db, actor, token=None, csrf=None, clear=False):
+    if token is not None:
+        flags = f"{store.COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
+    elif clear:
+        flags = f"{store.COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+    else:
+        flags = None
+    result = {"setup": not store.initialized(db), "timezone": str(store.business_zone()), "day": store.local_now().date().isoformat()}
+    if actor:
+        result.update({"user": store.public_user(actor), "csrf": csrf or actor.get("csrf")})
+    return result, flags
+
+
+def start_session(handler, db, endpoint, data):
+    throttle(endpoint, handler.client_address[0], 15 if endpoint == "login" else 6, 60)
+    if endpoint == "setup":
+        if getattr(handler.server, "operativo_origin", None):
+            raise store.OperativoError(403, "Crea la primera cuenta desde la oficina local de la PC.")
+        if store.initialized(db):
+            raise store.OperativoError(409, "La cuenta administradora ya existe.")
+        username, name = store.user_fields(data)
+        password = store.password_value(data, new=True)
+        now = store.utc_stamp()
+        user_id = db.execute("INSERT INTO users(username,name,password,role,created_at,updated_at) VALUES(?,?,?,'admin',?,?)",
+                             (username, name, store.passhash(password), now, now)).lastrowid
+        actor = store.one(db, "SELECT * FROM users WHERE id=?", (user_id,))
+        store.audit(db, actor, "user", user_id, "setup")
+    else:
+        username = store.text(data.get("username"), "usuario", 40)
+        password = store.password_value(data)
+        actor = store.one(db, "SELECT * FROM users WHERE username=? AND active=1", (username,))
+        if not store.verify_password(password, actor["password"] if actor else _dummy_hash) or not actor:
+            raise store.OperativoError(401, "Usuario o contraseña incorrectos.")
+    token, csrf = store.new_session(db, actor["id"])
+    return session_result(db, actor, token, csrf)
+
+
+def office_administrator(handler):
+    if not store.DB_PATH.is_file():
+        return True
+    with store.database() as db:
+        if not store.initialized(db):
+            return True
+        actor = store.lookup_session(db, read_cookie(handler))
+        return bool(actor and "office.admin" in store.user_access(actor))
+
+
+def route(handler, write, path, query):
+    endpoint = path.removeprefix(API).rstrip("/")
+    try:
+        args = {key: items[0] for key, items in parse_qs(query, max_num_fields=15).items()}
+        if write:
+            require_same_origin(handler)
+            data = handler.read_payload()
+        else:
+            data = {}
+        run_write = write or endpoint in ("home", "notifications")
+        with store.database(write=run_write) as db:
+            actor = store.lookup_session(db, read_cookie(handler))
+            cookie = None
+            if write and endpoint in ("setup", "login"):
+                response, cookie = start_session(handler, db, endpoint, data)
+            elif not write and endpoint == "me":
+                response, cookie = session_result(db, actor)
+            else:
+                if not actor:
+                    raise store.OperativoError(401, "Inicia sesión para continuar.")
+                if write and not hmac.compare_digest(handler.headers.get("X-NC-CSRF", ""), actor["csrf"]):
+                    raise store.OperativoError(403, "Vuelve a cargar la oficina antes de guardar.")
+                if write and endpoint == "logout":
+                    db.execute("DELETE FROM sessions WHERE token_hash=?", (actor["token_hash"],))
+                    response, cookie = session_result(db, None, clear=True)
+                else:
+                    response = operate(db, actor, write, endpoint, data, args)
+        handler.send_json(200, response, cookie)
+    except store.OperativoError as error:
+        handler.send_json(error.status, {"error": str(error)})
+    except sqlite3.OperationalError as error:
+        handler.log_error("NC Operativo SQLite: %s", type(error).__name__)
+        handler.send_json(503, {"error": "La base está ocupada o no está disponible. Intenta de nuevo."})
+    except (ValueError, TypeError, UnicodeError, OverflowError) as error:
+        handler.log_error("NC Operativo: %s", type(error).__name__)
+        handler.send_json(400, {"error": "La solicitud no contiene datos válidos."})
+
+
+def operate(db, actor, write, endpoint, data, args):
+    day = lambda: store.business_day(args.get("date", store.local_now().date().isoformat()))
+    if not write and endpoint == "home":
+        return reports.home(db, actor)
+    if not write and endpoint == "config":
+        return reports.configuration(db, actor, args.get("all") == "1")
+    if not write and endpoint == "clients/search":
+        throttle("clients", actor["id"], 60, 30)
+        return orders.search_clients(db, actor, args.get("q", ""))
+    if endpoint == "orders":
+        return orders.create_order(db, actor, data) if write else orders.search_orders(db, actor, args)
+    if not write and endpoint == "agenda":
+        return reports.schedule(db, actor, args)
+    if not write and endpoint == "sales":
+        return reports.daily(db, actor, day())
+    if not write and endpoint == "admin":
+        return reports.overview(db, actor)
+    if not write and endpoint == "services":
+        worker = args.get("worker")
+        worker = store.number(int(worker), "responsable") if worker else None
+        return reports.production(db, actor, day(), worker)
+    if not write and endpoint == "notifications":
+        return reports.notifications(db, actor)
+    if write and endpoint == "cash":
+        return reports.close_cash(db, actor, data)
+    if write and endpoint == "qr":
+        store.require(actor, "orders.read")
+        token = data.get("token")
+        if not isinstance(token, str) or not store.TOKEN.fullmatch(token):
+            raise store.OperativoError(400, "Usa un QR válido de Nancy Couture.")
+        ticket = store.one(db, "SELECT order_id FROM tickets WHERE id=?", (token,))
+        if not ticket:
+            raise store.OperativoError(404, "No encontré ese ticket.")
+        return {"id": orders.get_order(db, actor, ticket["order_id"])["id"]}
+    if endpoint == "users":
+        store.require(actor, "users.manage")
+        if write:
+            return {"id": store.save_user(db, actor, data)}
+        people = store.rows(db, "SELECT id,name,username,role,active,overrides FROM users ORDER BY id")
+        return {"users": people, "roles": store.ROLES,
+                "permissions": {key: label for key, label in store.PERMISSIONS.items() if key not in store.UNDELEGABLE}}
+    if write and endpoint in ("locations", "catalog"):
+        return reports.configure(db, actor, endpoint, data)
+    if write and endpoint == "preferences":
+        pref = data.get("notices")
+        if type(pref) is not bool:
+            raise store.OperativoError(400, "La preferencia no es válida.")
+        db.execute("UPDATE users SET notices=?,updated_at=? WHERE id=?", (pref, store.utc_stamp(), actor["id"]))
+        return store.public_user({**actor, "notices": pref})
+    if write and endpoint == "password":
+        throttle("password", actor["id"], 10, 60)
+        if not store.verify_password(store.password_value(data, "current"), actor["password"]):
+            raise store.OperativoError(400, "La contraseña actual no coincide.")
+        new_hash = store.passhash(store.password_value(data, new=True))
+        db.execute("UPDATE users SET password=?,updated_at=? WHERE id=?", (new_hash, store.utc_stamp(), actor["id"]))
+        db.execute("DELETE FROM sessions WHERE user_id=? AND token_hash<>?", (actor["id"], actor["token_hash"]))
+        store.audit(db, actor, "user", actor["id"], "password")
+        return {"saved": True}
+    match = RESOURCE.fullmatch(endpoint)
+    if match:
+        group, identifier, action, item_id = match.groups()
+        identifier = int(identifier)
+        if group == "orders":
+            if not write and not action:
+                return orders.read_order(db, actor, identifier)
+            if write and action in ("status", "unit", "schedule", "payment", "move", "delivery", "cancel", "reverse", "tickets"):
+                return orders.order_action(db, actor, identifier, action, data, int(item_id) if item_id else None)
+        if group == "clients" and not action:
+            return reports.edit_client(db, actor, identifier, data) if write else reports.client_account(db, actor, identifier)
+        if group == "users" and write and not action:
+            return {"id": store.save_user(db, actor, data, identifier)}
+        if group in ("locations", "catalog") and write and not action:
+            return reports.configure(db, actor, group, data, identifier)
+        if group == "notifications" and write and action == "read":
+            reports.read_notice(db, actor, identifier)
+            return {"read": True}
+    raise store.OperativoError(404, "No encontré esa sección de NC Operativo.")

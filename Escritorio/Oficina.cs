@@ -158,6 +158,8 @@ internal sealed class OficinaNancyCouture : Form
             case "www.google.com":
                 return destino.AbsolutePath == "/maps" ||
                     destino.AbsolutePath.StartsWith("/maps/", StringComparison.Ordinal);
+            case "wa.me":
+                return System.Text.RegularExpressions.Regex.IsMatch(destino.AbsolutePath, @"^/52[0-9]{10}$");
             default:
                 return false;
         }

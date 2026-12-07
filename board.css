@@ -274,18 +274,20 @@ button:focus-visible {
   transform-origin: 50% 46%;
 }
 
-.scene-interior {
+.scene-interior,
+.scene-lafra {
   background-color: var(--secondary-background);
   transform: scale(0.88);
   opacity: 0;
 }
 
-.scene[data-view="interior"] .scene-exterior {
+.scene:not([data-view="exterior"]) .scene-exterior {
   transform: scale(1.38);
   opacity: 0;
 }
 
-.scene[data-view="interior"] .scene-interior {
+.scene[data-view="interior"] .scene-interior,
+.scene[data-view="lafra"] .scene-lafra {
   transform: scale(1);
   opacity: 1;
 }
@@ -369,7 +371,7 @@ button:focus-visible {
     padding-inline: 6px;
   }
 
-  .scene-interior .pin-detail {
+  :is(.scene-interior, .scene-lafra) .pin-detail {
     display: none;
   }
 }
@@ -475,6 +477,10 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.drawer-actions a.btn-secondary {
+  text-decoration: none;
 }
 
 .drawer-actions .btn-secondary {
@@ -642,6 +648,12 @@ button:focus-visible {
   word-break: break-word;
 }
 
+.card-contact {
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .card-actions {
   display: flex;
   flex-wrap: wrap;
@@ -705,7 +717,8 @@ button:focus-visible {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--office-border);
@@ -1221,6 +1234,18 @@ body:has(.office-dialog[open]) {
   border-top: 1px solid var(--secondary-background);
 }
 
+.marketing-history-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.marketing-history-report {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .marketing-metric-group h5 {
   font-size: 0.91rem;
   font-weight: 700;
@@ -1419,6 +1444,10 @@ body:has(.office-dialog[open]) {
 
   .marketing-plan {
     grid-area: plan;
+  }
+
+  .marketing-history {
+    grid-column: 1 / -1;
   }
 
   .marketing-plan-content {

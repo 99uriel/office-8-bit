@@ -1,4 +1,4 @@
-"""Validate and merge manually captured 28-day Marketing reports."""
+"""Validate local Marketing reports and merge manual 28-day captures."""
 
 import re
 from datetime import date
@@ -68,6 +68,35 @@ def validate_marketing(config):
         if key in seen_reports:
             raise ValueError("Hay reportes duplicados para el mismo proveedor y fecha.")
         seen_reports.add(key)
+
+
+def is_report_text(value):
+    return isinstance(value, str) and bool(value.strip().encode("utf-8"))
+
+
+def validate_historical_reports(reports):
+    if not isinstance(reports, list):
+        raise ValueError("Los reportes históricos de Marketing deben estar en una lista.")
+    for report in reports:
+        if (
+            not isinstance(report, dict)
+            or report.keys() != {"provider", "title", "period", "metrics"}
+            or not isinstance(report["provider"], str)
+            or report["provider"] not in PROVIDER_METRICS
+            or not all(is_report_text(report[key]) for key in ("title", "period"))
+            or not isinstance(report["metrics"], list)
+            or not report["metrics"]
+        ):
+            raise ValueError("Cada reporte histórico debe incluir plataforma, título, periodo y métricas.")
+        for metric in report["metrics"]:
+            if (
+                not isinstance(metric, dict)
+                or metric.keys() not in ({"label", "value"}, {"label", "value", "approximate"})
+                or not is_report_text(metric["label"])
+                or not is_safe_count(metric["value"])
+                or type(metric.get("approximate", False)) is not bool
+            ):
+                raise ValueError("Cada métrica histórica debe tener etiqueta, valor y una indicación de aproximación válida.")
 
 
 def parse_report_submission(payload):

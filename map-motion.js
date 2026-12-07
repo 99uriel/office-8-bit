@@ -8,7 +8,7 @@
 
   // Recorte, ruta, velocidad, espera inicial y pausa entre recorridos.
   const routes = [
-    ["car-burgundy", [[438, 69], [114, 254]], 53, 0.6, 2.5],
+    ["car-burgundy", [[191, 210], [114, 254]], 53, 0.6, 2.5],
     ["car-green-lafra", [[610, 663], [16, 320]], 55, 1.1, 2],
     ["car-red", [[610, 663], [16, 320]], 55, 6.7, 2],
     ["car-green", [[90, 437], [655, 762]], 56, 0.3, 1.8],
@@ -34,6 +34,7 @@
   const scene = document.getElementById("scene");
   const exterior = scene.querySelector(".scene-exterior");
   const image = exterior.querySelector(".scene-image");
+  const facade = exterior.querySelector(".scene-motion-facade");
   const cleanMap = new Image();
   cleanMap.src = "mapa-limpio.png";
   cleanMap.className = "scene-image scene-motion-background";
@@ -142,7 +143,7 @@
   }
 
   function updatePlayback() {
-    const usesOriginalMap = image.getAttribute("src") === "mapa.png";
+    const usesOriginalMap = image.getAttribute("src") === facade.getAttribute("src");
     const showActors = usesOriginalMap && actors.length > 0 && !reducedMotion.matches;
     const shouldRun = showActors && scene.dataset.view === "exterior" && !document.hidden;
     exterior.classList.toggle("motion-inactive", !usesOriginalMap);
@@ -170,7 +171,7 @@
   updatePlayback();
   window.setInterval(updateDayNight, clockCheckMs);
 
-  Promise.all([cleanMap.decode(), ...routes.map(createActor)]).then(([, ...loadedActors]) => {
+  Promise.all([cleanMap.decode(), facade.decode(), ...routes.map(createActor)]).then(([, , ...loadedActors]) => {
     // Keep the illustrated original visible unless the entire animated scene is ready.
     if (cleanMap.naturalWidth !== 1376 || cleanMap.naturalHeight !== 768) return;
     actors = loadedActors;

@@ -8,7 +8,8 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 
 | Ubicación | Uso |
 | --- | --- |
-| `project_state.json` | Estado maestro del proyecto. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
+| `project_state.json` | Estado maestro de Nancy Couture. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
+| `LAFRA/project_state.json` | Tarjetas y fichas de clientes de LAFRA. Se crea al guardar el primer cambio. |
 | [`styles.css`](styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
 | [`server.py`](server.py) | Servidor HTTP local y API de lectura y actualización del estado. |
 | [`index.html`](index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
@@ -17,8 +18,9 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | [`office.js`](office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
-| [`mapa.png`](mapa.png) | Ilustración del mapa exterior de los tres negocios. |
+| [`mapa-lafra.jpg`](mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
 | [`showroom-estatico.png`](showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
+| [`lafra-interior.jpg`](lafra-interior.jpg) | Ilustración del taller de LAFRA. |
 | `map-motion.*`, `interior-motion.*` | Animaciones del mapa y del showroom. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
@@ -62,7 +64,7 @@ Con el servidor en marcha, abre el [tablero de Nancy Couture](http://127.0.0.1:8
 
 ## Mapa de negocios
 
-Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAFRA** y **LIFIORE** muestran su estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
+Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
 
 | Estación | Panel de trabajo |
 | --- | --- |
@@ -70,15 +72,21 @@ Selecciona **Nancy Couture** para acercarte al edificio y ver el interior. **LAF
 | Operativo | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
 | Administración | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
 
-El globo dorado del edificio cuenta todas las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
+En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propuestas. Los puestos de herrería y soldadura a la izquierda abren **Operativo**. La mesa de planos abajo a la derecha abre **CRM y cartera de clientes**, donde se pueden guardar el nombre, teléfono, correo y notas de seguimiento de cada ficha.
 
-Las ilustraciones originales `mapa.png` y `showroom-estatico.png` miden 1376 × 768 píxeles. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. El mapa cambia de día a las 07:00 y de noche a las 19:00, según el reloj de la PC. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
+El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
+
+El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. El mapa cambia de día a las 07:00 y de noche a las 19:00, según el reloj de la PC. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
+
+## NC Operativo
+
+En Nancy Couture, **Operativo → NC Operativo** abre pedidos, prendas, agenda, cobros y entregas. En **Recepción → Ventas y clientes**, NC Admin consulta esos mismos registros. Revisa la guía para crear la primera cuenta, configurar el taller, usar HTTPS privado y respaldar los datos. [Guía de NC Operativo](operativo/README.md)
 
 ## Editar la oficina
 
 Abre el menú **⋯** de la barra superior y selecciona **Editar oficina**. Selecciona un negocio o una estación para cambiar su nombre, texto, posición y área clicable. Cada vista acepta una ilustración PNG de 1376 × 768 píxeles y permite recuperar la original. En el mapa exterior puedes editar también la dirección, el enlace público de Facebook y los identificadores para las conexiones.
 
-El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. `project_state.json` sigue siendo la fuente de las tarjetas, departamentos y alertas de trabajo.
+El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. Los tableros y sus alertas se alimentan del archivo de estado de cada negocio.
 
 ## Conectar y consultar cuentas
 
@@ -112,7 +120,7 @@ Entra a **Nancy Couture → Estudio → Marketing**. **Resultados** reúne las c
 
 Cuando una cuenta aún no devuelve métricas, usa **Registrar cifras** para capturar las de un reporte de 28 días. Selecciona la plataforma y la fecha de cierre. Deja en blanco las métricas que el reporte no incluye y escribe `0` cuando la fuente confirme cero. El tablero indica si usa cifras de la cuenta o el último registro manual de esa fuente. Los avisos de actividad de Facebook requieren acceso a Meta.
 
-La primera captura crea `Marketing/reportes.json`. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing se administran en `project_state.json` con el flujo habitual de tarjetas.
+La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Marketing/reportes.json` para LAFRA. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing usan el tablero de cada negocio.
 
 ## Flujo de trabajo
 
