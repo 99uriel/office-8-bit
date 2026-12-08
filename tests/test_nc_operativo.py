@@ -114,6 +114,26 @@ class OperativoTests(unittest.TestCase):
             store.seed_catalog(db)
         self.assertEqual(next(v for v in self.success(self.admin,"config")["catalog"] if v["id"]==service["id"])["unit_minor"],11000)
 
+    def test_monthly_budget(self):
+        from operativo import operativo_finance as finance
+        self.bootstrap()
+        day=store.local_now().date()
+        month=day.strftime("%Y-%m")
+        categories={k:0 for k in finance.CATEGORIES}
+        categories["materials"]=10000
+        payload={"month":month,"version":0,"sales_minor":500000,"cash_expenses_minor":20000,"external_categories":categories}
+        self.assertEqual(self.success(self.admin,"finance/budget",payload)["version"],1)
+        self.assertEqual(self.admin.request("finance/budget",payload)[0],409)
+        report=self.success(self.admin,"finance?from="+month+"-01&date="+day.isoformat())
+        self.assertEqual(report["budget"]["lines"][0]["variance_minor"],-500000)
+        self.assertEqual(report["budget"]["external_categories"]["materials"],10000)
+        self.assertIn("Presupuesto mensual",report["csv"])
+        self.assertEqual(self.admin.request("finance/budget",{**payload,"version":1,"sales_minor":-1})[0],400)
+        self.success(self.admin,"users",{"name":"Operadora ficticia","username":"operadora","password":"Clave ficticia taller 123","role":"nancy","overrides":{}})
+        operator=Session(self.origin)
+        self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
+        self.assertEqual(operator.request("finance/budget",payload)[0],403)
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()

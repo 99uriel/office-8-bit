@@ -213,3 +213,14 @@ CREATE TABLE IF NOT EXISTS catalog_prices (
     catalog_id INTEGER PRIMARY KEY REFERENCES catalog(id),
     unit_minor INTEGER NOT NULL CHECK(unit_minor>=0)
 );
+
+-- Presupuestos mensuales administrativos, separados de movimientos reales.
+CREATE TABLE IF NOT EXISTS monthly_budgets (
+    month TEXT PRIMARY KEY,
+    sales_minor INTEGER NOT NULL CHECK(sales_minor>=0),
+    cash_expenses_minor INTEGER NOT NULL CHECK(cash_expenses_minor>=0),
+    external_categories TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    version INTEGER NOT NULL CHECK(version>=1)
+);

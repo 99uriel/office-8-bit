@@ -1,6 +1,7 @@
 """Administrative cash-flow summary; not an accrual profit statement."""
 import csv
 import io
+import json
 from datetime import timedelta
 from . import operativo_store as store
 from . import operativo_cash as cash
@@ -37,6 +38,44 @@ def reverse_expense(db, actor, data):
         raise store.OperativoError(409,"El egreso no existe o ya fue anulado.")
     store.audit(db,actor,"external_expense",identifier,"reverse",{"reason":reason})
     return {"id":identifier}
+
+
+def save_budget(db, actor, data):
+    cash.require_admin(actor)
+    month = data.get("month")
+    if not isinstance(month,str) or len(month)!=7:
+        raise store.OperativoError(400,"Selecciona un mes válido.")
+    store.business_day(month+"-01")
+    sales=store.number(data.get("sales_minor"),"meta de ventas",minimum=0)
+    cash_expenses=store.number(data.get("cash_expenses_minor"),"presupuesto de caja",minimum=0)
+    raw=data.get("external_categories")
+    if not isinstance(raw,dict) or set(raw)!=set(CATEGORIES):
+        raise store.OperativoError(400,"Completa las categorías del presupuesto.")
+    categories={k:store.number(v,CATEGORIES[k],minimum=0) for k,v in raw.items()}
+    version=store.number(data.get("version"),"versión",minimum=0)
+    previous=store.one(db,"SELECT * FROM monthly_budgets WHERE month=?", (month,))
+    if version!=(previous["version"] if previous else 0):
+        raise store.OperativoError(409,"El presupuesto cambió. Actualiza antes de guardar.")
+    db.execute("INSERT INTO monthly_budgets(month,sales_minor,cash_expenses_minor,external_categories,updated_at,actor_id,version) VALUES(?,?,?,?,?,?,?) ON CONFLICT(month) DO UPDATE SET sales_minor=excluded.sales_minor,cash_expenses_minor=excluded.cash_expenses_minor,external_categories=excluded.external_categories,updated_at=excluded.updated_at,actor_id=excluded.actor_id,version=excluded.version",(month,sales,cash_expenses,json.dumps(categories),store.utc_stamp(),actor["id"],version+1))
+    store.audit(db,actor,"budget",int(month.replace("-","")),"save",{"previous":previous,"sales_minor":sales,"cash_expenses_minor":cash_expenses,"external_categories":categories,"version":version+1})
+    return {"saved":True,"version":version+1}
+
+
+def budget_comparison(db, report, start, end):
+    # Only compare month-to-date/full months, never arbitrary partial periods.
+    if start.day!=1 or start.strftime("%Y-%m")!=end.strftime("%Y-%m"):
+        return None
+    month=start.strftime("%Y-%m")
+    saved=store.one(db,"SELECT * FROM monthly_budgets WHERE month=?", (month,))
+    if not saved:
+        return {"month":month,"version":0,"configured":False}
+    categories=json.loads(saved["external_categories"])
+    actual={v["category"]:v["amount_minor"] for v in report["category_totals"]}
+    lines=[{"label":"Ventas contratadas","planned_minor":saved["sales_minor"],"actual_minor":report["sales_minor"]},{"label":"Gastos autorizados de caja","planned_minor":saved["cash_expenses_minor"],"actual_minor":report["confirmed_expenses_minor"]}]
+    lines += [{"label":CATEGORIES[k],"planned_minor":v,"actual_minor":actual.get(CATEGORIES[k],0)} for k,v in categories.items()]
+    for line in lines:
+        line["variance_minor"]=line["actual_minor"]-line["planned_minor"]
+    return {"month":month,"version":saved["version"],"configured":True,"sales_minor":saved["sales_minor"],"cash_expenses_minor":saved["cash_expenses_minor"],"external_categories":categories,"lines":lines}
 
 
 def summary(db, actor, start, end):
@@ -92,6 +131,7 @@ def summary(db, actor, start, end):
     result["days"]=days
     result["concepts"]=sorted(concepts.values(),key=lambda c:(-c["amount_minor"],c["concept"]))
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
+    result["budget"] = budget_comparison(db,result,start,end)
     result["csv"] = export_csv(result)
     return result
 
@@ -133,4 +173,11 @@ def export_csv(report):
     writer.writerow(["Fecha","Categoría","Concepto","MXN","Medio","Estado"])
     for item in report["external_expenses"]:
         writer.writerow([item["business_day"],CATEGORIES[item["category"]],safe_text(item["concept"]),amount(item["amount_minor"]),METHODS[item["method"]],"Anulado" if item["reversed_at"] else "Vigente"])
+    budget=report.get("budget")
+    if budget and budget["configured"]:
+        writer.writerow([])
+        writer.writerow(["Presupuesto mensual",budget["month"],"Real hasta",report["days"][-1]["day"]])
+        writer.writerow(["Concepto","Presupuesto MXN","Real MXN","Real menos presupuesto MXN"])
+        for line in budget["lines"]:
+            writer.writerow([line["label"],amount(line["planned_minor"]),amount(line["actual_minor"]),amount(line["variance_minor"])])
     return output.getvalue()

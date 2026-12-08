@@ -144,10 +144,10 @@ def database(write=False):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
-        if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))
             seed_catalog(connection)
-            connection.execute("PRAGMA user_version=4")
+            connection.execute("PRAGMA user_version=5")
             connection.commit()
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:

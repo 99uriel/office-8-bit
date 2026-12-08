@@ -434,6 +434,7 @@ screen.addEventListener("submit",event=>{
     },
     "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
     "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
+    "finance-budget":async()=>{const parse=v=>{const n=view.cents(v);if(n===null||n<0)throw new Error("Revisa los importes del presupuesto.");return n;};const categories=Object.fromEntries(Object.keys(state.data.expense_categories).map(k=>[k,parse(fields["budget_"+k])]));await api("finance/budget",{month:fields.month,version:Number(fields.version),sales_minor:parse(fields.budget_sales),cash_expenses_minor:parse(fields.budget_cash),external_categories:categories});await load();tell("Presupuesto guardado.");},
     "finance-expense":async()=>{await api("finance/expense",withKey("external-expense",{day:fields.expense_day,category:fields.category,concept:fields.concept,amount_minor:positiveAmount(fields.amount,"importe"),method:fields.method,outside_cash:fields.outside_cash==="on"}));requestKeys.delete("external-expense");await load();tell("Egreso registrado.");},
     "finance-reverse":async()=>{await api("finance/reverse",{id:Number(fields.id),reason:fields.reason});await load();tell("Egreso anulado.");},
     "finance-range":()=>{setQuery({from:fields.from,date:fields.date});return load();},

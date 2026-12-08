@@ -159,6 +159,8 @@ def operate(db, actor, write, endpoint, data, args):
         end = day()
         start = store.business_day(args.get("from", end.replace(day=1).isoformat()))
         return finance.summary(db, actor, start, end)
+    if write and endpoint == "finance/budget":
+        return finance.save_budget(db, actor, data)
     if write and endpoint == "finance/expense":
         return finance.add_expense(db, actor, data)
     if write and endpoint == "finance/reverse":
