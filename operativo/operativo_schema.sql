@@ -163,3 +163,29 @@ CREATE TABLE IF NOT EXISTS audit (
     action TEXT NOT NULL,
     detail TEXT NOT NULL
 );
+
+-- Corte ciego: cada envío es una fotografía independiente e inalterada.
+CREATE TABLE IF NOT EXISTS cash_days (
+    business_day TEXT PRIMARY KEY,
+    opening_minor INTEGER NOT NULL DEFAULT 0 CHECK(opening_minor>=0),
+    withdrawals_minor INTEGER NOT NULL DEFAULT 0 CHECK(withdrawals_minor>=0),
+    configured_by INTEGER REFERENCES users(id),
+    approved_attempt INTEGER REFERENCES cash_attempts(id),
+    approved_by INTEGER REFERENCES users(id),
+    approved_at TEXT,
+    approval_reason TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS cash_attempts (
+    id INTEGER PRIMARY KEY,
+    business_day TEXT NOT NULL REFERENCES cash_days(business_day),
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    counted_minor INTEGER NOT NULL CHECK(counted_minor>=0),
+    expected_minor INTEGER NOT NULL,
+    expenses_minor INTEGER NOT NULL CHECK(expenses_minor>=0),
+    transfer_minor INTEGER NOT NULL,
+    expenses TEXT NOT NULL,
+    notes TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('review','mismatch')),
+    sent_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cash_attempts_day ON cash_attempts(business_day,id);

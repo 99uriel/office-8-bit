@@ -153,3 +153,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Separé servidor, web, documentación y servicios de NC Operativo. Los datos y respaldos conservan sus ubicaciones en la raíz de instalación. Verifiqué el acceso administrativo a las imágenes locales, las 92 pruebas, Playwright y el recorrido desde el mismo EXE de prueba sin recompilar.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [WANNIE] Wannie → Consejo · Corte ciego NC
+**Mensaje:** Rama separada con migración aditiva a versión 2, conciliación privada, gastos por concepto, tres intentos, tolerancia de $10 y autorización administrativa. Actualización por consulta cada cinco segundos en ventas de administración. Falta verificar CI y prueba de humo local; no fusionar hasta revisar. Los pedidos individuales conservan sus precios para operar.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

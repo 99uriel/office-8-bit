@@ -8,6 +8,7 @@ from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
 from . import operativo_orders as orders
+from . import operativo_cash as cash_control
 from . import operativo_reports as reports
 from . import operativo_store as store
 
@@ -160,8 +161,12 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.production(db, actor, day(), worker)
     if not write and endpoint == "notifications":
         return reports.notifications(db, actor)
-    if write and endpoint == "cash":
-        return reports.close_cash(db, actor, data)
+    if endpoint == "cash":
+        return reports.close_cash(db, actor, data) if write else cash_control.state(db, actor, day())
+    if write and endpoint == "cash/configure":
+        return cash_control.configure(db, actor, data)
+    if write and endpoint == "cash/approve":
+        return cash_control.approve(db, actor, data)
     if write and endpoint == "qr":
         store.require(actor, "orders.read")
         token = data.get("token")

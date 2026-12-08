@@ -1,5 +1,6 @@
 """Agenda, summaries and daily cash journal from the operational records."""
 import sqlite3
+from . import operativo_cash as cash_control
 from datetime import timedelta
 
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
@@ -83,6 +84,8 @@ def home(db, actor):
 
 def daily(db, actor, day):
     require(actor, "sales.read")
+    if not cash_control.is_admin(actor):
+        return {"day": day.isoformat(), "blind": True, "cash": cash_control.state(db, actor, day) if "cash.close" in user_access(actor) else None}
     start, end = day_bounds(day)
     contracted = rows(db, """SELECT o.id AS order_id,o.created_at AS occurred_at,c.name,o.total_minor,
            o.source, o.total_minor-COALESCE((SELECT SUM(p.amount_minor) FROM payments p WHERE p.order_id=o.id
@@ -109,7 +112,7 @@ def daily(db, actor, day):
         "received_minor": cash + transfer, "cash_minor": cash, "transfer_minor": transfer, "movements": movements,
         "closure": one(db, """SELECT c.*,u.name AS actor FROM cash_closures c JOIN users u ON u.id=c.actor_id
                              WHERE business_day=?""", (day.isoformat(),)),
-        "updated_at": utc_stamp(),
+        "updated_at": utc_stamp(), "cash": cash_control.state(db, actor, day),
     }
 
 
@@ -147,32 +150,7 @@ def production(db, actor, day, worker=None):
 
 
 def close_cash(db, actor, data):
-    require(actor, "cash.close")
-    day = business_day(data.get("day"))
-    if day > local_now().date():
-        raise OperativoError(400, "Solo se puede cerrar un día transcurrido o el día actual.")
-    summary = daily(db, actor, day)
-    counted = number(data.get("counted_minor"), "efectivo contado", minimum=0)
-    notes = text(data.get("notes", ""), "notas", 500, required=False)
-    old = summary["closure"]
-    if old:
-        if (old["counted_minor"], old["expected_minor"], old["transfer_minor"], old["notes"]) == (
-            counted, summary["cash_minor"], summary["transfer_minor"], notes
-        ):
-            return summary
-        require(actor, "payments.reverse")
-        if not notes:
-            raise OperativoError(422, "Anota el motivo de la corrección del corte.")
-        if data.get("closed_at") != old["closed_at"]:
-            raise OperativoError(409, "El corte cambió. Actualiza la pantalla.")
-    db.execute("""INSERT INTO cash_closures(business_day,actor_id,expected_minor,counted_minor,transfer_minor,notes,closed_at)
-                VALUES(?,?,?,?,?,?,?) ON CONFLICT(business_day) DO UPDATE SET
-                actor_id=excluded.actor_id,expected_minor=excluded.expected_minor,counted_minor=excluded.counted_minor,
-                transfer_minor=excluded.transfer_minor,notes=excluded.notes,closed_at=excluded.closed_at""",
-               (day.isoformat(), actor["id"], summary["cash_minor"], counted, summary["transfer_minor"], notes, utc_stamp()))
-    audit(db, actor, "cash", int(day.strftime("%Y%m%d")), "correct" if old else "close",
-          {"previous": old, "counted_minor": counted, "expected_minor": summary["cash_minor"], "notes": notes})
-    return daily(db, actor, day)
+    return cash_control.submit(db, actor, data)
 
 
 def client_account(db, actor, client_id):

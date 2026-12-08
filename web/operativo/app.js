@@ -404,9 +404,18 @@ screen.addEventListener("submit",event=>{
     "close-cash": async()=>{
       const counted=view.cents(fields.counted);
       if (counted===null) throw new Error("Indica el efectivo contado.");
-      state.data=await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,closed_at:state.data.closure?.closed_at});
-      render();tell("Corte guardado.");
+      const expenses=Object.keys(fields).filter(k=>k.startsWith("expense_")).flatMap(k=>{
+        const concept=fields[k].trim(), raw=fields["amount_"+k.slice(8)];
+        if(!concept&&!raw)return [];
+        const amount=view.cents(raw);
+        if(!concept||amount===null||amount<=0)throw new Error("Completa concepto y monto de cada gasto.");
+        return [{concept,amount_minor:amount}];
+      });
+      await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,expenses});
+      await load();tell("Corte recibido.");
     },
+    "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
+    "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at});await load();tell("Cliente actualizado.");},
     preferences:async()=>{state.session.user=await api("preferences",{notices:Boolean(fields.notices)}); render();tell("Preferencia guardada.");},
@@ -449,6 +458,7 @@ screen.addEventListener("click",event=>{
     "orders-filter":()=>{clearTimeout(searchTimer);return searchOrders({state:element.dataset.filter,page:"1",q:screen.querySelector("[name=q]").value});},
     "orders-page":()=>searchOrders({page:element.dataset.pageNumber}),
     "confirm-delivery":()=>updateOrder("delivery"),
+    "cash-add-expense":()=>{const el=document.querySelector("#cash-expenses");const i=el.querySelectorAll('input[name^="expense_"]').length;if(i<50)el.insertAdjacentHTML("beforeend",view.field("Concepto","expense_"+i,"","maxlength=150")+view.field("Monto","amount_"+i,"","inputmode=decimal"));},
     "agenda-day":()=>{state.selectedDay=element.dataset.day;setQuery({day:state.selectedDay});render();},
     week:()=>{setQuery({day:view.calendarDay(state.selectedDay,Number(element.dataset.id))});return load();},
     ticket:()=>showTicket(state.data.id,"order"),
@@ -499,6 +509,11 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden) stopScanner();
   else if(!saving && state.session?.user && route().page==="home") load();
 });
+setInterval(async()=>{
+  if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;
+  const cycle=loadCycle;
+  try {const fresh=await api("sales?"+params({date:state.data.day}));if(cycle===loadCycle && !saving && !screen.contains(document.activeElement)){state.data=fresh;render();}}catch(error){if(cycle===loadCycle)tell(error.message,true);}
+},5000);
 setInterval(async()=>{
   if (document.hidden || saving || !state.session?.user || route().page!=="home") return;
   const cycle=loadCycle;
