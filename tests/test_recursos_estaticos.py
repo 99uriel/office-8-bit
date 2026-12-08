@@ -1,0 +1,132 @@
+"""Pruebas de los recursos estáticos: que todo lo que la página necesita se sirva y nada más."""
+
+import re
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import operativo_api
+import operativo_store as store
+import server
+
+ROOT = Path(server.BASE_DIR)
+LOCAL_REFERENCE = re.compile(r'(?:src|href)="([^"]*)"')
+SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|css|js))"')
+SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "marketing.js", "map-motion.js", "interior-motion.js")
+FOLDERS_WITH_ASSETS = ("sprites", "interior-sprites")
+ASSET_SUFFIXES = {".png", ".jpg", ".json"}
+
+
+class QuietHandler(server.CoutureHandler):
+    def log_message(self, *_):
+        pass
+
+
+def html_references():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    found = set()
+    for value in LOCAL_REFERENCE.findall(html):
+        if not value or value.startswith(("#", "data:")) or "://" in value:
+            continue
+        path = "/" + value.lstrip("/")
+        if operativo_api.SHELL.fullmatch(path):
+            continue
+        found.add(path)
+    return found
+
+
+def script_references():
+    found = set()
+    for name in SCRIPTS_WITH_ASSETS:
+        source = (ROOT / name).read_text(encoding="utf-8")
+        found.update("/" + value for value in SCRIPT_LITERAL.findall(source))
+    return found
+
+
+class StaticRegistryTests(unittest.TestCase):
+    def test_every_resource_in_index_html_is_served(self):
+        missing = html_references() - server.STATIC_FILES
+        self.assertEqual(missing, set(), "index.html usa recursos que server.py no sirve.")
+
+    def test_every_resource_named_in_scripts_is_served(self):
+        referenced = script_references()
+        self.assertEqual(referenced - server.STATIC_FILES, set(), "Un script pide archivos que server.py no sirve.")
+
+    def test_every_registered_file_exists_on_disk(self):
+        absent = {path for path in server.STATIC_FILES if path != "/" and not (ROOT / path.lstrip("/")).is_file()}
+        self.assertEqual(absent, set(), "server.py permite archivos que no existen.")
+
+    def test_every_asset_in_sprite_folders_is_registered(self):
+        on_disk = {
+            "/" + path.relative_to(ROOT).as_posix()
+            for folder in FOLDERS_WITH_ASSETS
+            for path in (ROOT / folder).iterdir()
+            if path.suffix in ASSET_SUFFIXES
+        }
+        self.assertEqual(on_disk - server.STATIC_FILES, set(), "Hay sprites en disco que server.py no sirve.")
+
+    def test_every_operativo_file_exists_on_disk(self):
+        absent = {path for path in operativo_api.FILES if not (ROOT / path.lstrip("/")).is_file()}
+        self.assertEqual(absent, set())
+
+
+class StaticServingTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        original_database = store.DB_PATH
+        store.DB_PATH = Path(temp.name) / "test.sqlite3"
+        self.addCleanup(setattr, store, "DB_PATH", original_database)
+        listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        threading.Thread(target=listener.serve_forever, daemon=True).start()
+        self.addCleanup(listener.server_close)
+        self.addCleanup(listener.shutdown)
+        self.origin = f"http://127.0.0.1:{listener.server_port}"
+
+    def status(self, path):
+        try:
+            with urllib.request.urlopen(self.origin + path, timeout=10) as response:
+                response.read()
+                return response.status
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code
+
+    def test_registered_resources_respond_ok(self):
+        public = sorted(server.STATIC_FILES - {"/", "/index.html"})
+        failures = {path: code for path in public if (code := self.status(path)) != 200}
+        self.assertEqual(failures, {})
+
+    def test_operativo_files_respond_ok(self):
+        failures = {path: code for path in sorted(operativo_api.FILES) if (code := self.status(path)) != 200}
+        self.assertEqual(failures, {})
+
+    def test_source_code_and_data_are_never_served(self):
+        for path in (
+            "/server.py", "/office_secrets.py", "/operativo_store.py", "/tests/test_nc_operativo.py",
+            "/project_state.json", "/project_state.example.json", "/office_config.json",
+            "/.gitignore", "/.git/config", "/Datos%20NC/nancy.sqlite3", "/LAFRA/project_state.json",
+            "/Escritorio/Oficina.cs", "/operativo_schema.sql",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.status(path), 404)
+
+    def test_path_traversal_is_refused(self):
+        for path in ("/../server.py", "/sprites/../server.py", "/%2e%2e/server.py", "/sprites/%2e%2e/server.py"):
+            with self.subTest(path=path):
+                self.assertIn(self.status(path), (400, 403, 404))
+
+    def test_unknown_host_header_is_refused(self):
+        request = urllib.request.Request(self.origin + "/board.css", headers={"Host": "evil.example"})
+        with self.assertRaises(urllib.error.HTTPError) as context:
+            urllib.request.urlopen(request, timeout=10)
+        with context.exception as error:
+            self.assertEqual(error.code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main()
