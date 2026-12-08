@@ -1,5 +1,6 @@
 """Pruebas de los recursos estáticos: que todo lo que la página necesita se sirva y nada más."""
 
+import json
 import re
 import tempfile
 import threading
@@ -81,20 +82,43 @@ class StaticServingTests(unittest.TestCase):
         original_database = store.DB_PATH
         store.DB_PATH = Path(temp.name) / "test.sqlite3"
         self.addCleanup(setattr, store, "DB_PATH", original_database)
+        original_office = server.OFFICE_FILE
+        server.OFFICE_FILE = str(Path(temp.name) / "office_config.json")
+        self.addCleanup(setattr, server, "OFFICE_FILE", original_office)
+        original_lock = server.OFFICE_LOCK_FILE
+        server.OFFICE_LOCK_FILE = server.OFFICE_FILE + ".lock"
+        self.addCleanup(setattr, server, "OFFICE_LOCK_FILE", original_lock)
         listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
         threading.Thread(target=listener.serve_forever, daemon=True).start()
         self.addCleanup(listener.server_close)
         self.addCleanup(listener.shutdown)
         self.origin = f"http://127.0.0.1:{listener.server_port}"
 
-    def status(self, path):
+    def response(self, path, data=None):
+        payload = None if data is None else json.dumps(data).encode()
+        request = urllib.request.Request(
+            self.origin + path, data=payload,
+            headers={"Content-Type": "application/json"} if payload else {},
+        )
         try:
-            with urllib.request.urlopen(self.origin + path, timeout=10) as response:
-                response.read()
-                return response.status
+            with urllib.request.urlopen(request, timeout=10) as opened:
+                return opened.status, opened.headers, opened.read()
         except urllib.error.HTTPError as error:
             with error:
-                return error.code
+                return error.code, error.headers, error.read()
+
+    def status(self, path):
+        return self.response(path)[0]
+
+    def test_api_office_acepta_parametros_en_la_url(self):
+        status, _, body = self.response("/api/office?x=1")
+        self.assertEqual(status, 200, body)
+        status, _, body = self.response("/api/office?x=1", {"revision": 0, "locations": {}})
+        self.assertEqual(status, 200, body)
+        status, _, body = self.response(
+            "/api/office/connections?x=1", {"business": "nancy", "provider": "google"})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["status"], "unconfigured")
 
     def test_registered_resources_respond_ok(self):
         public = sorted(server.STATIC_FILES - {"/", "/index.html"})
