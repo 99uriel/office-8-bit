@@ -365,6 +365,7 @@ export function admin(s) {
   return head("Ventas y clientes","wallet") + `<a class="btn ghost" href="/">Volver a NC ADMIN</a>
     ${dateField(d.day)}<div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(money(d.received_minor),"Cobros del día")}
       ${kpi(money(d.new_balance_minor),"Saldo de pedidos nuevos")}${kpi(money(d.history.balance_minor),"Cartera por cobrar")}</div>
+    ${s.session.user.role==="admin"?link("Finanzas",path("finanzas")+"?date="+d.day,"wallet","outline"):""}
     ${link("Ver movimientos y corte",path("ventas")+"?date="+d.day,"wallet","outline")}
     ${link("Ver producción",path("servicios")+"?date="+d.day,"scissors","outline")}
     ${form("admin-search",field("Buscar cliente","client_term",s.query.q??"","maxlength=100 placeholder='Nombre o celular'")+submit("Buscar","search","outline"))}
@@ -397,4 +398,22 @@ export function ticket(t, s) {
     <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
     ${action("Descargar ticket","download-ticket","image","soft")}${action("Compartir por WhatsApp","share-ticket","","outline")}
     ${link("Volver al inicio",base,"house","ghost")}`;
+}
+
+export function finance(s) {
+  const d=s.data, first=d.days[0].day, last=d.days[d.days.length-1].day;
+  const labels={new:"Sin corte",review:"En revisión",mismatch:"No coincide",locked:"Intervención",approved:"Autorizado"};
+  return head("Finanzas","wallet",path("admin"))+
+    form("finance-range",field("Desde","from",first,"type=date required")+field("Hasta","date",last,"type=date required")+submit("Consultar","","soft"))+
+    '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
+    kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
+    kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
+    kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
+    '<small>Flujo parcial: cobros menos gastos autorizados de caja. No es utilidad ni incluye todos los egresos. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
+    '<h3>Gastos autorizados por concepto</h3>'+
+    (d.concepts.map(g=>'<div class="card">'+pair(esc(g.concept),money(g.amount_minor))+'<small>'+g.count+' registros</small></div>').join("")||empty("Sin gastos desglosados autorizados"))+
+    '<h3>Resumen diario</h3>'+d.days.slice().reverse().map(v=>'<div class="card">'+pair(esc(v.day),esc(labels[v.status]))+
+    pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
+    pair("Diferencia de corte",v.difference_minor===null?"Pendiente":money(v.difference_minor))+
+    link("Ver corte",path("ventas")+"?date="+v.day,"calc","outline")+'</div>').join("");
 }

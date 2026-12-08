@@ -80,6 +80,27 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
 
+    def test_finance_summary(self):
+        self.bootstrap()
+        day=store.local_now().date().isoformat()
+        self.success(self.admin,"cash/configure",{"day":day,"opening_minor":10000,"withdrawals_minor":0})
+        cut=self.success(self.admin,"cash",{"day":day,"counted_minor":7500,
+            "expenses":[{"concept":"Hilos","amount_minor":2500}]})
+        pending=self.success(self.admin,"finance?from="+day+"&date="+day)
+        self.assertEqual(pending["pending_expenses_minor"],2500)
+        self.assertEqual(pending["confirmed_expenses_minor"],0)
+        self.success(self.admin,"cash/approve",{"day":day,"attempt_id":cut["history"][-1]["id"],"expected_minor":7500})
+        report=self.success(self.admin,"finance?from="+day+"&date="+day)
+        self.assertEqual(report["confirmed_expenses_minor"],2500)
+        self.assertEqual(report["pending_expenses_minor"],0)
+        self.assertEqual(report["net_recorded_minor"],-2500)
+        self.assertEqual(report["concepts"][0]["concept"],"Hilos")
+        self.success(self.admin,"users",{"name":"Operadora ficticia","username":"operadora",
+            "password":"Clave ficticia taller 123","role":"nancy","overrides":{}})
+        operator=Session(self.origin)
+        self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
+        self.assertEqual(operator.request("finance")[0],403)
+
     def test_blind_cash(self):
         self.bootstrap()
         self.success(self.admin,"users",{"name":"Operadora ficticia","username":"operadora",

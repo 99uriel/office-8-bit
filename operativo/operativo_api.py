@@ -9,12 +9,13 @@ from urllib.parse import parse_qs
 
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
+from . import operativo_finance as finance
 from . import operativo_reports as reports
 from . import operativo_store as store
 
 API = "/api/operativo/"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/nueva)?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
+SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/nueva)?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin|finanzas))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -153,6 +154,11 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.schedule(db, actor, args)
     if not write and endpoint == "sales":
         return reports.daily(db, actor, day())
+    if not write and endpoint == "finance":
+        cash_control.require_admin(actor)
+        end = day()
+        start = store.business_day(args.get("from", end.replace(day=1).isoformat()))
+        return finance.summary(db, actor, start, end)
     if not write and endpoint == "admin":
         return reports.overview(db, actor)
     if not write and endpoint == "services":
