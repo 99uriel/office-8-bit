@@ -361,7 +361,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path == "/operativo/service-worker.js":
             self.send_header("Service-Worker-Allowed", "/operativo")
-        if self.path.startswith("/operativo/"):
+        if (self.path.startswith("/operativo/") or self.path in STATIC_FILES
+                or is_office_asset(self.path)):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()

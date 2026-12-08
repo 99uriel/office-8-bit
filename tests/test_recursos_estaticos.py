@@ -96,6 +96,26 @@ class StaticServingTests(unittest.TestCase):
             with error:
                 return error.code
 
+    def test_cabeceras_de_seguridad_en_tablero_y_estaticos(self):
+        def headers_for(path):
+            try:
+                with urllib.request.urlopen(self.origin + path, timeout=10) as response:
+                    response.read()
+                    return response.status, response.headers
+            except urllib.error.HTTPError as error:
+                with error:
+                    return error.code, error.headers
+
+        for path in ("/", "/index.html", "/board.css"):
+            with self.subTest(path=path):
+                status, headers = headers_for(path)
+                self.assertEqual(status, 200)
+                self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+                self.assertEqual(headers["Referrer-Policy"], "no-referrer")
+        status, headers = headers_for("/server.py")
+        self.assertEqual(status, 404)
+        self.assertIsNone(headers.get("X-Content-Type-Options"))
+
     def test_registered_resources_respond_ok(self):
         public = sorted(server.STATIC_FILES - {"/", "/index.html"})
         failures = {path: code for path in public if (code := self.status(path)) != 200}
