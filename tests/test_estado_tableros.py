@@ -239,6 +239,14 @@ class ConfigFileTests(unittest.TestCase):
             self.assertEqual(context.exception.status, 423)
         self.assertFalse(os.path.exists(lock))
 
+    def test_exclusive_lock_no_tapa_el_error_original(self):
+        lock = str(self.folder / "estado.json.lock")
+        with self.assertRaisesRegex(ValueError, "error original"):
+            with server.exclusive_lock(lock):
+                os.remove(lock)
+                raise ValueError("error original")
+        self.assertFalse(os.path.exists(lock))
+
 
 if __name__ == "__main__":
     unittest.main()
