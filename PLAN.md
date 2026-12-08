@@ -23,7 +23,7 @@
 - [x] **2. Limpieza segura.** Quitar `mapa.png` (nadie lo usa) y su entrada en `STATIC_FILES`. Corregir `read.me/README.md` y el `README`: el repositorio es público. Borrar la línea repetida `new_assets = {}` en `prepare_update` (`office_layout.py`); es inofensiva.
   *Hecho cuando:* pruebas ✅ y el mapa carga con `python server.py`.
 
-- [ ] **3. Ruff y pre-commit.** Configuración **conservadora**: solo errores reales (sintaxis, nombres no definidos). No reformatear archivos. Primera corrida en modo revisión; los hallazgos se listan en `Consejo.md` en lugar de corregirlos todos de golpe. Agregar la revisión al flujo del paso 1 solo si pasa sin errores.
+- [x] **3. Ruff y pre-commit.** Configuración **conservadora**: solo errores reales (sintaxis, nombres no definidos). No reformatear archivos. Primera corrida en modo revisión; los hallazgos se listan en `Consejo.md` en lugar de corregirlos todos de golpe. Agregar la revisión al flujo del paso 1 solo si pasa sin errores.
   *Hecho cuando:* `pre-commit run --all-files` pasa, o los hallazgos quedaron listados.
 
 - [ ] **4. Escaneo de secretos de GitHub** *(lo hace el usuario)*. `Settings → Code security`, activar la opción de secretos si está disponible para la cuenta.
