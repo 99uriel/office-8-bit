@@ -22,11 +22,10 @@ class WindowsCredential(ctypes.Structure):
     ]
 
 
-def read_secret(name):
-    value = os.environ.get(name, "").strip()
-    if value or os.name != "nt":
-        return value
+_SECRET_CACHE = {}
 
+
+def _read_windows_credential(name):
     advapi = ctypes.WinDLL("Advapi32.dll")
     credential_pointer = ctypes.POINTER(WindowsCredential)
     read = advapi.CredReadW
@@ -49,3 +48,14 @@ def read_secret(name):
         return ""
     finally:
         free(credential)
+
+
+def read_secret(name):
+    if name in _SECRET_CACHE:
+        return _SECRET_CACHE[name]
+    value = os.environ.get(name, "").strip()
+    if value or os.name != "nt":
+        return value
+    value = _read_windows_credential(name)
+    _SECRET_CACHE[name] = value
+    return value
