@@ -211,22 +211,24 @@ class ConfigFileTests(unittest.TestCase):
 
     def test_write_config_round_trip_leaves_no_temporary_files(self):
         path = self.folder / "estado.json"
-        server.write_config({"revision": 1, "texto": "Añadir"}, str(path))
+        server.write_config({"revision": 1, "texto": "Añadir"}, str(path), lambda config: None)
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"revision": 1, "texto": "Añadir"})
         self.assertEqual([item.name for item in self.folder.iterdir()], ["estado.json"])
 
     def test_write_config_replaces_an_existing_file(self):
         path = self.folder / "estado.json"
-        server.write_config({"revision": 1}, str(path))
-        server.write_config({"revision": 2}, str(path))
+        server.write_config({"revision": 1}, str(path), lambda config: None)
+        previous = path.read_bytes()
+        server.write_config({"revision": 2}, str(path), lambda config: None)
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"revision": 2})
-        self.assertEqual([item.name for item in self.folder.iterdir()], ["estado.json"])
+        self.assertEqual((self.folder / "estado.json.bak").read_bytes(), previous)
+        self.assertEqual({item.name for item in self.folder.iterdir()}, {"estado.json", "estado.json.bak"})
 
     def test_write_config_failure_keeps_the_original_file(self):
         path = self.folder / "estado.json"
-        server.write_config({"revision": 1}, str(path))
+        server.write_config({"revision": 1}, str(path), lambda config: None)
         with self.assertRaises(ValueError):
-            server.write_config({"revision": float("nan")}, str(path))
+            server.write_config({"revision": float("nan")}, str(path), lambda config: None)
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"revision": 1})
         self.assertEqual([item.name for item in self.folder.iterdir()], ["estado.json"])
 

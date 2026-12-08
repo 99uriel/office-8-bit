@@ -131,6 +131,26 @@ class StaticServingTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual(json.loads(body)["status"], "unconfigured")
 
+    def test_api_office_recupera_la_copia_previa_de_un_principal_corrupto(self):
+        for revision in (0, 1):
+            status, _, body = self.response("/api/office", {"revision": revision, "locations": {}})
+            self.assertEqual(status, 200, body)
+            self.assertEqual(json.loads(body)["revision"], revision + 1)
+        path = Path(server.OFFICE_FILE)
+        backup = Path(f"{path}.bak")
+        previous = backup.read_bytes()
+        path.write_bytes(b"{")
+
+        status, _, body = self.response("/api/office")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["revision"], 1)
+        self.assertEqual(path.read_bytes(), b"{")
+
+        status, _, body = self.response("/api/office", {"revision": 1, "locations": {}})
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(path.read_bytes())["revision"], 2)
+        self.assertEqual(backup.read_bytes(), previous)
+
     def test_cabeceras_de_seguridad_en_tablero_y_estaticos(self):
         def headers_for(path):
             try:
@@ -181,6 +201,7 @@ class StaticServingTests(unittest.TestCase):
         for path in (
             "/server.py", "/office_secrets.py", "/operativo_store.py", "/tests/test_nc_operativo.py",
             "/project_state.json", "/project_state.example.json", "/office_config.json",
+            "/project_state.json.bak", "/office_config.json.bak", "/Marketing/reportes.json.bak",
             "/.gitignore", "/.git/config", "/Datos%20NC/nancy.sqlite3", "/LAFRA/project_state.json",
             "/Escritorio/Oficina.cs", "/operativo_schema.sql",
         ):

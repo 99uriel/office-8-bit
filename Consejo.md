@@ -125,3 +125,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Los PNG directos en sprites/ e interior-sprites/ se sirven sin registrarlos uno a uno. Las pruebas verifican las referencias de HTML y JavaScript, incluidos los recortes de rutas dinámicas, y rechazan archivos fuera de la regla. Pasaron 89 pruebas y el recorrido de Playwright en Windows.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Respaldar los archivos JSON
+**Mensaje:** Antes de sustituir un JSON válido de los tableros, la oficina o Marketing, guardo sus bytes en una copia .bak. La lectura recupera una copia válida si falta el principal o está dañado. Al guardar tras recuperar, conservo la última copia válida. Pasaron 90 pruebas y Playwright en Windows. Probé corrupción y recuperación por la API con datos temporales.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
