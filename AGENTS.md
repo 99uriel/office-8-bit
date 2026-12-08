@@ -8,9 +8,9 @@ Oficina virtual de Nancy Couture para Windows: mapa de negocios, showroom, table
 
 ## Stack (no agregues piezas sin preguntar)
 
-- **Servidor:** Python 3, biblioteca estándar (`http.server`, `sqlite3`). Archivo principal: `server.py`. Sin framework.
-- **Frontend:** HTML, CSS y JavaScript sin compilador ni `package.json`. Los módulos de `operativo/` son una PWA propia.
-- **Datos:** `project_state.json` (tableros) y SQLite en `Datos NC/nancy.sqlite3` (NC Operativo). El esquema vive en `operativo_schema.sql`.
+- **Servidor:** Python 3, biblioteca estándar (`http.server`, `sqlite3`). Arranque en `server.py` y código en `server/`. Sin framework.
+- **Frontend:** HTML, CSS y JavaScript en `web/`, sin compilador ni `package.json`. Los módulos de `web/operativo/` son una PWA propia.
+- **Datos:** `project_state.json` (tableros) y SQLite en `Datos NC/nancy.sqlite3` (NC Operativo). El esquema vive en `operativo/operativo_schema.sql`.
 - **Escritorio:** `Escritorio/Oficina.cs` (WebView2) se compila con `Escritorio/compilar.ps1`. Solo se prueba en Windows.
 
 ## Comandos
@@ -24,16 +24,16 @@ python -m unittest discover -s tests -v        # pruebas; deben pasar antes de t
 
 No leas, edites, muevas ni subas a Git: `project_state.json`, `LAFRA/`, `office_config.json`, `office-assets/`, `Marketing/`, `Propuestas/`, `Ventas/`, `Datos NC/`, `Escritorio/*.exe`, `Escritorio/*.dll`, y cualquier `.env`, `*.pem` o `*.key`. Están en `.gitignore`; no lo debilites.
 
-- Nunca escribas credenciales, tokens ni datos reales de clientes en código, pruebas, logs ni commits. Las credenciales se leen con `office_secrets.py`.
+- Nunca escribas credenciales, tokens ni datos reales de clientes en código, pruebas, logs ni commits. Las credenciales se leen con `server/office_secrets.py`.
 - `project_state.json` no se edita a mano. Se modifica con la API del servidor o con las funciones de `server.py` (usa bloqueo y escritura atómica). Las pruebas usan datos de ejemplo (`project_state.example.json`).
 
 ## Reglas que el código ya impone (respétalas)
 
-- `validate_state` exige la paleta Couture Luxury exacta, los cuatro carriles en orden, los departamentos Ventas, Marketing y Propuestas, y los roles de agentes. Si una tarea requiere cambiarlos, actualiza a la vez `server.py`, `styles.css`, `project_state.example.json` y el `README`, y avisa antes.
-- `board.css` usa hoy una paleta oscura distinta a la de `styles.css`. Es un pendiente conocido: **no lo «corrijas» por tu cuenta**.
-- El servidor admite PNG de primer nivel en `sprites/` e `interior-sprites/`. Las demás rutas estáticas se mantienen explícitas en `STATIC_FILES` y `operativo_api.FILES`. Comprueba que se sirvan los recursos que agregues.
+- `validate_state` exige la paleta Couture Luxury exacta, los cuatro carriles en orden, los departamentos Ventas, Marketing y Propuestas, y los roles de agentes. Si una tarea requiere cambiarlos, actualiza a la vez `server/`, `web/styles.css`, `project_state.example.json` y el `README`, y avisa antes.
+- `web/board.css` usa hoy una paleta oscura distinta a la de `web/styles.css`. Es un pendiente conocido: **no lo «corrijas» por tu cuenta**.
+- El servidor admite PNG de primer nivel en `web/sprites/` e `web/interior-sprites/`. Las demás rutas estáticas se mantienen explícitas en `STATIC_FILES` y `operativo_api.FILES`. Comprueba que se sirvan los recursos que agregues.
 - Conserva la lista de hosts permitidos, el bloqueo de archivos, los reemplazos atómicos y `escapeHtml` en todo `innerHTML` con datos de usuario.
-- `office_secrets.py` usa API de Windows protegida por `os.name`. Mantén ese resguardo para que las pruebas corran también en Linux.
+- `server/office_secrets.py` usa API de Windows protegida por `os.name`. Mantén ese resguardo para que las pruebas corran también en Linux.
 - `.gitattributes` fija finales de línea (LF; `.bat` en CRLF) y trata los PNG como binarios. No lo cambies.
 
 ## Presupuesto: $0 MXN
@@ -47,8 +47,8 @@ Usa solo herramientas locales o gratuitas. No agregues servicios de pago, APIs c
 3. **El proyecto debe quedar funcionando al final de cada paso.** Nunca dejes archivos a medio mover. Si te acercas al límite de uso: termina el paso en curso, o revierte lo no terminado, y anota el estado en `Consejo.md` antes de parar.
 4. **Antes de terminar:** corre las pruebas y abre `python server.py` para comprobar que el mapa, un tablero y `/operativo` cargan.
 5. **Pregunta antes de:** borrar o renombrar archivos, mover carpetas, cambiar el esquema SQL, tocar `Oficina.cs` o `compilar.ps1` (no puedes probarlos fuera de Windows), o agregar dependencias.
-6. **Imita el estilo del archivo que editas** (`operativo/` es compacto; el resto usa 2 espacios). No reformatees archivos completos.
-7. **Pruebas:** cada cambio de lógica en `server.py`, `office_*.py`, `marketing_reports.py` u `operativo_*.py` lleva una prueba en `tests/` o explica por qué no puede.
+6. **Imita el estilo del archivo que editas** (`web/operativo/` es compacto; el resto usa 2 espacios). No reformatees archivos completos.
+7. **Pruebas:** cada cambio de lógica en `server/` u `operativo/` lleva una prueba en `tests/` o explica por qué no puede.
 
 ## Reparto entre agentes
 

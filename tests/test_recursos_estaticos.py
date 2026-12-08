@@ -11,11 +11,11 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import operativo_api
-import operativo_store as store
 import server
+from operativo import operativo_api
+from operativo import operativo_store as store
 
-ROOT = Path(server.BASE_DIR)
+ROOT = Path(server.WEB_DIR)
 LOCAL_REFERENCE = re.compile(r'(?:src|href)="([^"]*)"')
 SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|css|js))"')
 SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "marketing.js", "map-motion.js", "interior-motion.js")
@@ -177,7 +177,7 @@ class StaticServingTests(unittest.TestCase):
         self.assertEqual(failures, {})
 
     def test_un_recorte_nuevo_se_sirve_sin_registrarlo(self):
-        with tempfile.TemporaryDirectory() as directory, mock.patch.object(server, "BASE_DIR", directory):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(server, "WEB_DIR", directory):
             root = Path(directory)
             for folder in FOLDERS_WITH_ASSETS:
                 with self.subTest(folder=folder):
@@ -204,6 +204,7 @@ class StaticServingTests(unittest.TestCase):
             "/project_state.json.bak", "/office_config.json.bak", "/Marketing/reportes.json.bak",
             "/.gitignore", "/.git/config", "/Datos%20NC/nancy.sqlite3", "/LAFRA/project_state.json",
             "/Escritorio/Oficina.cs", "/operativo_schema.sql",
+            "/server/__init__.py", "/server/office_secrets.py", "/operativo/operativo_store.py",
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.status(path), 404)

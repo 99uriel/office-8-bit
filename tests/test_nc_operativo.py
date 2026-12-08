@@ -12,9 +12,9 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import operativo_orders
-import operativo_store as store
 import server
+from operativo import operativo_orders
+from operativo import operativo_store as store
 
 
 class QuietHandler(server.CoutureHandler):
@@ -79,6 +79,18 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "setup", {"username": "uriel", "name": "Uriel", "password": password})
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
+
+    def test_las_imagenes_privadas_se_leen_fuera_de_web_con_acceso_admin(self):
+        self.bootstrap()
+        private = Path(self.temp.name)
+        assets = private / server.OFFICE_ASSET_DIR
+        assets.mkdir()
+        image = "a" * 64 + ".png"
+        (assets / image).write_bytes(b"Imagen de prueba")
+        route = f"/{server.OFFICE_ASSET_DIR}/{image}"
+        with mock.patch.object(server, "BASE_DIR", str(private)):
+            self.assertEqual(Session(self.origin).request(route)[0], 403)
+            self.assertEqual(self.success(self.admin, route), b"Imagen de prueba")
 
     def test_workflow_and_shared_data(self):
         self.bootstrap()

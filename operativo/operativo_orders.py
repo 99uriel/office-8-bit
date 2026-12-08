@@ -3,7 +3,7 @@ import json
 import re
 import secrets
 
-from operativo_store import (
+from .operativo_store import (
     MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, number,
     one, request_data, require, rows, text, user_access, utc_stamp,
 )

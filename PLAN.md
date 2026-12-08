@@ -41,7 +41,7 @@
 - [x] **8. `STATIC_FILES` por reglas.** Sustituir las listas manuales por reglas de carpeta y extensión, con pruebas.
   *Hecho cuando:* los pasos 5 y 6 siguen pasando.
 
-- [ ] **9. Reorganizar carpetas** (`server/`, `web/`, `docs/`, `operativo/`, `tests/`). **Requiere confirmación explícita del usuario antes de empezar** y se hace completo en una sola sesión. Actualizar rutas en `index.html`, JS, `.bat` y `README`.
+- [x] **9. Reorganizar carpetas** (`server/`, `web/`, `docs/`, `operativo/`, `tests/`). **Requiere confirmación explícita del usuario antes de empezar** y se hace completo en una sola sesión. Actualizar rutas en `index.html`, JS, `.bat` y `README`.
   **`Oficina.cs`** toma como raíz la carpeta padre de `Escritorio/`, exige que exista `server.py` ahí y ejecuta `python.exe -u -B server.py --desktop` (o `py.exe -3`). Por eso **`server.py` se queda en la raíz como un arranque mínimo** que llama al servidor de `server/`: así el EXE, el `.bat` y el README siguen funcionando sin recompilar.
   **Las pruebas** hacen `import server`, `import office_layout`, etc. desde la raíz. Al mover módulos hay que ajustar esas importaciones y confirmar que siguen pasando las 80.
   *Hecho cuando:* pruebas ✅, la prueba de humo pasa y el EXE abre el mapa sin recompilarlo.

@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest import mock
 
-import office_secrets
+from server import office_secrets
 
 
 class ReadSecretCacheTests(unittest.TestCase):

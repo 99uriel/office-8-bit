@@ -12,9 +12,9 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "Datos NC" / "nancy.sqlite3"
-SCHEMA = ROOT / "operativo_schema.sql"
+SCHEMA = Path(__file__).with_name("operativo_schema.sql")
 ZONE_NAME = os.environ.get("NC_OPERATIVO_TIMEZONE", "America/Monterrey")
 ROLES = {
     "admin": "Administración",

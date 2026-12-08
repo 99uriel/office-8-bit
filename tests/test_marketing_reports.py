@@ -3,7 +3,7 @@
 import copy
 import unittest
 
-import marketing_reports as reports
+from server import marketing_reports as reports
 
 FB = {"provider": "facebook", "endDate": "2026-11-30", "metrics": {"views": 120, "reach": 80}}
 GOOGLE = {"provider": "google", "endDate": "2026-11-30", "metrics": {"websiteClicks": 0}}

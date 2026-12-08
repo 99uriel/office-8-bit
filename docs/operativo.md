@@ -65,4 +65,4 @@ python -B -m unittest discover -s tests -v
 
 V1.0 incorpora el registro transaccional con anticipo y saldos, búsqueda de clientes, gestión de prendas y servicios, agenda, avisos en la oficina, ticket con QR, entrega, corte de cobros, perfil con permisos y consulta administrativa. Los controles de la referencia que simulaban acciones se sustituyeron por operaciones del servidor.
 
-Bibliotecas QR incluidas localmente: `qrcode-generator` 2.0.4 y `jsQR` 1.4.0. Sus licencias están en `vendor/`. El navegador carga esos archivos desde la misma oficina.
+Bibliotecas QR incluidas localmente: `qrcode-generator` 2.0.4 y `jsQR` 1.4.0. Sus licencias están en `web/operativo/vendor/`. El navegador carga esos archivos desde la misma oficina.
