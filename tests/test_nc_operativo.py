@@ -132,6 +132,8 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(metrics["average_daily_sales_minor"],30000)
         self.assertEqual(metrics["active_sales_days"],1)
         self.assertIn("Ticket promedio MXN,150.00",report["csv"])
+        self.assertEqual(report["services_breakdown"],[{"catalog_id":None,"description":"Trabajo ficticio","quantity":2,"sales_minor":30000}])
+        self.assertIn("Trabajo ficticio,2,300.00",report["csv"])
 
     def test_monthly_budget(self):
         from operativo import operativo_finance as finance

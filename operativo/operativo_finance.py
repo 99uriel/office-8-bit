@@ -99,6 +99,17 @@ def indicators(db, report, start, end):
             "days_without_cut":sum(d["status"]=="new" for d in days)}
 
 
+def commercial_breakdown(db, start, end):
+    lower, upper=store.day_bounds(start,end+timedelta(days=1))
+    services=store.rows(db,"""SELECT i.catalog_id, MIN(i.description) AS description,
+        SUM(i.quantity) AS quantity,SUM(i.quantity*i.unit_minor) AS sales_minor
+        FROM order_items i JOIN orders o ON o.id=i.order_id
+        WHERE o.created_at>=? AND o.created_at<? AND o.state<>'cancelled'
+        GROUP BY i.catalog_id, CASE WHEN i.catalog_id IS NULL THEN LOWER(TRIM(i.description)) ELSE '' END
+        ORDER BY quantity DESC,sales_minor DESC,description""",(lower,upper))
+    return services
+
+
 def summary(db, actor, start, end):
     cash.require_admin(actor)
     if not 0 <= (end-start).days <= 92 or end > store.local_now().date():
@@ -154,6 +165,7 @@ def summary(db, actor, start, end):
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
     result["budget"] = budget_comparison(db,result,start,end)
     result["indicators"] = indicators(db,result,start,end)
+    result["services_breakdown"] = commercial_breakdown(db,start,end)
     result["csv"] = export_csv(result)
     return result
 
@@ -210,4 +222,9 @@ def export_csv(report):
             writer.writerow([label,metrics[key]])
         for key,label in (("average_ticket_minor","Ticket promedio MXN"),("average_daily_sales_minor","Venta promedio por día calendario MXN"),("recorded_expenses_minor","Gastos registrados MXN")):
             writer.writerow([label,amount(metrics[key])])
+    if "services_breakdown" in report:
+        writer.writerow([])
+        writer.writerow(["Servicios contratados","Unidades","Ventas MXN"])
+        for service in report["services_breakdown"]:
+            writer.writerow([safe_text(service["description"]),service["quantity"],amount(service["sales_minor"])])
     return output.getvalue()

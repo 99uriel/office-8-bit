@@ -223,3 +223,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Indicadores de pedidos, clientes únicos y repetición dentro del periodo, ticket promedio, ventas por día calendario, gastos registrados y estado de cortes, en Finanzas y CSV. Sin migración ni datos privados. No calcula rentabilidad ni punto de equilibrio sin costos completos. Depende de #29; pruebas y validación local pendientes.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Dashboard ejecutivo NC
+**Mensaje:** Resumen ejecutivo en Finanzas con paleta existente, meta mensual, gráfica diaria de ventas y cobros positivos, servicios contratados por cantidad y alertas administrativas. Ranking y CSV usan importes finales registrados, no rentabilidad. Sin migración, dependencias ni datos privados. Depende de #30; CI y prueba visual local pendientes. El plan estructural 10/11 sigue sin cerrar.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
