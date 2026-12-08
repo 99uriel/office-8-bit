@@ -1,0 +1,2 @@
+# Python en Windows necesita la base de zonas horarias para America/Monterrey.
+tzdata; sys_platform == "win32"
