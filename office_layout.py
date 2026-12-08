@@ -152,7 +152,6 @@ def prepare_update(current, payload):
     }
     validate_office(updated)
     new_assets = {}
-    new_assets = {}
     for view, encoded in images.items():
         if encoded is None:
             updated["assets"].pop(view, None)

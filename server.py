@@ -39,7 +39,7 @@ MARKETING_FILES = {
 }
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
-STATIC_FILES = {"/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js", "/marketing.js", "/mapa.png", "/map-motion.css", "/map-motion.js"}
+STATIC_FILES = {"/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js", "/marketing.js", "/map-motion.css", "/map-motion.js"}
 STATIC_FILES.update({"/mapa-lafra.jpg", "/mapa-limpio.png"})
 STATIC_FILES.update({
     "/sprites/car-burgundy.png", "/sprites/car-green-lafra.png", "/sprites/car-red.png",

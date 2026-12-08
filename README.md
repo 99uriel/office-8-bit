@@ -2,6 +2,8 @@
 
 Oficina virtual de Nancy Couture para Windows, con mapa, departamentos y tablero de Marketing.
 
+El código está en el [repositorio público de GitHub](https://github.com/99uriel/office-8-bit).
+
 Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pendientes](read.me/README.md).
 
 ## Arquitectura

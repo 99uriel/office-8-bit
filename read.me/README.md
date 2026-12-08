@@ -1,6 +1,6 @@
 # Retomar OFFICE 8-BIT
 
-- Repositorio privado: [99uriel/office-8-bit](https://github.com/99uriel/office-8-bit), rama `main`. El [README principal](../README.md) explica la instalación.
+- Repositorio público de GitHub. [99uriel/office-8-bit](https://github.com/99uriel/office-8-bit), rama `main`. El [README principal](../README.md) explica la instalación.
 - En Windows, abre `Escritorio/office_8-bit.exe` o ejecuta `iniciar_tablero.bat`. Para ver la versión web, ejecuta `python server.py` y entra en `http://127.0.0.1:8080`. `Escritorio/compilar.ps1` genera el EXE.
 - El mapa usa `map-motion.js`, `map-motion.css`, `mapa-lafra.jpg`, `mapa-limpio.png` y `sprites/`. Se mueven los cinco autos y doce peatones originales. Día a las 07:00, noche a las 19:00, hora local.
 - El showroom usa la opción 2 con fondo café oscuro. La ilustración completa es `showroom-estatico.png`; los fondos y recortes animados se cargan desde `showroom-limpio.png` e `interior-sprites/` mediante `interior-motion.js`. Los seis personajes hacen gestos en sus puestos.
