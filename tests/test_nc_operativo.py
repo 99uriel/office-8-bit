@@ -193,35 +193,6 @@ class OperativoTests(unittest.TestCase):
             "login", {"username": "uriel", "password": "Caso de prueba Uriel 2026"})
         self.assertEqual(status, 401, value)
 
-    def test_buscar_pedidos_llama_una_vez_al_alcance(self):
-        self.bootstrap()
-        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
-        data = {
-            "client": {"name": "Cliente de prueba", "phone": "8120000023"}, "garments": ["Vestido"],
-            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
-            "due_local": due, "schedule_reason": "Horario de prueba",
-            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "case-scope-test-1234",
-        }
-        order = self.success(self.admin, "orders", data)
-        person = self.success(self.admin, "users", {"name": "Cuenta de prueba", "username": "planchado",
-            "password": "Clave ficticia taller 123", "role": "planchado", "overrides": {}})["id"]
-        operator = Session(self.origin)
-        self.success(operator, "login", {"username": "planchado", "password": "Clave ficticia taller 123"})
-        calls = []
-        original = operativo_orders.assigned_scope
-
-        def counting(user):
-            calls.append(user["username"])
-            return original(user)
-
-        with mock.patch.object(operativo_orders, "assigned_scope", counting):
-            found = self.success(self.admin, "orders?q=Cliente")
-            self.assertEqual([item["id"] for item in found["orders"]], [order["id"]])
-            self.assertEqual(calls, ["uriel"])
-            found = self.success(operator, "orders?q=Cliente")
-            self.assertEqual(found["orders"], [])
-            self.assertEqual(calls, ["uriel", "planchado"])
-
     def test_duplicate_submission_shared_phone_and_permission_revocation(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
@@ -252,6 +223,37 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin,"users/"+str(person),{**form,"password":"","overrides":{"sales.read":False}})
         self.assertEqual(operator.request("sales")[0],403)
         self.assertEqual(operator.request("/Datos%20NC/nancy.sqlite3")[0],404)
+
+
+
+    def test_buscar_pedidos_llama_una_vez_al_alcance(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        data = {
+            "client": {"name": "Cliente de prueba", "phone": "8120000023"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "case-scope-test-1234",
+        }
+        order = self.success(self.admin, "orders", data)
+        person = self.success(self.admin, "users", {"name": "Cuenta de prueba", "username": "planchado",
+            "password": "Clave ficticia taller 123", "role": "planchado", "overrides": {}})["id"]
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": "planchado", "password": "Clave ficticia taller 123"})
+        calls = []
+        original = operativo_orders.assigned_scope
+
+        def counting(user):
+            calls.append(user["username"])
+            return original(user)
+
+        with mock.patch.object(operativo_orders, "assigned_scope", counting):
+            found = self.success(self.admin, "orders?q=Cliente")
+            self.assertEqual([item["id"] for item in found["orders"]], [order["id"]])
+            self.assertEqual(calls, ["uriel"])
+            found = self.success(operator, "orders?q=Cliente")
+            self.assertEqual(found["orders"], [])
+            self.assertEqual(calls, ["uriel", "planchado"])
 
 
 if __name__ == "__main__":
