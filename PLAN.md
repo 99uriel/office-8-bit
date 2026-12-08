@@ -29,8 +29,8 @@
 - [x] **4. Escaneo de secretos de GitHub** *(lo hace el usuario)*. `Settings → Code security`, activar la opción de secretos si está disponible para la cuenta.
   *Hecho cuando:* el usuario confirma en `Consejo.md` que quedó activada.
 
-- [ ] **5. Pruebas de red de seguridad.** Claude ya escribió y ejecutó cuatro archivos nuevos en `tests/`: `test_estado_tableros.py`, `test_oficina_layout.py`, `test_marketing_reports.py` y `test_recursos_estaticos.py` (77 pruebas; con las 2 de NC Operativo son 79 y pasan en Linux). Cubren validación y mutación de tarjetas, escritura atómica y bloqueo, textos, áreas clicables y PNG de la oficina, reportes de Marketing, que cada recurso de `index.html` y de los scripts se sirva y que el código y los datos nunca se sirvan. Codex las copia, las corre en Windows, corrige lo que falle solo por diferencias de sistema y las sube.
-  *Hecho cuando:* las 79 pruebas pasan en local (Windows) y en Actions.
+- [x] **5. Pruebas de red de seguridad.** Claude ya escribió y ejecutó cuatro archivos nuevos en `tests/`: `test_estado_tableros.py`, `test_oficina_layout.py`, `test_marketing_reports.py` y `test_recursos_estaticos.py` (77 pruebas; con las 2 de NC Operativo son 79 y pasan en Linux). Cubren validación y mutación de tarjetas, escritura atómica y bloqueo, textos, áreas clicables y PNG de la oficina, reportes de Marketing, que cada recurso de `index.html` y de los scripts se sirva y que el código y los datos nunca se sirvan. Codex las copia, las corre en Windows, corrige lo que falle solo por diferencias de sistema y las sube.
+  *Hecho cuando:* las 80 pruebas de la suite pasan en local (Windows) y en Actions.
 
 - [ ] **6. Prueba de humo con Playwright.** Un recorrido que abre el mapa, entra a Nancy Couture, abre una estación y carga `/operativo`. **Debe usar una carpeta de datos temporal y una cuenta de prueba, nunca `Datos NC/` ni `project_state.json` reales** (el servidor exige una cuenta administradora para abrir la oficina). No se agrega a las pruebas automáticas hasta que sea estable; queda documentado el comando para correrla a mano.
   *Hecho cuando:* pasa en local y el comando está en el `README`.

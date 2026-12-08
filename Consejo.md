@@ -83,3 +83,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** `requirements.txt` incluye tzdata para Windows. [GitHub Actions](https://github.com/99uriel/office-8-bit/actions/runs/48084463484) ejecutó correctamente las pruebas en Windows y Ubuntu tras publicarse el flujo.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 5 · Pruebas de red de seguridad
+**Mensaje:** Se incorporaron las 77 pruebas de Claude y una comprobación adicional del reemplazo de archivos en Windows. La suite de 80 pruebas pasó en Windows local y en [GitHub Actions para Windows y Ubuntu](https://github.com/99uriel/office-8-bit/actions/runs/48084463484).
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
