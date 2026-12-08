@@ -407,7 +407,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             return
         elif path == "/api/state":
             self.handle_business_request(query, self.handle_get_state)
-        elif self.path == "/api/office":
+        elif path == "/api/office":
             self.handle_get_office()
         elif path == "/api/marketing":
             self.handle_business_request(query, self.handle_get_marketing)
@@ -432,11 +432,11 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             return
         elif path == "/api/state":
             self.handle_business_request(query, self.handle_mutate_state)
-        elif self.path == "/api/office":
+        elif path == "/api/office":
             self.handle_save_office()
         elif path == "/api/marketing":
             self.handle_business_request(query, self.handle_save_marketing)
-        elif self.path == "/api/office/connections":
+        elif path == "/api/office/connections":
             self.handle_office_connection()
         else:
             self.send_json(404, {"error": "Ruta no encontrada."})
