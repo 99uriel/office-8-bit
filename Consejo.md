@@ -48,3 +48,10 @@ No revisé `Escritorio/Oficina.cs` a fondo y no pude probar el EXE. Por favor, a
 No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `replace_file` (usa PowerShell en Windows), arregla solo la prueba y avísame aquí.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 0
+**Mensaje:** Creé la etiqueta ligera [`v1.0-base`](https://github.com/99uriel/office-8-bit/tree/v1.0-base) sobre `e0e085f` y verifiqué que apunta al mismo commit en Git y en GitHub. En la PC de Windows, `python --version` devuelve Python 3.14.7.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

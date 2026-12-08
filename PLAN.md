@@ -13,7 +13,7 @@
 
 ## Pasos
 
-- [ ] **0. Punto de restauración.** Etiqueta `v1.0-base` en el commit actual.
+- [x] **0. Punto de restauración.** Etiqueta `v1.0-base` sobre el commit `e0e085f`.
   *Hecho cuando:* `git tag` la muestra.
 
 - [ ] **1. `requirements.txt` y pruebas automáticas.** Archivo de dependencias (si no hay externas, un comentario que lo diga; `tzdata` solo si hace falta) y `.github/workflows/tests.yml` que ejecuta `python -m unittest discover -s tests -v` en cada subida.
