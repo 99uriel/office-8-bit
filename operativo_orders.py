@@ -34,8 +34,9 @@ def search_orders(db, user, query):
     state = query.get("state", "all")
     if state not in {"all", "pending", "ready", "late", "today"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
-    conditions = [assigned_scope(user)[0]]
-    params = list(assigned_scope(user)[1])
+    scope_clause, scope_args = assigned_scope(user)
+    conditions = [scope_clause]
+    params = list(scope_args)
     if search:
         match = re.fullmatch(r"(?:NC-)?(\d{1,12})", search, re.IGNORECASE)
         name = clean_name(search)
