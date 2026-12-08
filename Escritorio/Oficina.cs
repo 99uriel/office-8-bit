@@ -204,8 +204,52 @@ internal sealed class OficinaNancyCouture : Form
         using (servidor)
         {
             // El EOF solicita un cierre ordenado, incluidas las escrituras en curso.
-            servidor.StandardInput.Close();
-            servidor.WaitForExit(12000);
+            try
+            {
+                servidor.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                // La entrada puede haberse cerrado mientras termina Python.
+            }
+            if (!servidor.WaitForExit(12000))
+            {
+                ForzarCierreServidor(servidor);
+            }
         }
+    }
+
+    private static void ForzarCierreServidor(Process proceso)
+    {
+        if (proceso.HasExited) return;
+        try
+        {
+            // El lanzador de Python puede tener el servidor en un proceso hijo.
+            using (var terminador = Process.Start(new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "taskkill.exe"),
+                Arguments = "/PID " + proceso.Id + " /T /F",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            }))
+            {
+                if (terminador != null) terminador.WaitForExit(5000);
+            }
+        }
+        catch (Win32Exception)
+        {
+            // Si falla taskkill, todavía se puede terminar el proceso directo.
+        }
+        if (proceso.HasExited) return;
+
+        try
+        {
+            proceso.Kill();
+        }
+        catch (InvalidOperationException)
+        {
+            if (!proceso.HasExited) throw;
+        }
+        proceso.WaitForExit(3000);
     }
 }
