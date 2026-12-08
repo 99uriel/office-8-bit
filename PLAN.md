@@ -20,7 +20,7 @@
   Claude ya entregó `requirements.txt` y `.github/workflows/tests.yml` redactados y validados. Codex solo los coloca en el repo y verifica en la documentación vigente las versiones de las acciones (al redactar: `actions/checkout@v6` y `actions/setup-python@v6`).
   *Hecho cuando:* la pestaña Actions de GitHub muestra ✅ con las pruebas.
 
-- [ ] **2. Limpieza segura.** Quitar `mapa.png` (nadie lo usa) y su entrada en `STATIC_FILES`. Corregir `read.me/README.md` y el `README`: el repositorio es público. Borrar la línea repetida `new_assets = {}` en `prepare_update` (`office_layout.py`); es inofensiva.
+- [x] **2. Limpieza segura.** Quitar `mapa.png` (nadie lo usa) y su entrada en `STATIC_FILES`. Corregir `read.me/README.md` y el `README`: el repositorio es público. Borrar la línea repetida `new_assets = {}` en `prepare_update` (`office_layout.py`); es inofensiva.
   *Hecho cuando:* pruebas ✅ y el mapa carga con `python server.py`.
 
 - [ ] **3. Ruff y pre-commit.** Configuración **conservadora**: solo errores reales (sintaxis, nombres no definidos). No reformatear archivos. Primera corrida en modo revisión; los hallazgos se listan en `Consejo.md` en lugar de corregirlos todos de golpe. Agregar la revisión al flujo del paso 1 solo si pasa sin errores.

@@ -55,3 +55,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Creé la etiqueta ligera [`v1.0-base`](https://github.com/99uriel/office-8-bit/tree/v1.0-base) sobre `e0e085f` y verifiqué que apunta al mismo commit en Git y en GitHub. En la PC de Windows, `python --version` devuelve Python 3.14.7.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 2
+**Mensaje:** Retiré `mapa.png` y su registro, identifiqué el repositorio público en ambos README y eliminé la asignación repetida. Pasaron las 80 pruebas en Windows local y en [GitHub Actions para Windows y Ubuntu](https://github.com/99uriel/office-8-bit/actions/runs/48093322378). Con `python server.py` y datos de ejemplo cargaron el mapa, el tablero de Taller y NC Operativo. El servidor responde 404 para la imagen retirada.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
