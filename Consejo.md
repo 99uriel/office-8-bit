@@ -174,3 +174,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Las 94 pruebas registraron un fallo: la séptima inicialización ficticia recibió HTTP 429 porque el limitador de intentos persistía entre pruebas independientes. Aislé el diccionario del limitador únicamente en las pruebas; la protección de producción permanece intacta. Eliminé una importación no utilizada. Pendiente confirmar la nueva ejecución.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
+**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

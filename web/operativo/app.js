@@ -460,6 +460,7 @@ screen.addEventListener("click",event=>{
     "orders-filter":()=>{clearTimeout(searchTimer);return searchOrders({state:element.dataset.filter,page:"1",q:screen.querySelector("[name=q]").value});},
     "orders-page":()=>searchOrders({page:element.dataset.pageNumber}),
     "confirm-delivery":()=>updateOrder("delivery"),
+    "finance-export":()=>{const d=state.data;if(route().page!=="finance"||state.session.user.role!=="admin"||!d?.csv)return;download(new File(["\uFEFF",d.csv],"NC-finanzas-"+d.days[0].day+"_"+d.days[d.days.length-1].day+".csv",{type:"text/csv;charset=utf-8"}));},
     "cash-add-expense":()=>{const el=document.querySelector("#cash-expenses");const i=el.querySelectorAll('input[name^="expense_"]').length;if(i<50)el.insertAdjacentHTML("beforeend",view.field("Concepto","expense_"+i,"","maxlength=150")+view.field("Monto","amount_"+i,"","inputmode=decimal"));},
     "agenda-day":()=>{state.selectedDay=element.dataset.day;setQuery({day:state.selectedDay});render();},
     week:()=>{setQuery({day:view.calendarDay(state.selectedDay,Number(element.dataset.id))});return load();},
