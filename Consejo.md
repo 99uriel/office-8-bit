@@ -167,3 +167,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Rama dependiente del corte ciego: resumen privado diario y por rango, ventas, cobros, gastos autorizados y pendientes, retiros y flujo parcial. No representa utilidad ni incluye egresos externos. Sin cambios de esquema adicionales. Pendiente CI y validación local.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Corregir CI de Finanzas
+**Mensaje:** Las 94 pruebas registraron un fallo: la séptima inicialización ficticia recibió HTTP 429 porque el limitador de intentos persistía entre pruebas independientes. Aislé el diccionario del limitador únicamente en las pruebas; la protección de producción permanece intacta. Eliminé una importación no utilizada. Pendiente confirmar la nueva ejecución.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

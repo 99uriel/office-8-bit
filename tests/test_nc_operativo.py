@@ -14,6 +14,7 @@ from unittest import mock
 
 import server
 from operativo import operativo_orders
+from operativo import operativo_api
 from operativo import operativo_store as store
 
 
@@ -49,6 +50,10 @@ class Session:
 
 class OperativoTests(unittest.TestCase):
     def setUp(self):
+        # Each test uses a fresh server/database; isolate process-wide rate limits too.
+        limiter = mock.patch.object(operativo_api, "_attempts", {})
+        limiter.start()
+        self.addCleanup(limiter.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         private = Path(self.temp.name)
