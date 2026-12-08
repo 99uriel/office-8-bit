@@ -185,7 +185,10 @@ def exclusive_lock(path):
         try:
             os.close(fd)
         finally:
-            os.remove(path)
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
 
 
 def acquire_lock(path, timeout=5.0):
