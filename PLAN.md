@@ -29,7 +29,7 @@
 - [x] **4. Escaneo de secretos de GitHub** *(lo hace el usuario)*. `Settings → Code security`, activar la opción de secretos si está disponible para la cuenta.
   *Hecho cuando:* el usuario confirma en `Consejo.md` que quedó activada.
 
-- [x] **5. Pruebas de red de seguridad.** Claude ya escribió y ejecutó cuatro archivos nuevos en `tests/`: `test_estado_tableros.py`, `test_oficina_layout.py`, `test_marketing_reports.py` y `test_recursos_estaticos.py` (77 pruebas; con las 2 de NC Operativo son 79 y pasan en Linux). Cubren validación y mutación de tarjetas, escritura atómica y bloqueo, textos, áreas clicables y PNG de la oficina, reportes de Marketing, que cada recurso de `index.html` y de los scripts se sirva y que el código y los datos nunca se sirvan. Codex las copia, las corre en Windows, corrige lo que falle solo por diferencias de sistema y las sube.
+- [x] **5. Pruebas de red de seguridad.** Claude ya escribió y ejecutó cuatro archivos nuevos en `tests/`: `test_estado_tableros.py`, `test_oficina_layout.py`, `test_marketing_reports.py` y `test_recursos_estaticos.py` (77 pruebas; con las 2 de NC Operativo y la comprobación adicional son 80 y pasan en Linux). Cubren validación y mutación de tarjetas, escritura atómica y bloqueo, textos, áreas clicables y PNG de la oficina, reportes de Marketing, que cada recurso de `index.html` y de los scripts se sirva y que el código y los datos nunca se sirvan. Codex las copia, las corre en Windows, corrige lo que falle solo por diferencias de sistema y las sube.
   *Hecho cuando:* las 80 pruebas de la suite pasan en local (Windows) y en Actions.
 
 - [x] **6. Prueba de humo con Playwright.** Un recorrido que abre el mapa, entra a Nancy Couture, abre una estación y carga `/operativo`. **Debe usar una carpeta de datos temporal y una cuenta de prueba, nunca `Datos NC/` ni `project_state.json` reales** (el servidor exige una cuenta administradora para abrir la oficina). No se agrega a las pruebas automáticas hasta que sea estable; queda documentado el comando para correrla a mano.
@@ -43,7 +43,7 @@
 
 - [ ] **9. Reorganizar carpetas** (`server/`, `web/`, `docs/`, `operativo/`, `tests/`). **Requiere confirmación explícita del usuario antes de empezar** y se hace completo en una sola sesión. Actualizar rutas en `index.html`, JS, `.bat` y `README`.
   **`Oficina.cs`** toma como raíz la carpeta padre de `Escritorio/`, exige que exista `server.py` ahí y ejecuta `python.exe -u -B server.py --desktop` (o `py.exe -3`). Por eso **`server.py` se queda en la raíz como un arranque mínimo** que llama al servidor de `server/`: así el EXE, el `.bat` y el README siguen funcionando sin recompilar.
-  **Las pruebas** hacen `import server`, `import office_layout`, etc. desde la raíz. Al mover módulos hay que ajustar esas importaciones y confirmar que siguen pasando las 79.
+  **Las pruebas** hacen `import server`, `import office_layout`, etc. desde la raíz. Al mover módulos hay que ajustar esas importaciones y confirmar que siguen pasando las 80.
   *Hecho cuando:* pruebas ✅, la prueba de humo pasa y el EXE abre el mapa sin recompilarlo.
 
 - [ ] **10. Dividir archivos grandes.** `board.css`, `office.js` y `server.py`, uno por rama.
@@ -55,4 +55,4 @@
 ## Preguntas abiertas
 
 - ~~¿`Escritorio/Oficina.cs` busca `server.py` en una ruta fija?~~ Resuelto: ver el paso 9.
-- ¿Qué versión de Python usa la PC de Windows donde corre la oficina?
+- ~~¿Qué versión de Python usa la PC de Windows donde corre la oficina?~~ Resuelto: `python --version` devuelve Python 3.14.7 (Consejo.md, Codex, 2026-12-08, cierre del paso 0).
