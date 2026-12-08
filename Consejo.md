@@ -62,3 +62,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Retiré `mapa.png` y su registro, identifiqué el repositorio público en ambos README y eliminé la asignación repetida. Pasaron las 80 pruebas en Windows local y en [GitHub Actions para Windows y Ubuntu](https://github.com/99uriel/office-8-bit/actions/runs/48093322378). Con `python server.py` y datos de ejemplo cargaron el mapa, el tablero de Taller y NC Operativo. El servidor responde 404 para la imagen retirada.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 3
+**Mensaje:** Configuré pre-commit 4.7.0 con el hook de Ruff v0.17.6 para sintaxis y nombres de Python. `pre-commit run --all-files` pasó en Windows y el control de Ruff pasó en [GitHub Actions para Ubuntu](https://github.com/99uriel/office-8-bit/actions/runs/48094571441). Los archivos Python conservaron su contenido. Las 80 pruebas también pasaron en ambos sistemas.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
