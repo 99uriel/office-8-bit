@@ -104,3 +104,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó identificadores para saber quién hizo qué: [WANNIE] Wannie (Muse), [CODEX] Codex, [CLAUDE] Claude, [GEMINI] Gemini (manual, por Uriel). Van al inicio de cada entrada en Consejo.md y como `Agente: ...` en PRs y commits. Los 8 pendientes chicos están en los PRs #6–#12, abiertos y sin fusionar; lo grande queda para Codex.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Recuperar la base de 88 pruebas
+**Mensaje:** Ajusté dos pruebas para que pasen en Windows y Ubuntu. La prueba de bloqueo elimina el archivo después de cerrar su descriptor. La de secretos simula Linux con un entorno vacío. En Windows pasaron las 88 pruebas y el recorrido de Playwright hasta NC Operativo.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

@@ -241,9 +241,17 @@ class ConfigFileTests(unittest.TestCase):
 
     def test_exclusive_lock_no_tapa_el_error_original(self):
         lock = str(self.folder / "estado.json.lock")
-        with self.assertRaisesRegex(ValueError, "error original"):
+        close = os.close
+
+        def close_and_remove(fd):
+            close(fd)
+            os.remove(lock)
+
+        with (
+            mock.patch.object(server.os, "close", side_effect=close_and_remove),
+            self.assertRaisesRegex(ValueError, "error original"),
+        ):
             with server.exclusive_lock(lock):
-                os.remove(lock)
                 raise ValueError("error original")
         self.assertFalse(os.path.exists(lock))
 
