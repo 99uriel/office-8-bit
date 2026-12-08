@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 import operativo_api
 import operativo_store as store
@@ -19,7 +20,7 @@ LOCAL_REFERENCE = re.compile(r'(?:src|href)="([^"]*)"')
 SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|css|js))"')
 SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "marketing.js", "map-motion.js", "interior-motion.js")
 FOLDERS_WITH_ASSETS = ("sprites", "interior-sprites")
-ASSET_SUFFIXES = {".png", ".jpg", ".json"}
+SPRITE_TABLES = {"map-motion.js": ("routes", "sprites"), "interior-motion.js": ("pieces", "interior-sprites")}
 
 
 class QuietHandler(server.CoutureHandler):
@@ -45,17 +46,26 @@ def script_references():
     for name in SCRIPTS_WITH_ASSETS:
         source = (ROOT / name).read_text(encoding="utf-8")
         found.update("/" + value for value in SCRIPT_LITERAL.findall(source))
+        if name in SPRITE_TABLES:
+            table, folder = SPRITE_TABLES[name]
+            match = re.search(rf"\bconst\s+{table}\s*=\s*\[(.*?)\];", source, re.DOTALL)
+            if not match:
+                raise AssertionError(f"No se encontró la tabla de recortes {table} en {name}")
+            sprites = re.findall(r'"([a-zA-Z0-9_-]+)"', match[1])
+            if not sprites:
+                raise AssertionError(f"No se encontraron recortes en {table}")
+            found.update(f"/{folder}/{sprite}.png" for sprite in sprites)
     return found
 
 
 class StaticRegistryTests(unittest.TestCase):
     def test_every_resource_in_index_html_is_served(self):
-        missing = html_references() - server.STATIC_FILES
+        missing = {path for path in html_references() if not server.is_static_file(path)}
         self.assertEqual(missing, set(), "index.html usa recursos que server.py no sirve.")
 
     def test_every_resource_named_in_scripts_is_served(self):
-        referenced = script_references()
-        self.assertEqual(referenced - server.STATIC_FILES, set(), "Un script pide archivos que server.py no sirve.")
+        missing = {path for path in script_references() if not server.is_static_file(path)}
+        self.assertEqual(missing, set(), "Un script pide archivos que server.py no sirve.")
 
     def test_every_registered_file_exists_on_disk(self):
         absent = {path for path in server.STATIC_FILES if path != "/" and not (ROOT / path.lstrip("/")).is_file()}
@@ -66,9 +76,10 @@ class StaticRegistryTests(unittest.TestCase):
             "/" + path.relative_to(ROOT).as_posix()
             for folder in FOLDERS_WITH_ASSETS
             for path in (ROOT / folder).iterdir()
-            if path.suffix in ASSET_SUFFIXES
+            if path.is_file() and path.suffix == ".png"
         }
-        self.assertEqual(on_disk - server.STATIC_FILES, set(), "Hay sprites en disco que server.py no sirve.")
+        missing = {path for path in on_disk if not server.is_static_file(path)}
+        self.assertEqual(missing, set(), "Hay sprites en disco que server.py no sirve.")
 
     def test_every_operativo_file_exists_on_disk(self):
         absent = {path for path in operativo_api.FILES if not (ROOT / path.lstrip("/")).is_file()}
@@ -141,9 +152,26 @@ class StaticServingTests(unittest.TestCase):
         self.assertIsNone(headers.get("X-Content-Type-Options"))
 
     def test_registered_resources_respond_ok(self):
-        public = sorted(server.STATIC_FILES - {"/", "/index.html"})
+        public = sorted((server.STATIC_FILES | script_references()) - {"/", "/index.html"})
         failures = {path: code for path in public if (code := self.status(path)) != 200}
         self.assertEqual(failures, {})
+
+    def test_un_recorte_nuevo_se_sirve_sin_registrarlo(self):
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(server, "BASE_DIR", directory):
+            root = Path(directory)
+            for folder in FOLDERS_WITH_ASSETS:
+                with self.subTest(folder=folder):
+                    sprites = root / folder
+                    sprites.mkdir()
+                    (sprites / "prueba-nueva.png").write_bytes(b"Imagen de prueba")
+                    (sprites / "local.json").write_text("{}", encoding="utf-8")
+                    (sprites / "carpeta.png").mkdir()
+                    status, headers, body = self.response(f"/{folder}/prueba-nueva.png")
+                    self.assertEqual(status, 200)
+                    self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+                    self.assertEqual(body, b"Imagen de prueba")
+                    self.assertEqual(self.status(f"/{folder}/local.json"), 404)
+                    self.assertEqual(self.status(f"/{folder}/carpeta.png"), 404)
 
     def test_operativo_files_respond_ok(self):
         failures = {path: code for path in sorted(operativo_api.FILES) if (code := self.status(path)) != 200}

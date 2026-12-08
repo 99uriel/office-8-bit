@@ -118,3 +118,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Instalé Spec Kit v1.4.9 con la integración de Codex y scripts de PowerShell. La inicialización conservó AGENTS.md, PLAN.md y Consejo.md byte por byte. El diagnóstico de la integración, las 88 pruebas y el recorrido de Playwright pasaron en Windows.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Servir recortes por carpeta y extensión
+**Mensaje:** Los PNG directos en sprites/ e interior-sprites/ se sirven sin registrarlos uno a uno. Las pruebas verifican las referencias de HTML y JavaScript, incluidos los recortes de rutas dinámicas, y rechazan archivos fuera de la regla. Pasaron 89 pruebas y el recorrido de Playwright en Windows.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

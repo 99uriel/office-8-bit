@@ -31,7 +31,7 @@ No leas, edites, muevas ni subas a Git: `project_state.json`, `LAFRA/`, `office_
 
 - `validate_state` exige la paleta Couture Luxury exacta, los cuatro carriles en orden, los departamentos Ventas, Marketing y Propuestas, y los roles de agentes. Si una tarea requiere cambiarlos, actualiza a la vez `server.py`, `styles.css`, `project_state.example.json` y el `README`, y avisa antes.
 - `board.css` usa hoy una paleta oscura distinta a la de `styles.css`. Es un pendiente conocido: **no lo «corrijas» por tu cuenta**.
-- El servidor solo sirve archivos de la lista blanca `STATIC_FILES` (y `operativo_api.FILES` para NC Operativo). Si agregas un archivo estático, regístralo ahí hasta que el plan indique otra cosa, y comprueba que se sirva.
+- El servidor admite PNG de primer nivel en `sprites/` e `interior-sprites/`. Las demás rutas estáticas se mantienen explícitas en `STATIC_FILES` y `operativo_api.FILES`. Comprueba que se sirvan los recursos que agregues.
 - Conserva la lista de hosts permitidos, el bloqueo de archivos, los reemplazos atómicos y `escapeHtml` en todo `innerHTML` con datos de usuario.
 - `office_secrets.py` usa API de Windows protegida por `os.name`. Mantén ese resguardo para que las pruebas corran también en Linux.
 - `.gitattributes` fija finales de línea (LF; `.bat` en CRLF) y trata los PNG como binarios. No lo cambies.

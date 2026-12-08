@@ -38,7 +38,7 @@
 - [x] **7. GitHub Spec Kit.** En su propia rama (`herramientas/spec-kit`), versión fijada y siguiendo su documentación oficial. **No debe sobrescribir `AGENTS.md`, `PLAN.md` ni `Consejo.md`**: respaldar antes, comparar después y restaurar lo que cambie. Si choca con estas reglas, se descarta la rama y se explica en `Consejo.md`.
   *Hecho cuando:* queda instalado sin cambiar nuestros archivos, o se descartó con explicación.
 
-- [ ] **8. `STATIC_FILES` por reglas.** Sustituir las listas manuales por reglas de carpeta y extensión, con pruebas.
+- [x] **8. `STATIC_FILES` por reglas.** Sustituir las listas manuales por reglas de carpeta y extensión, con pruebas.
   *Hecho cuando:* los pasos 5 y 6 siguen pasando.
 
 - [ ] **9. Reorganizar carpetas** (`server/`, `web/`, `docs/`, `operativo/`, `tests/`). **Requiere confirmación explícita del usuario antes de empezar** y se hace completo en una sola sesión. Actualizar rutas en `index.html`, JS, `.bat` y `README`.

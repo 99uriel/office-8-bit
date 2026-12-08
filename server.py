@@ -11,6 +11,7 @@ import tempfile
 import time
 from contextlib import contextmanager
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
 
@@ -39,26 +40,13 @@ MARKETING_FILES = {
 }
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
-STATIC_FILES = {"/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js", "/marketing.js", "/map-motion.css", "/map-motion.js"}
-STATIC_FILES.update({"/mapa-lafra.jpg", "/mapa-limpio.png"})
-STATIC_FILES.update({
-    "/sprites/car-burgundy.png", "/sprites/car-green-lafra.png", "/sprites/car-red.png",
-    "/sprites/car-green.png", "/sprites/car-black.png", "/sprites/ped-pink-left.png",
-    "/sprites/ped-pink-pair.png", "/sprites/ped-blue-pair.png", "/sprites/ped-man-backpack.png",
-    "/sprites/ped-man-green.png", "/sprites/ped-red-park.png", "/sprites/ped-orange-crosswalk.png",
-    "/sprites/ped-woman-gold.png", "/sprites/ped-man-blue.png", "/sprites/ped-green-north.png",
-    "/sprites/ped-pale-north.png", "/sprites/ped-brown-east.png",
-})
-STATIC_FILES.update({
+STATIC_FILES = {
+    "/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js",
+    "/marketing.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/interior-motion.css", "/interior-motion.js", "/showroom-estatico.png", "/showroom-limpio.png",
-    "/lafra-interior.jpg",
-    "/interior-sprites/posiciones.json", "/interior-sprites/rec-recepcionista-torso.png",
-    "/interior-sprites/rec-recepcionista-brazo.png", "/interior-sprites/rec-clienta-1.png",
-    "/interior-sprites/rec-clienta-2.png", "/interior-sprites/mesa-hombre-torso.png",
-    "/interior-sprites/mesa-hombre-tableta.png", "/interior-sprites/mesa-mujer-torso.png",
-    "/interior-sprites/mesa-mujer-tela.png", "/interior-sprites/taller-costurera-cuerpo.png",
-    "/interior-sprites/taller-costurera-manos.png", "/interior-sprites/taller-maquina-aguja.png",
-})
+    "/lafra-interior.jpg", "/interior-sprites/posiciones.json",
+}
+SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 DEPARTMENTS = {"Ventas", "Marketing", "Propuestas"}
 SWIMLANES = [
     "Infraestructura Actual",
@@ -263,6 +251,18 @@ def save_office(office, images):
     write_config(office, OFFICE_FILE)
 
 
+def is_static_file(path):
+    if path in STATIC_FILES:
+        return True
+    if not SPRITE_PATH.fullmatch(path):
+        return False
+    try:
+        sprite = Path(BASE_DIR).resolve() / path.lstrip("/")
+        return sprite.is_file() and sprite.resolve() == sprite
+    except OSError:
+        return False
+
+
 def is_office_asset(path):
     prefix = f"/{OFFICE_ASSET_DIR}/"
     return (
@@ -364,7 +364,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path == "/operativo/service-worker.js":
             self.send_header("Service-Worker-Allowed", "/operativo")
-        if (self.path.startswith("/operativo/") or self.path in STATIC_FILES
+        if (self.path.startswith("/operativo/") or is_static_file(self.path)
                 or is_office_asset(self.path)):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -419,7 +419,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.serve_static(serve)
 
     def serve_static(self, serve):
-        if self.path not in STATIC_FILES and not is_office_asset(self.path):
+        if not is_static_file(self.path) and not is_office_asset(self.path):
             self.send_error(404, "Página no encontrada")
             return
         if self.path == "/":
