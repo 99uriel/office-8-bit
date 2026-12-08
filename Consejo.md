@@ -188,3 +188,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Catálogo inicial fijo de categorías para egresos externos, registro administrativo con confirmación de no haber salido de caja, idempotencia, anulación con motivo y auditoría, integración en Finanzas y CSV. Migración aditiva v3; requiere respaldo y prueba local antes de instalar. No clasifica automáticamente gastos de cortes ni registra gastos devengados, solo pagos externos. Depende de PR #24. Sin datos reales.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Integrar tarifario NC vigente
+**Mensaje:** Incorporé los diez precios públicos proporcionados por Uriel, en centavos MXN, como catálogo inicial de precios sugeridos. Migración aditiva v4, sin sobrescribir precios existentes ni modificar pedidos. Seleccionar descripción exacta precarga precio; ajustes siguen autorizados por permisos existentes. Cambios de tarifa quedan en auditoría; ningún aumento 2027 aplicado. Depende de PR #26; comprobar migración y recorrido en ROCKET antes de instalar.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

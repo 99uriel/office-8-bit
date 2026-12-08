@@ -101,7 +101,7 @@ export function sale(s) {
         <div class="grid2">${field("Cantidad",`line_${i}_q`,l.q,"type=number min=1 max=100 required")}
           ${field("Precio unitario",`line_${i}_p`,l.p,"inputmode=decimal required")}</div>
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
-      <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}"></option>`).join("")}</datalist>
+      <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}">${entry.unit_minor==null?"":esc(money(entry.unit_minor))}</option>`).join("")}</datalist>
       ${action("Agregar servicio","add-line","plus","outline")}
       <div class="card soft">${section("TOTAL DEL PEDIDO")}<div class="kpi big" id="sale-total">${money(sum)} MXN</div></div>
       ${section("INFORMACIÓN DEL COBRO")}<fieldset class="unboxed"><legend>Tipo de cobro</legend>
@@ -336,6 +336,7 @@ function settings(s) {
       <label class="choice"><input type="checkbox" name="active"${plus(!value||value.active)}>Activa</label>${submit("Guardar ubicación","","soft")}`);
   const catalog = value => form("config",hidden("group","catalog")+hidden("id",value?.id)+
     field("Servicio","name",value?.name??"","required maxlength=160")+
+    (can(s,"prices.authorize")?field("Precio sugerido MXN","unit_price",value?.unit_minor==null?"":(value.unit_minor/100).toFixed(2),"inputmode=decimal"):"")+
     `<label class="choice"><input type="checkbox" name="active"${plus(!value||value.active)}>Activo</label>${submit("Guardar servicio","","soft")}`);
   return slot("Ubicaciones y servicios",`<div class="stack">
     ${slot("Agregar ubicación",location())}${s.config.locations.map(v=>slot(esc(v.label),location(v))).join("")}

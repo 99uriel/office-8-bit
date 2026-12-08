@@ -115,6 +115,28 @@ def due_date(value, exception=False):
     return utc_stamp(moment.astimezone(UTC)), value
 
 
+# Tarifario público de NC confirmado el 2026-12-08, en centavos MXN.
+INITIAL_CATALOG = (
+    ("Bastillas",10000),
+    ("Cierres de pantalón o falda",10000),
+    ("Ajuste de costados",10000),
+    ("Elásticos",10000),
+    ("Reducción de cintura",10000),
+    ("Parches",7000),
+    ("Cierres de chamarra",25000),
+    ("Botones de ojillos",3000),
+    ("Botones de presión",6000),
+    ("Botones para jeans",6000),
+)
+
+
+def seed_catalog(connection):
+    now = utc_stamp()
+    for name, price in INITIAL_CATALOG:
+        connection.execute("INSERT OR IGNORE INTO catalog(name,created_at,updated_at) VALUES(?,?,?)", (name,now,now))
+        connection.execute("INSERT OR IGNORE INTO catalog_prices(catalog_id,unit_minor) SELECT id,? FROM catalog WHERE name=?", (price,name))
+
+
 @contextmanager
 def database(write=False):
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -122,8 +144,11 @@ def database(write=False):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
-        if connection.execute("PRAGMA user_version").fetchone()[0] < 3:
-            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=3;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))
+            seed_catalog(connection)
+            connection.execute("PRAGMA user_version=4")
+            connection.commit()
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection

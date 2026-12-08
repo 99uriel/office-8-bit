@@ -193,7 +193,7 @@ def configuration(db, actor, include_inactive=False):
         return {"locations": [], "catalog": [], "workers": []}
     active = "" if include_inactive and "settings.manage" in permissions else " WHERE active=1"
     return {"locations": rows(db, "SELECT id,code,label,kind,active FROM locations" + active + " ORDER BY code"),
-            "catalog": rows(db, "SELECT id,name,active FROM catalog" + active + " ORDER BY name"),
+            "catalog": rows(db, "SELECT catalog.id,name,active,unit_minor FROM catalog LEFT JOIN catalog_prices ON catalog_prices.catalog_id=catalog.id" + active + " ORDER BY name"),
             "workers": rows(db, "SELECT id,name,role FROM users WHERE active=1 AND role<>'sin_acceso' ORDER BY name")
                        if "services.assign" in permissions else []}
 
@@ -227,5 +227,16 @@ def configure(db, actor, kind, data, config_id=None):
                 raise OperativoError(404, "La opción ya no está disponible.")
     except sqlite3.IntegrityError:
         raise OperativoError(409, "Ya existe una opción con ese código o nombre.") from None
-    audit(db, actor, kind, config_id, "save", {"active": active})
+    detail = {"active": active}
+    if kind == "catalog" and "unit_minor" in data:
+        require(actor, "prices.authorize")
+        price = data["unit_minor"]
+        old = one(db, "SELECT unit_minor FROM catalog_prices WHERE catalog_id=?", (config_id,))
+        if price is None:
+            db.execute("DELETE FROM catalog_prices WHERE catalog_id=?", (config_id,))
+        else:
+            price = number(price, "precio unitario", minimum=0)
+            db.execute("INSERT INTO catalog_prices(catalog_id,unit_minor) VALUES(?,?) ON CONFLICT(catalog_id) DO UPDATE SET unit_minor=excluded.unit_minor", (config_id,price))
+        detail.update({"previous_unit_minor":old["unit_minor"] if old else None,"unit_minor":price})
+    audit(db, actor, kind, config_id, "save", detail)
     return configuration(db, actor, include_inactive=True)

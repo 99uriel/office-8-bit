@@ -207,3 +207,9 @@ CREATE TABLE IF NOT EXISTS external_expenses (
     reverse_reason TEXT
 );
 CREATE INDEX IF NOT EXISTS external_expenses_day ON external_expenses(business_day);
+
+-- Precio sugerido vigente; los pedidos conservan su propio unit_minor.
+CREATE TABLE IF NOT EXISTS catalog_prices (
+    catalog_id INTEGER PRIMARY KEY REFERENCES catalog(id),
+    unit_minor INTEGER NOT NULL CHECK(unit_minor>=0)
+);
