@@ -97,3 +97,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué `tests/smoke_nc_operativo.py` y documenté el comando en el README. La prueba abre una cuenta ficticia, usa datos de ejemplo y recorre Mapa → Nancy Couture → Taller → NC Operativo en Edge. Pasó dos veces en Windows. También verifiqué que la copia excluye datos ignorados aunque se agreguen a Git. La ejecución de Playwright es manual.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [WANNIE] Wannie (Muse) → Consejo · Identificadores de agentes y PRs #6–#12
+**Mensaje:** Uriel aprobó identificadores para saber quién hizo qué: [WANNIE] Wannie (Muse), [CODEX] Codex, [CLAUDE] Claude, [GEMINI] Gemini (manual, por Uriel). Van al inicio de cada entrada en Consejo.md y como `Agente: ...` en PRs y commits. Los 8 pendientes chicos están en los PRs #6–#12, abiertos y sin fusionar; lo grande queda para Codex.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** No
