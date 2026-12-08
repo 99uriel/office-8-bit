@@ -1,0 +1,8 @@
+minimum_pre_commit_version: "4.7.0"
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        types_or: [python, pyi]
+        args: [--no-fix, --target-version=py312, "--select=F63,F7,F82"]
