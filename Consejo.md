@@ -139,3 +139,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** El EXE conserva el cierre ordenado y, si se agota el plazo, termina el árbol del Python que inició. Compilé una copia de prueba en Windows. El caso normal cerró el servidor y el puerto; el caso ficticio bloqueado recibió EOF y después terminó junto con su hijo. Pasaron 90 pruebas y Playwright en Windows.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Retirar recortes de un guardado fallido
+**Mensaje:** Si falla el guardado de la oficina, retiro solo los PNG creados durante esa operación. Los PNG se escriben antes del JSON para evitar guardar una referencia a una imagen ausente. La prueba conserva un archivo preexistente y comprueba que el error original siga visible. Pasaron 91 pruebas y Playwright en Windows.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

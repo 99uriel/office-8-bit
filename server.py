@@ -262,14 +262,26 @@ def write_config(config, path, validate):
 
 
 def save_office(office, images):
-    if images:
-        asset_folder = os.path.join(BASE_DIR, OFFICE_ASSET_DIR)
-        os.makedirs(asset_folder, exist_ok=True)
-        for digest, data in images.items():
-            path = os.path.join(asset_folder, digest + ".png")
-            if not os.path.exists(path):
-                write_atomic(data, path)
-    write_config(office, OFFICE_FILE, validate_office)
+    created = []
+    try:
+        if images:
+            asset_folder = os.path.join(BASE_DIR, OFFICE_ASSET_DIR)
+            os.makedirs(asset_folder, exist_ok=True)
+            for digest, data in images.items():
+                path = os.path.join(asset_folder, digest + ".png")
+                if not os.path.exists(path):
+                    write_atomic(data, path)
+                    created.append(path)
+        write_config(office, OFFICE_FILE, validate_office)
+    except Exception as error:
+        for path in created:
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                error.add_note(f"No se pudo retirar la imagen {os.path.basename(path)}.")
+        raise
 
 
 def is_static_file(path):
