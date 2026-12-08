@@ -166,11 +166,11 @@ function preserveDraft(input) {
     line[match[2]]=value;
     if(match[2]==="d") {
       const entry=state.config.catalog.find(c=>c.name===value.trim());
-      if(entry?.unit_minor!=null) {
+      if(!line.custom && entry?.unit_minor!=null) {
         line.p=(entry.unit_minor/100).toFixed(2);
         const price=screen.querySelector('[name="line_'+index+'_p"]');
         if(price) price.value=line.p;
-      } else if(previous?.unit_minor!=null) {
+      } else if(!line.custom && previous?.unit_minor!=null) {
         line.p="";
         const price=screen.querySelector('[name="line_'+index+'_p"]');
         if(price) price.value="";
@@ -275,8 +275,11 @@ async function register() {
   if (!Number.isInteger(count) || count<1 || count>100 || labels.length>count)
     throw new Error("Verifica el número de prendas y las descripciones.");
   const items=d.lines.map(line=>{
+    const entry=state.config.catalog.find(c=>c.name===line.d.trim());
+    if(!line.custom && entry?.unit_minor==null) throw new Error("Selecciona un servicio con tarifa o pulsa Personalizar precio.");
     const amount=view.cents(line.p);
     if (amount===null) throw new Error("Revisa el precio unitario de los servicios.");
+    if(entry?.unit_minor!=null && amount!==entry.unit_minor && !line.r?.trim()) throw new Error("Indica el motivo del ajuste de precio.");
     return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,price_reason:line.r??"",
             catalog_id:state.config.catalog.find(c=>c.name===line.d.trim())?.id??null};
   });
@@ -463,6 +466,7 @@ screen.addEventListener("click",event=>{
     retry:()=>load(),
     "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:""});render();},
     "remove-line":()=>{state.draft.lines.splice(Number(element.dataset.id),1);render();},
+    "toggle-price":()=>{const line=state.draft.lines[Number(element.dataset.id)];if(!line)return;line.custom=!line.custom;if(!line.custom){const entry=state.config.catalog.find(c=>c.name===line.d.trim());line.p=entry?.unit_minor==null?"":(entry.unit_minor/100).toFixed(2);line.r="";}render();},
     half:()=>{
       const sum=state.draft.lines.reduce((value,line)=>value+(Number(line.q)||0)*(view.cents(line.p)??0),0);
       state.draft.advance=(Math.floor(sum/2)/100).toFixed(2); render();

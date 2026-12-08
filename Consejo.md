@@ -202,3 +202,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Registro libre de servicios personalizados y modificación del precio unitario sugerido por dificultad o descuento. Los cambios frente al catálogo requieren motivo; auditoría guarda tarifa base, precio final, diferencia total y tipo, con actor autorizado existente. El pedido y ticket conservan precio final. Sin nueva migración. Descuentos por línea en pesos (no porcentaje ni descuento global); pruebas pendientes. Depende de #27.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Simplificar registro de precios
+**Mensaje:** Por solicitud de Uriel, el registro muestra precio de catálogo de solo lectura y un único botón Personalizar precio por servicio. Solo al abrirlo se habilitan precio final y motivo; volver a catálogo restaura tarifa y limpia motivo. Los servicios sin tarifa requieren abrir la opción. Sin migración ni cambio de precios. Pendiente CI y prueba visual local.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
