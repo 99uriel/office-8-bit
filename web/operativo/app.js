@@ -158,10 +158,11 @@ function applyOrder(data) {
 
 function preserveDraft(input) {
   const {name,value}=input;
-  const match=name.match(/^line_(\d+)_(q|p|d)$/);
+  const match=name.match(/^line_(\d+)_(q|p|d|r)$/);
   const draft=state.draft;
   if (match) {
     const index=Number(match[1]), line=draft.lines[index];
+    const previous=state.config.catalog.find(c=>c.name===line.d.trim());
     line[match[2]]=value;
     if(match[2]==="d") {
       const entry=state.config.catalog.find(c=>c.name===value.trim());
@@ -169,6 +170,10 @@ function preserveDraft(input) {
         line.p=(entry.unit_minor/100).toFixed(2);
         const price=screen.querySelector('[name="line_'+index+'_p"]');
         if(price) price.value=line.p;
+      } else if(previous?.unit_minor!=null) {
+        line.p="";
+        const price=screen.querySelector('[name="line_'+index+'_p"]');
+        if(price) price.value="";
       }
     }
   } else if (name in draft) {
@@ -272,7 +277,7 @@ async function register() {
   const items=d.lines.map(line=>{
     const amount=view.cents(line.p);
     if (amount===null) throw new Error("Revisa el precio unitario de los servicios.");
-    return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,
+    return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,price_reason:line.r??"",
             catalog_id:state.config.catalog.find(c=>c.name===line.d.trim())?.id??null};
   });
   const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);

@@ -97,9 +97,11 @@ export function sale(s) {
       <hr>${section("SERVICIOS SOLICITADOS")}
       <div class="stack" id="lines">${d.lines.map((l,i) => `<div class="card line-card">
         ${pair(`<strong>Servicio ${i+1}</strong>`,`<button class="iconbutton" type="button" data-do="remove-line" data-id="${i}" aria-label="Eliminar servicio ${i+1}" ${d.lines.length===1?"disabled":""}>${ic("trash")}</button>`)}
-        ${field("Descripción",`line_${i}_d`,l.d,`required maxlength=160 list=service-catalog`)}
+        ${field("Servicio del catálogo o personalizado",`line_${i}_d`,l.d,`required maxlength=160 list=service-catalog`)}
         <div class="grid2">${field("Cantidad",`line_${i}_q`,l.q,"type=number min=1 max=100 required")}
-          ${field("Precio unitario",`line_${i}_p`,l.p,"inputmode=decimal required")}</div>
+          ${field("Precio final unitario",`line_${i}_p`,l.p,"inputmode=decimal required")}</div>
+        <small>Para un trabajo personalizado, escribe su descripción y precio. Para un recargo o descuento, modifica el precio sugerido y explica el motivo.</small>
+        ${field("Motivo del recargo o descuento",`line_${i}_r`,l.r??"","maxlength=300")}
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
       <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}">${entry.unit_minor==null?"":esc(money(entry.unit_minor))}</option>`).join("")}</datalist>
       ${action("Agregar servicio","add-line","plus","outline")}

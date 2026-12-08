@@ -209,14 +209,27 @@ def create_order(db, actor, data):
         raise OperativoError(400, "Indica entre 1 y 100 prendas.")
     garments = [text(label, "prenda", 120) for label in garments]
     lines = []
+    price_details = []
     for item in items:
         catalog_id = item.get("catalog_id")
-        if catalog_id is not None and not one(db, "SELECT id FROM catalog WHERE id=? AND active=1",
-                                             (number(catalog_id, "servicio"),)):
-            raise OperativoError(400, "El servicio del catálogo no está activo.")
-        lines.append((catalog_id, text(item.get("description"), "descripción", 160),
-                      number(item.get("quantity"), "cantidad", maximum=100),
-                      number(item.get("unit_minor"), "precio unitario", minimum=0),
+        description = text(item.get("description"), "descripción", 160)
+        quantity = number(item.get("quantity"), "cantidad", maximum=100)
+        price = number(item.get("unit_minor"), "precio unitario", minimum=0)
+        # Resolve an exact catalog name even when a caller omits its ID.
+        if catalog_id is None:
+            match = one(db, "SELECT id FROM catalog WHERE name=? AND active=1", (description,))
+            if match:
+                catalog_id = match["id"]
+        standard = None
+        if catalog_id is not None:
+            service = one(db, "SELECT c.id,c.name,p.unit_minor FROM catalog c LEFT JOIN catalog_prices p ON p.catalog_id=c.id WHERE c.id=? AND c.active=1", (number(catalog_id, "servicio"),))
+            if not service:
+                raise OperativoError(400, "El servicio del catálogo no está activo.")
+            standard = service["unit_minor"]
+        adjustment = "personalizado" if standard is None else "descuento" if price < standard else "recargo" if price > standard else "tarifa"
+        explanation = text(item.get("price_reason", ""), "motivo del precio", 300, required=standard is not None and price != standard)
+        price_details.append({"catalog_id":catalog_id,"description":description,"quantity":quantity,"base_unit_minor":standard,"final_unit_minor":price,"adjustment_minor":(price-standard)*quantity if standard is not None else None,"type":adjustment,"reason":explanation})
+        lines.append((catalog_id, description, quantity, price,
                       text(item.get("notes", ""), "instrucciones del servicio", 500, required=False)))
     total = number(sum(quantity * price for _, _, quantity, price, _ in lines), "total del pedido", maximum=MAX_MONEY)
     if sum(line[2] for line in lines) > 200:
@@ -255,7 +268,7 @@ def create_order(db, actor, data):
             position += 1
     if payment:
         insert_payment(db, order_id, actor, payment, key, digest, now)
-    audit(db, actor, "order", order_id, "create", {"folio": folio(order_id), "schedule_reason": reason})
+    audit(db, actor, "order", order_id, "create", {"folio": folio(order_id), "schedule_reason": reason, "price_details": price_details})
     return read_order(db, actor, order_id)
 
 
