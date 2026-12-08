@@ -114,6 +114,25 @@ class OperativoTests(unittest.TestCase):
             store.seed_catalog(db)
         self.assertEqual(next(v for v in self.success(self.admin,"config")["catalog"] if v["id"]==service["id"])["unit_minor"],11000)
 
+    def test_finance_indicators(self):
+        self.bootstrap()
+        day=store.local_now().date()
+        query="finance?from="+day.isoformat()+"&date="+day.isoformat()
+        empty=self.success(self.admin,query)["indicators"]
+        self.assertEqual(empty["orders_count"],0)
+        self.assertIsNone(empty["average_ticket_minor"])
+        tomorrow=datetime.combine(day+timedelta(days=1),datetime.min.time()).replace(hour=16)
+        payload={"client":{"name":"Cliente ficticio","phone":"8100000001"},"garments":["Prenda ficticia"],"items":[{"description":"Trabajo ficticio","quantity":1,"unit_minor":15000}],"due_local":tomorrow.isoformat(timespec="minutes"),"schedule_reason":"Prueba","payment":{"kind":"complete","method":"cash","amount_minor":15000},"request_key":"indicators-order-001"}
+        first=self.success(self.admin,"orders",payload)
+        self.success(self.admin,"orders",{**payload,"client":{"id":first["client_id"]},"request_key":"indicators-order-002"})
+        report=self.success(self.admin,query)
+        metrics=report["indicators"]
+        self.assertEqual((metrics["orders_count"],metrics["clients_count"],metrics["repeat_clients_count"]),(2,1,1))
+        self.assertEqual(metrics["average_ticket_minor"],15000)
+        self.assertEqual(metrics["average_daily_sales_minor"],30000)
+        self.assertEqual(metrics["active_sales_days"],1)
+        self.assertIn("Ticket promedio MXN,150.00",report["csv"])
+
     def test_monthly_budget(self):
         from operativo import operativo_finance as finance
         self.bootstrap()
