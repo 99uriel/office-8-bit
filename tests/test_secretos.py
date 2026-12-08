@@ -33,7 +33,12 @@ class ReadSecretCacheTests(unittest.TestCase):
         fake_read.assert_not_called()
 
     def test_en_linux_no_toca_el_almacen_de_windows(self):
-        with mock.patch.object(office_secrets, "_read_windows_credential") as fake_read:
+        with (
+            mock.patch.object(office_secrets, "os") as platform,
+            mock.patch.object(office_secrets, "_read_windows_credential") as fake_read,
+        ):
+            platform.name = "posix"
+            platform.environ = {}
             self.assertEqual(office_secrets.read_secret("NANCY_PRUEBA_SECRETO"), "")
         fake_read.assert_not_called()
 
