@@ -417,6 +417,8 @@ screen.addEventListener("submit",event=>{
     },
     "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
     "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
+    "finance-expense":async()=>{await api("finance/expense",withKey("external-expense",{day:fields.expense_day,category:fields.category,concept:fields.concept,amount_minor:positiveAmount(fields.amount,"importe"),method:fields.method,outside_cash:fields.outside_cash==="on"}));requestKeys.delete("external-expense");await load();tell("Egreso registrado.");},
+    "finance-reverse":async()=>{await api("finance/reverse",{id:Number(fields.id),reason:fields.reason});await load();tell("Egreso anulado.");},
     "finance-range":()=>{setQuery({from:fields.from,date:fields.date});return load();},
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at});await load();tell("Cliente actualizado.");},

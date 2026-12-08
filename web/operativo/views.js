@@ -409,12 +409,20 @@ export function finance(s) {
     '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
     kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
     kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
-    kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
-    '<small>Flujo parcial: cobros menos gastos autorizados de caja. No es utilidad ni incluye todos los egresos. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
+    kpi(money(d.external_expenses_minor),"Egresos externos")+kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
+    '<small>Flujo parcial: cobros menos gastos autorizados de caja y egresos externos registrados. No es utilidad ni incluye todos los egresos. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
+    '<h3>Egresos externos al taller</h3>'+
+    form("finance-expense",field("Fecha de pago","expense_day",last,"type=date required")+
+    '<label class="labelgroup">Categoría<select name="category">'+Object.entries(d.expense_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("")+'</select></label>'+
+    field("Concepto","concept","","required maxlength=150")+field("Importe pagado","amount","","inputmode=decimal required")+
+    '<label class="labelgroup">Medio<select name="method">'+Object.entries(d.expense_methods).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("")+'</select></label>'+
+    '<label><input type="checkbox" name="outside_cash" required> No salió de la caja del taller ni está incluido en un corte.</label>'+submit("Registrar egreso","","soft"))+
+    d.category_totals.map(v=>pair(esc(v.category),money(v.amount_minor))).join("")+
+    d.external_expenses.map(v=>'<div class="card">'+pair(esc(v.concept),money(v.amount_minor))+'<small>'+esc(v.business_day)+' · '+esc(d.expense_categories[v.category])+' · '+esc(d.expense_methods[v.method])+'</small>'+(v.reversed_at?'<small>Anulado: '+esc(v.reverse_reason)+'</small>':form("finance-reverse",hidden("id",v.id)+field("Motivo de anulación","reason","","required maxlength=500")+submit("Anular egreso","","outline")))+'</div>').join("")+
     '<h3>Gastos autorizados por concepto</h3>'+
     (d.concepts.map(g=>'<div class="card">'+pair(esc(g.concept),money(g.amount_minor))+'<small>'+g.count+' registros</small></div>').join("")||empty("Sin gastos desglosados autorizados"))+
     '<h3>Resumen diario</h3>'+d.days.slice().reverse().map(v=>'<div class="card">'+pair(esc(v.day),esc(labels[v.status]))+
-    pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
+    pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Egresos externos",money(v.external_expenses_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
     pair("Diferencia de corte",v.difference_minor===null?"Pendiente":money(v.difference_minor))+
     link("Ver corte",path("ventas")+"?date="+v.day,"calc","outline")+'</div>').join("");
 }

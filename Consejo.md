@@ -181,3 +181,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Egresos administrativos NC
+**Mensaje:** Catálogo inicial fijo de categorías para egresos externos, registro administrativo con confirmación de no haber salido de caja, idempotencia, anulación con motivo y auditoría, integración en Finanzas y CSV. Migración aditiva v3; requiere respaldo y prueba local antes de instalar. No clasifica automáticamente gastos de cortes ni registra gastos devengados, solo pagos externos. Depende de PR #24. Sin datos reales.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

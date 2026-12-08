@@ -189,3 +189,21 @@ CREATE TABLE IF NOT EXISTS cash_attempts (
     sent_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS cash_attempts_day ON cash_attempts(business_day,id);
+
+-- Egresos administrativos pagados fuera del efectivo del taller.
+CREATE TABLE IF NOT EXISTS external_expenses (
+    id INTEGER PRIMARY KEY,
+    business_day TEXT NOT NULL,
+    category TEXT NOT NULL,
+    concept TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL CHECK(amount_minor>0),
+    method TEXT NOT NULL CHECK(method IN ('transfer','card','external_cash')),
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    request_key TEXT NOT NULL UNIQUE,
+    request_hash TEXT NOT NULL,
+    reversed_at TEXT,
+    reversed_by INTEGER REFERENCES users(id),
+    reverse_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS external_expenses_day ON external_expenses(business_day);

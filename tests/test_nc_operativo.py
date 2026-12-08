@@ -116,6 +116,23 @@ class OperativoTests(unittest.TestCase):
         operator=Session(self.origin)
         self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
         self.assertEqual(operator.request("finance")[0],403)
+        expense={"day":day,"category":"materials","concept":"Compra ficticia","amount_minor":1200,"method":"card","outside_cash":True,"request_key":"test-external-expense-001"}
+        self.assertEqual(operator.request("finance/expense",expense)[0],403)
+        self.assertEqual(self.admin.request("finance/expense",{**expense,"outside_cash":False})[0],400)
+        created=self.success(self.admin,"finance/expense",expense)
+        self.assertEqual(self.success(self.admin,"finance/expense",expense),created)
+        self.assertEqual(self.admin.request("finance/expense",{**expense,"amount_minor":1500})[0],409)
+        report=self.success(self.admin,"finance?from="+day+"&date="+day)
+        self.assertEqual(report["external_expenses_minor"],1200)
+        self.assertEqual(report["net_recorded_minor"],-3700)
+        self.assertEqual(report["category_totals"],[{"category":"Materiales","amount_minor":1200}])
+        self.assertEqual(self.success(self.admin,"cash?date="+day)["status"],"approved")
+        self.assertEqual(operator.request("finance/reverse",{"id":created["id"],"reason":"Prueba"})[0],403)
+        self.success(self.admin,"finance/reverse",{"id":created["id"],"reason":"Prueba de anulación"})
+        report=self.success(self.admin,"finance?from="+day+"&date="+day)
+        self.assertEqual(report["external_expenses_minor"],0)
+        self.assertEqual(report["net_recorded_minor"],-2500)
+        self.assertTrue(report["external_expenses"][0]["reversed_at"])
 
     def test_blind_cash(self):
         self.bootstrap()
