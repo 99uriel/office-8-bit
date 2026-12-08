@@ -179,6 +179,20 @@ class OperativoTests(unittest.TestCase):
                 self.assertEqual(target.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(target.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0],1)
 
+    def test_login_con_hash_corrupto_responde_401(self):
+        self.assertFalse(store.verify_password("lo que sea", "sin-formato"))
+        self.assertFalse(store.verify_password("lo que sea", "zz:zz"))
+        self.assertFalse(store.verify_password("lo que sea", ""))
+        self.bootstrap()
+        visitor = Session(self.origin)
+        status, value = visitor.request("login", {"username": "uriel", "password": "Clave incorrecta 123"})
+        self.assertEqual(status, 401, value)
+        with store.database(write=True) as db:
+            db.execute("UPDATE users SET password='sin-formato' WHERE username='uriel'")
+        status, value = visitor.request(
+            "login", {"username": "uriel", "password": "Caso de prueba Uriel 2026"})
+        self.assertEqual(status, 401, value)
+
     def test_buscar_pedidos_llama_una_vez_al_alcance(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
