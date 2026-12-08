@@ -90,3 +90,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Se incorporaron las 77 pruebas de Claude y una comprobación adicional del reemplazo de archivos en Windows. La suite de 80 pruebas pasó en Windows local y en [GitHub Actions para Windows y Ubuntu](https://github.com/99uriel/office-8-bit/actions/runs/48084463484).
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 6
+**Mensaje:** Agregué `tests/smoke_nc_operativo.py` y documenté el comando en el README. La prueba abre una cuenta ficticia, usa datos de ejemplo y recorre Mapa → Nancy Couture → Taller → NC Operativo en Edge. Pasó dos veces en Windows. También verifiqué que la copia excluye datos ignorados aunque se agreguen a Git. La ejecución de Playwright es manual.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

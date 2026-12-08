@@ -64,6 +64,17 @@ python server.py
 
 Con el servidor en marcha, abre el [tablero de Nancy Couture](http://127.0.0.1:8080). Puedes detener el servidor con `Ctrl+C` en la terminal.
 
+## Prueba de recorrido en Windows
+
+Con Git y Microsoft Edge instalados, ejecuta desde la raíz del repositorio en el entorno de Python que uses para pruebas.
+
+```powershell
+python -m pip install -r requirements.txt "playwright==1.65.3"
+python -B tests/smoke_nc_operativo.py
+```
+
+La prueba crea una cuenta ficticia y recorre **Mapa → Nancy Couture → Taller → NC Operativo**. Usa una copia temporal del proyecto con datos de ejemplo y cierra su servidor al terminar.
+
 ## Mapa de negocios
 
 Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
