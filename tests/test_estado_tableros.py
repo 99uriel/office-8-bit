@@ -232,6 +232,21 @@ class ConfigFileTests(unittest.TestCase):
         self.assertEqual(json.loads(path.read_text(encoding="utf-8")), {"revision": 1})
         self.assertEqual([item.name for item in self.folder.iterdir()], ["estado.json"])
 
+    def test_guardado_fallido_retira_solo_las_imagenes_nuevas(self):
+        assets = self.folder / server.OFFICE_ASSET_DIR
+        assets.mkdir()
+        existing = "a" * 64
+        new = "b" * 64
+        (assets / f"{existing}.png").write_bytes(b"Imagen anterior")
+        with (
+            mock.patch.object(server, "BASE_DIR", str(self.folder)),
+            mock.patch.object(server, "write_config", side_effect=OSError("falló la configuración")),
+            self.assertRaisesRegex(OSError, "falló la configuración"),
+        ):
+            server.save_office(server.empty_office(), {existing: b"Anterior", new: b"Nueva"})
+        self.assertEqual({image.name for image in assets.iterdir()}, {f"{existing}.png"})
+        self.assertEqual((assets / f"{existing}.png").read_bytes(), b"Imagen anterior")
+
     def test_exclusive_lock_blocks_a_second_writer_and_cleans_up(self):
         lock = str(self.folder / "estado.json.lock")
         with server.exclusive_lock(lock):
