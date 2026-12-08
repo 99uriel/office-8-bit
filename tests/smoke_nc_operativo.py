@@ -1,0 +1,131 @@
+"""Comprueba el recorrido de Nancy Couture con Playwright y Edge."""
+
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def copy_project(root, destination):
+    local_data = {
+        "project_state.json", "office_config.json", "office-assets",
+        "datos nc", "lafra", "marketing", "propuestas", "ventas",
+    }
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
+    ignored = subprocess.run(
+        ["git", "check-ignore", "--no-index", "--stdin", "-z"],
+        cwd=root,
+        input=tracked,
+        capture_output=True,
+    )
+    if ignored.returncode not in (0, 1):
+        ignored.check_returncode()
+    excluded = set(ignored.stdout.split(b"\0"))
+    for name in tracked.split(b"\0"):
+        if not name or name in excluded:
+            continue
+        relative = Path(os.fsdecode(name))
+        if relative.is_absolute() or relative.drive or ".." in relative.parts:
+            raise RuntimeError(f"Ruta inesperada en Git: {relative}")
+        if relative.parts[0].casefold() in local_data:
+            continue
+        source = root / relative
+        if any(
+            part.is_symlink() or part.is_junction()
+            for part in (source, *source.parents)
+            if part.is_relative_to(root)
+        ):
+            raise RuntimeError(f"La copia de prueba no admite enlaces: {relative}")
+        if not source.is_file():
+            continue
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+    shutil.copyfile(destination / "project_state.example.json", destination / "project_state.json")
+
+
+def server_origin(server, log_path):
+    deadline = time.monotonic() + 15
+    while server.poll() is None and time.monotonic() < deadline:
+        output = log_path.read_text(encoding="utf-8", errors="replace")
+        address = re.search(r"^http://127\.0\.0\.1:[1-9][0-9]{0,4}$", output, re.MULTILINE)
+        if address:
+            return address.group()
+        time.sleep(0.1)
+    output = log_path.read_text(encoding="utf-8", errors="replace")
+    raise RuntimeError(f"No arrancó el servidor de prueba.\n{output}")
+
+
+def check_office(origin):
+    name = "Prueba de recorrido"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+        page.set_default_timeout(10_000)
+        page.goto(f"{origin}/operativo")
+        expect(page.get_by_role("heading", name="Crear cuenta administradora")).to_be_visible()
+        page.get_by_label("Nombre", exact=True).fill(name)
+        page.get_by_label("Usuario", exact=True).fill(f"prueba-{secrets.token_hex(4)}")
+        page.get_by_label("Contraseña", exact=True).fill(secrets.token_urlsafe(18))
+        page.get_by_role("button", name="Crear cuenta e iniciar sesión").click()
+        dashboard = page.get_by_role("heading", name=f"Hola, {name}", exact=True)
+        expect(dashboard).to_be_visible()
+
+        page.goto(f"{origin}/")
+        scene = page.locator("#scene")
+        expect(scene).to_have_attribute("data-view", "exterior")
+        page.wait_for_function(
+            "() => document.querySelector('[data-layer=exterior] .scene-image')?.naturalWidth > 0"
+        )
+        page.locator('button[data-location="nancy"]').click()
+        expect(scene).to_have_attribute("data-view", "interior")
+        page.wait_for_function(
+            "() => document.querySelector('[data-layer=interior] .scene-image')?.naturalWidth > 0"
+        )
+        page.locator('button[data-location="taller"]').click()
+        expect(page.locator("#station-drawer[open]")).to_be_visible()
+        expect(page.locator("#board .swimlane").first).to_be_visible()
+        page.get_by_role("link", name="NC Operativo", exact=True).click()
+        expect(page).to_have_url(f"{origin}/operativo")
+        expect(dashboard).to_be_visible()
+        browser.close()
+    print("Mapa, showroom, tablero de Taller y NC Operativo verificados.")
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    with TemporaryDirectory(prefix="nc-smoke-") as folder:
+        test_root = Path(folder)
+        copy_project(root, test_root)
+        log_path = test_root / "servidor.log"
+        with log_path.open("wb") as log, subprocess.Popen(
+            [sys.executable, "-B", "-u", "server.py", "--desktop"],
+            cwd=test_root,
+            stdin=subprocess.PIPE,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        ) as server:
+            try:
+                check_office(server_origin(server, log_path))
+            finally:
+                server.stdin.close()
+                try:
+                    server.wait(timeout=12)
+                except subprocess.TimeoutExpired:
+                    server.terminate()
+                    try:
+                        server.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        server.kill()
+                        server.wait()
+
+
+if __name__ == "__main__":
+    main()
