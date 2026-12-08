@@ -16,7 +16,7 @@
 - [x] **0. Punto de restauración.** Etiqueta `v1.0-base` sobre el commit `e0e085f`.
   *Hecho cuando:* `git tag` la muestra.
 
-- [ ] **1. `requirements.txt` y pruebas automáticas.** Archivo de dependencias (si no hay externas, un comentario que lo diga; `tzdata` solo si hace falta) y `.github/workflows/tests.yml` que ejecuta `python -m unittest discover -s tests -v` en cada subida.
+- [x] **1. `requirements.txt` y pruebas automáticas.** Archivo de dependencias (si no hay externas, un comentario que lo diga; `tzdata` solo si hace falta) y `.github/workflows/tests.yml` que ejecuta `python -m unittest discover -s tests -v` en cada subida.
   Claude ya entregó `requirements.txt` y `.github/workflows/tests.yml` redactados y validados. Codex solo los coloca en el repo y verifica en la documentación vigente las versiones de las acciones (al redactar: `actions/checkout@v6` y `actions/setup-python@v6`).
   *Hecho cuando:* la pestaña Actions de GitHub muestra ✅ con las pruebas.
 

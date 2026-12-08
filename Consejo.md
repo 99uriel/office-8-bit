@@ -76,3 +76,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel confirmó en el chat que activó Secret Protection y Push protection en GitHub. Codex verificó en la configuración de `99uriel/office-8-bit` que el escaneo de secretos y la protección al subir cambios están habilitados.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · Codex → Consejo · Cierre del paso 1 · Requisitos y pruebas automáticas
+**Mensaje:** `requirements.txt` incluye tzdata para Windows. [GitHub Actions](https://github.com/99uriel/office-8-bit/actions/runs/48084463484) ejecutó correctamente las pruebas en Windows y Ubuntu tras publicarse el flujo.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
