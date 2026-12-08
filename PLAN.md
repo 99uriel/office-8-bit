@@ -35,7 +35,7 @@
 - [x] **6. Prueba de humo con Playwright.** Un recorrido que abre el mapa, entra a Nancy Couture, abre una estación y carga `/operativo`. **Debe usar una carpeta de datos temporal y una cuenta de prueba, nunca `Datos NC/` ni `project_state.json` reales** (el servidor exige una cuenta administradora para abrir la oficina). No se agrega a las pruebas automáticas hasta que sea estable; queda documentado el comando para correrla a mano.
   *Hecho cuando:* pasa en local y el comando está en el `README`.
 
-- [ ] **7. GitHub Spec Kit.** En su propia rama (`herramientas/spec-kit`), versión fijada y siguiendo su documentación oficial. **No debe sobrescribir `AGENTS.md`, `PLAN.md` ni `Consejo.md`**: respaldar antes, comparar después y restaurar lo que cambie. Si choca con estas reglas, se descarta la rama y se explica en `Consejo.md`.
+- [x] **7. GitHub Spec Kit.** En su propia rama (`herramientas/spec-kit`), versión fijada y siguiendo su documentación oficial. **No debe sobrescribir `AGENTS.md`, `PLAN.md` ni `Consejo.md`**: respaldar antes, comparar después y restaurar lo que cambie. Si choca con estas reglas, se descarta la rama y se explica en `Consejo.md`.
   *Hecho cuando:* queda instalado sin cambiar nuestros archivos, o se descartó con explicación.
 
 - [ ] **8. `STATIC_FILES` por reglas.** Sustituir las listas manuales por reglas de carpeta y extensión, con pruebas.

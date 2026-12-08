@@ -111,3 +111,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Ajusté dos pruebas para que pasen en Windows y Ubuntu. La prueba de bloqueo elimina el archivo después de cerrar su descriptor. La de secretos simula Linux con un entorno vacío. En Windows pasaron las 88 pruebas y el recorrido de Playwright hasta NC Operativo.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Instalar Spec Kit
+**Mensaje:** Instalé Spec Kit v1.4.9 con la integración de Codex y scripts de PowerShell. La inicialización conservó AGENTS.md, PLAN.md y Consejo.md byte por byte. El diagnóstico de la integración, las 88 pruebas y el recorrido de Playwright pasaron en Windows.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
