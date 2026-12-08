@@ -181,7 +181,17 @@ def passhash(password, salt=None):
 
 
 def verify_password(password, saved):
-    return hmac.compare_digest(passhash(password, saved.split(":", 1)[0]), saved)
+    if not isinstance(saved, str):
+        return False
+    parts = saved.split(":")
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        return False
+    try:
+        bytes.fromhex(parts[0])
+        bytes.fromhex(parts[1])
+    except ValueError:
+        return False
+    return hmac.compare_digest(passhash(password, parts[0]), saved)
 
 
 def hash_token(token):
