@@ -146,3 +146,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Si falla el guardado de la oficina, retiro solo los PNG creados durante esa operación. Los PNG se escriben antes del JSON para evitar guardar una referencia a una imagen ausente. La prueba conserva un archivo preexistente y comprueba que el error original siga visible. Pasaron 91 pruebas y Playwright en Windows.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Reorganizar las carpetas
+**Mensaje:** Separé servidor, web, documentación y servicios de NC Operativo. Los datos y respaldos conservan sus ubicaciones en la raíz de instalación. Verifiqué el acceso administrativo a las imágenes locales, las 92 pruebas, Playwright y el recorrido desde el mismo EXE de prueba sin recompilar.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

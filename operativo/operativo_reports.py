@@ -2,8 +2,8 @@
 import sqlite3
 from datetime import timedelta
 
-from operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
-from operativo_store import (
+from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
+from .operativo_store import (
     OperativoError, audit, business_day, clean_name, clean_phone, day_bounds, local_now, number, one,
     require, rows, text, user_access, utc_stamp,
 )

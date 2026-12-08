@@ -7,7 +7,7 @@ import struct
 import unittest
 import zlib
 
-import office_layout as layout
+from server import office_layout as layout
 
 
 def chunk(kind, data):

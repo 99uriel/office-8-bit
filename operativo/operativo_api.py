@@ -7,9 +7,9 @@ import time
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
-import operativo_orders as orders
-import operativo_reports as reports
-import operativo_store as store
+from . import operativo_orders as orders
+from . import operativo_reports as reports
+from . import operativo_store as store
 
 API = "/api/operativo/"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")

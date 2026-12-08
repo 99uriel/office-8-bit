@@ -6,7 +6,7 @@ import re
 import struct
 import zlib
 
-from office_integrations import valid_facebook_url, valid_google_embed_url
+from .office_integrations import valid_facebook_url, valid_google_embed_url
 
 
 BUSINESSES = {"nancy", "lafra", "lifiore"}

@@ -4,7 +4,7 @@ Oficina virtual de Nancy Couture para Windows, con mapa, departamentos y tablero
 
 El código está en el [repositorio público de GitHub](https://github.com/99uriel/office-8-bit).
 
-Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pendientes](read.me/README.md).
+Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pendientes](docs/README.md).
 
 ## Arquitectura
 
@@ -12,18 +12,20 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | --- | --- |
 | `project_state.json` | Estado maestro de Nancy Couture. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
 | `LAFRA/project_state.json` | Tarjetas y fichas de clientes de LAFRA. Se crea al guardar el primer cambio. |
-| [`styles.css`](styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
-| [`server.py`](server.py) | Servidor HTTP local y API de lectura y actualización del estado. |
-| [`index.html`](index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
-| [`board.css`](board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. |
-| [`app.js`](app.js) | Coordina la navegación y las tarjetas a través de la API local. |
-| [`office.js`](office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
+| [`web/styles.css`](web/styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
+| [`server.py`](server.py) y [`server/`](server/) | Arranque de la oficina y servidor HTTP local. |
+| [`operativo/`](operativo/) | Servicios y esquema SQLite de NC Operativo. |
+| [`docs/`](docs/) | Guías de instalación, operación y seguimiento. |
+| [`web/index.html`](web/index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
+| [`web/board.css`](web/board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. |
+| [`web/app.js`](web/app.js) | Coordina la navegación y las tarjetas a través de la API local. |
+| [`web/office.js`](web/office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
-| [`mapa-lafra.jpg`](mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
-| [`showroom-estatico.png`](showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
-| [`lafra-interior.jpg`](lafra-interior.jpg) | Ilustración del taller de LAFRA. |
-| `map-motion.*`, `interior-motion.*` | Animaciones del mapa y del showroom. |
+| [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
+| [`web/showroom-estatico.png`](web/showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
+| [`web/lafra-interior.jpg`](web/lafra-interior.jpg) | Ilustración del taller de LAFRA. |
+| `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y del showroom. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
 | `Ventas/` | Materiales y avances de ventas. |
@@ -93,7 +95,7 @@ El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están
 
 ## NC Operativo
 
-En Nancy Couture, **Operativo → NC Operativo** abre pedidos, prendas, agenda, cobros y entregas. En **Recepción → Ventas y clientes**, NC Admin consulta esos mismos registros. Revisa la guía para crear la primera cuenta, configurar el taller, usar HTTPS privado y respaldar los datos. [Guía de NC Operativo](operativo/README.md)
+En Nancy Couture, **Operativo → NC Operativo** abre pedidos, prendas, agenda, cobros y entregas. En **Recepción → Ventas y clientes**, NC Admin consulta esos mismos registros. Revisa la guía para crear la primera cuenta, configurar el taller, usar HTTPS privado y respaldar los datos. [Guía de NC Operativo](docs/operativo.md)
 
 ## Editar la oficina
 
@@ -148,7 +150,7 @@ Al crear una tarjeta, agrégala a `departments.<departamento>.cards` con un `id`
 
 ## Paleta Couture Luxury
 
-Los colores de `theme.palette` en `project_state.json` deben coincidir con las variables de `:root` en `styles.css`.
+Los colores de `theme.palette` en `project_state.json` deben coincidir con las variables de `:root` en `web/styles.css`.
 
 | Clave en el estado maestro | Variable CSS | Valor |
 | --- | --- | --- |

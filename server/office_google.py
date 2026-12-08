@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from http.client import HTTPSConnection, HTTPException
 from urllib.parse import urlencode
 
-from office_secrets import read_secret
+from .office_secrets import read_secret
 
 
 PERIOD_DAYS = 28

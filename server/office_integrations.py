@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
-from office_secrets import read_secret
+from .office_secrets import read_secret
 
 
 FACEBOOK_HOSTS = {"facebook.com", "www.facebook.com", "m.facebook.com"}
