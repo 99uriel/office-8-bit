@@ -151,6 +151,30 @@ export function orderCards(s) {
 }
 
 const mappedLocations = o => [...new Set(o.garments.map(g => g.location || g.code || "Sin asignar"))];
+function whatsappTemplates(s, o) {
+  if (!/^[0-9]{10}$/.test(o.phone ?? "")) {
+    return slot("WhatsApp", "<p>Falta un celular válido en la ficha de la clienta.</p>");
+  }
+
+  const todayParts = new Intl.DateTimeFormat("es-MX", {
+    timeZone:s.session.timezone, year:"numeric", month:"2-digit", day:"2-digit"
+  }).formatToParts(new Date());
+  const {year,month,day} = Object.fromEntries(todayParts.map(({type,value})=>[type,value]));
+  const tomorrow = calendarDay(`${year}-${month}-${day}`,1);
+  const date = localDue(o.due_local).replace(" · "," a las ");
+  const when = o.due_local.slice(0,10)===tomorrow ? `para mañana, ${date}` : `para el ${date}`;
+  const order = `tu pedido ${o.folio} de Nancy Couture`;
+  const messageLink = (label, message) =>
+    `<a class="btn outline" href="https://wa.me/52${o.phone}?text=${encodeURIComponent(`Hola, ${o.name}. ${message}`)}"
+      target="_blank" rel="noopener noreferrer">${label}</a>`;
+
+  return slot("WhatsApp", `<div class="stack">
+    ${o.state==="ready" ? messageLink("Pedido listo",`Ya puedes recoger ${order}. La entrega está programada para el ${date}.`) : ""}
+    ${messageLink("Recordar entrega",`Te recordamos que la entrega de ${order} está programada ${when}.`)}
+    ${o.balance_minor>0 ? messageLink("Recordar saldo",`El saldo de ${order} es de ${money(o.balance_minor)} MXN. La entrega está programada para el ${date}.`) : ""}
+    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small></div>`);
+}
+
 export function detail(s) {
   const o=s.data, done=o.units.filter(u=>u.completed_at).length;
   const closed=o.state==="cancelled" || o.state==="delivered", review=["review","ready","delivered"].includes(o.state);
@@ -164,6 +188,7 @@ export function detail(s) {
     ${pair("<small>Entrega</small>",localDue(o.due_local))}
     ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}</div>
     ${measurementsReadout("Medidas del pedido",o.measurements)}
+    ${!closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
     ${pair("<strong>Avance del trabajo</strong>",`<small>${done+(review?1:0)}/${o.units.length+1}</small>`)}
     ${bar((done+(review?1:0))/(o.units.length+1)*100)}

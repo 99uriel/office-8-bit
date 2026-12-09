@@ -43,6 +43,7 @@ Cada pedido guarda una copia de las medidas vigentes al crearlo. Los cambios pos
 - **Corte de cobros.** Registra el efectivo contado y separa las transferencias. Los egresos y el fondo de caja requieren su propio registro para calcular un arqueo completo.
 - **Entrega.** La salida ordinaria requiere revisión, ubicación de las prendas y saldo liquidado. Una excepción exige permiso y motivo. La entrega abarca el folio completo.
 - **Ticket.** Se descarga como PNG. El QR contiene un identificador opaco y requiere iniciar sesión para consultar el pedido. Confirma el destinatario antes de compartir. En equipos compatibles puedes compartir el archivo. En los demás, descárgalo y adjúntalo en la conversación de WhatsApp.
+- **WhatsApp.** En el detalle de un pedido abierto, despliega **WhatsApp**. Puedes recordar la entrega, avisar cuando el pedido esté listo o recordar el saldo pendiente. WhatsApp abre el mensaje preparado para que puedas revisarlo y enviarlo. [Ayuda de WhatsApp](https://faq.whatsapp.com/5913398998672934/?locale=es_LA)
 - **Historial.** El ticket conserva su importe al momento de emitirlo. El detalle del pedido muestra los movimientos y el saldo vigentes. Los cobros se revierten mediante movimientos auditados.
 
 ## Datos y rutas
