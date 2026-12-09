@@ -34,6 +34,7 @@
       <div class="office-menu-items">
         <button type="button" class="btn-secondary" id="btn-business-info" aria-haspopup="dialog">Datos del negocio</button>
         <button type="button" class="btn-primary" id="btn-edit-office" aria-haspopup="dialog">Editar oficina</button>
+        <button type="button" class="btn-secondary" id="btn-office-backups" aria-haspopup="dialog">Respaldos de la oficina</button>
       </div>
     </details>
     <p class="status-bar visually-hidden" id="status-bar" role="status">Cargando estado local…</p>
@@ -384,6 +385,32 @@
         </div>
       </footer>
     </form>
+  </dialog>
+
+  <dialog class="office-dialog" id="office-backups" aria-labelledby="office-backups-title">
+    <div class="office-dialog-heading">
+      <h2 id="office-backups-title">Respaldos de la oficina</h2>
+      <button type="button" class="btn-secondary" id="office-backup-close">Cerrar</button>
+    </div>
+    <div class="office-business-body">
+      <div class="office-field">
+        <label for="office-backup-target">Datos a respaldar o restaurar</label>
+        <select id="office-backup-target" autofocus>
+          <option value="office">Configuración del mapa</option>
+          <option value="nancy-board">Tablero de Nancy Couture</option>
+          <option value="lafra-board">Tablero de LAFRA</option>
+          <option value="nancy-marketing">Marketing de Nancy Couture</option>
+          <option value="lafra-marketing">Marketing de LAFRA</option>
+        </select>
+      </div>
+      <p class="office-hint" id="office-backup-status" role="status"></p>
+    </div>
+    <footer class="office-dialog-footer">
+      <div class="office-footer-actions">
+        <button type="button" class="btn-secondary" id="office-backup-restore">Restaurar respaldo</button>
+        <button type="button" class="btn-primary" id="office-backup-save">Respaldar ahora</button>
+      </div>
+    </footer>
   </dialog>
 
   <dialog class="office-dialog office-business" id="office-business" aria-labelledby="office-business-title">

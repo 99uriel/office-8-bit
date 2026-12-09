@@ -213,6 +213,52 @@
     saveOffice: async (payload) => applyOffice(await requestJson("/api/office", payload))
   });
 
+  const backupDialog = byId("office-backups");
+  const backupTarget = byId("office-backup-target");
+  const backupStatus = byId("office-backup-status");
+  const backupButton = byId("office-backup-save");
+  const restoreButton = byId("office-backup-restore");
+  const closeBackups = byId("office-backup-close");
+  let reloadAfterRestore = false;
+
+  async function runBackupAction(action) {
+    const target = backupTarget.value;
+    const restoring = action === "restore";
+    const label = backupTarget.selectedOptions[0].text;
+    if (restoring && !window.confirm(`¿Restaurar el respaldo de «${label}»? Se reemplazarán los datos actuales.`)) return;
+
+    const controls = [backupTarget, backupButton, restoreButton];
+    for (const control of controls) control.disabled = true;
+    closeBackups.disabled = true;
+    backupStatus.textContent = restoring ? "Restaurando respaldo…" : "Creando respaldo…";
+    try {
+      const { message } = await requestJson("/api/backups", restoring ? { target, action, confirmed: true } : { target, action });
+      reloadAfterRestore = restoring;
+      backupStatus.textContent = restoring ? `${message} Cierra esta ventana para ver los datos restaurados.` : message;
+    } catch (error) {
+      backupStatus.textContent = error.message;
+    } finally {
+      closeBackups.disabled = false;
+      for (const control of controls) control.disabled = reloadAfterRestore;
+      (reloadAfterRestore ? closeBackups : restoring ? restoreButton : backupButton).focus();
+    }
+  }
+
+  byId("btn-office-backups").addEventListener("click", () => {
+    backupStatus.textContent = "";
+    backupDialog.showModal();
+  });
+  backupTarget.addEventListener("change", () => { backupStatus.textContent = ""; });
+  backupButton.addEventListener("click", () => runBackupAction("backup"));
+  restoreButton.addEventListener("click", () => runBackupAction("restore"));
+  closeBackups.addEventListener("click", () => backupDialog.close());
+  backupDialog.addEventListener("cancel", (event) => {
+    if (closeBackups.disabled) event.preventDefault();
+  });
+  backupDialog.addEventListener("close", () => {
+    if (reloadAfterRestore) window.location.reload();
+  });
+
   function setLink(id, url) {
     const anchor = byId(id);
     anchor.hidden = !url;

@@ -103,6 +103,12 @@ Abre el menú **⋯** de la barra superior y selecciona **Editar oficina**. Sele
 
 El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. Los tableros y sus alertas se alimentan del archivo de estado de cada negocio.
 
+## Respaldar la oficina
+
+En el menú **⋯**, abre **Respaldos de la oficina** y elige la configuración del mapa, un tablero o los reportes manuales de Marketing. **Respaldar ahora** guarda una copia en esta computadora. Los guardados normales conservan la copia manual. **Restaurar respaldo** pide confirmación antes de sustituir los datos elegidos. Si aún no hay copia manual, usa el último respaldo automático.
+
+Para respaldar pedidos, cobros y entregas de NC Operativo, sigue el procedimiento de su base SQLite. [Guía de NC Operativo](docs/operativo.md)
+
 ## Conectar y consultar cuentas
 
 En el menú **⋯**, abre **Datos del negocio** y elige una ficha. La dirección habilita un enlace a Google Maps sin clave ni facturación. Para un mapa incrustado, agrega el valor `src` que Google Maps genera en **Compartir → Insertar un mapa**. La Maps Embed API es una alternativa opcional que requiere habilitar facturación y restringir una clave al servicio Maps Embed, cuyo uso se ofrece sin cargo por solicitud. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) · [Ayuda de Google Maps](https://support.google.com/maps/answer/7101463?hl=es) · [Maps Embed API](https://developers.google.com/maps/documentation/embed/quickstart)
