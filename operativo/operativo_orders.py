@@ -351,6 +351,8 @@ def change_unit(db, actor, order, unit_id, data):
                    WHERE id=?""", (now, now if complete else None, actor["id"] if complete else None, now, unit_id))
         stage = "work" if order["state"] == "pending" or not complete else order["state"]
         bump(db, order["id"], stage)
+        if stage != order["state"]:
+            audit(db, actor, "order", order["id"], "status", {"previous_state": order["state"], "state": stage})
         audit(db, actor, "unit", unit_id, action, {"order": order["id"]})
         return
     else:

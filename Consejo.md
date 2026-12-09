@@ -251,3 +251,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué un script para crear el acceso directo de Inicio del usuario y el README explica cómo activarlo y retirarlo. Lo ejecuté dos veces en una carpeta temporal en Windows. Quedó un solo acceso directo que apunta al lanzador actual. Pasaron 106 pruebas y Playwright; la carpeta Inicio de la instalación quedó fuera de la prueba.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Consultar la bitácora operativa
+**Mensaje:** Ventas y clientes muestra la bitácora con folio, fecha, usuario y acción de alta, etapa o cobro. Reutiliza el historial existente y el permiso de reportes administrativos. Pasaron 107 pruebas y Playwright, incluida la verificación de dos actores distintos en un pedido ficticio.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

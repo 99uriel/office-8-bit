@@ -72,6 +72,10 @@ En **Reportes por periodo**, abre **Registrar gasto** y captura su categoría, f
 
 Desde **Ventas del día**, abre **Saldos pendientes**. Cada ficha agrupa los pedidos con saldo y permite consultar el folio y el importe pendiente de cada uno. Un pedido entregado con saldo sigue apareciendo hasta que se liquide. Los pedidos cancelados quedan fuera y los cobros revertidos dejan de descontarse del saldo.
 
+## Bitácora de pedidos
+
+En **Ventas y clientes**, abre **Bitácora** con una cuenta autorizada para consultar reportes administrativos. El registro muestra cuándo y quién dio de alta un pedido, cambió su etapa o registró un cobro, junto con el folio. Los movimientos más recientes aparecen primero.
+
 ## Datos y rutas
 
 | Dato | Fuente que comparten Operativo y Admin |

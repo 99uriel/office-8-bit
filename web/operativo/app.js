@@ -53,7 +53,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -126,6 +126,7 @@ async function load() {
       salesBalances:()=>api("sales/balances"),
       services:()=>Promise.all([api("services?"+params({date,worker:state.query.worker})),api("config")]),
       notices:()=>api("notifications"),
+      audit:()=>api("audit?"+params({page:state.query.page??"1"})),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
       admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
         state.query.q?api("clients/search?"+params({q:state.query.q})):[],state.account?api("clients/"+state.account):null])
