@@ -258,6 +258,27 @@ def client_account(db, actor, client_id):
     return client
 
 
+def client_balances(db, actor):
+    require(actor, "sales.read")
+    balances = rows(db, """SELECT c.id AS client_id,c.name,o.id,
+                  o.total_minor-COALESCE(SUM(p.amount_minor),0) AS balance_minor
+                  FROM orders o JOIN clients c ON c.id=o.client_id
+                  LEFT JOIN payments p ON p.order_id=o.id AND p.reversed_at IS NULL
+                  WHERE o.state<>'cancelled' GROUP BY o.id HAVING balance_minor>0
+                  ORDER BY c.name_normalized,c.id,o.id""")
+    clients = {}
+    for order in balances:
+        client = clients.setdefault(order["client_id"], {
+            "id": order["client_id"], "name": order["name"], "balance_minor": 0, "orders": [],
+        })
+        client["balance_minor"] += order["balance_minor"]
+        client["orders"].append({
+            "id": order["id"], "folio": folio(order["id"]), "balance_minor": order["balance_minor"],
+        })
+    return {"balance_minor": sum(client["balance_minor"] for client in clients.values()),
+            "clients": list(clients.values())}
+
+
 def overview(db, actor):
     require(actor, "reports.read")
     return one(db, """SELECT COALESCE(SUM(o.total_minor-COALESCE((

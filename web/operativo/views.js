@@ -299,6 +299,7 @@ export function sales(s) {
     m.kind==="order" && folded.has(m.order_id) ? {...initial.get(m.order_id),total_minor:m.total_minor,combined:true} : m);
   return head("Ventas del día") + `<div class="row between"><small>${fmt(d.day,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</small>${dateField(d.day)}</div>
     ${link("Reportes por periodo",path("ventas/reportes")+"?date="+d.day,"wallet","outline")}
+    ${link("Saldos pendientes",path("ventas/saldos"),"wallet","outline")}
     <div class="card dark sales-total"><small class="gold">VENTAS REGISTRADAS</small><div class="kpi big">${money(d.contracted_minor)}</div><small>${d.new_orders} nuevos pedidos</small>
     <hr>${pair("Dinero recibido",`<strong>${money(d.received_minor)}</strong>`)}${pair("Saldo de pedidos nuevos",`<strong>${money(d.new_balance_minor)}</strong>`)}</div>
     <div class="grid2"><div class="card">${ic("cash")}<small>Efectivo</small><h2>${money(d.cash_minor)}</h2></div>
@@ -347,6 +348,17 @@ export function salesReports(s) {
         <td>${esc(row.new_orders)}${bar(row.new_orders/peakOrders*100)}</td>
       </tr>`).join("")}</tbody>
     </table>` : empty("Sin ventas en este periodo")}`;
+}
+
+export function salesBalances(s) {
+  const d=s.data, canOpenOrders=can(s,"orders.read");
+  return head("Saldos pendientes por cliente","wallet",path("ventas")) +
+    kpi(money(d.balance_minor),"Saldo total pendiente") +
+    (d.clients.map(c=>slot(`${esc(c.name)} · ${money(c.balance_minor)}`, `<div class="stack">${c.orders.map(o=>{
+      const balance=pair(`<strong>${esc(o.folio)}</strong>`,money(o.balance_minor));
+      return canOpenOrders ? `<a class="card order-link" href="${path(`pedidos/${o.id}`)}" data-page>${balance}</a>`
+        : `<div class="card">${balance}</div>`;
+    }).join("")}</div>`)).join("") || empty("Sin saldos pendientes","wallet"));
 }
 
 export function services(s) {
@@ -430,6 +442,7 @@ export function admin(s) {
     ${dateField(d.day)}<div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(money(d.received_minor),"Cobros del día")}
       ${kpi(money(d.new_balance_minor),"Saldo de pedidos nuevos")}${kpi(money(d.history.balance_minor),"Cartera por cobrar")}</div>
     ${link("Ver movimientos y corte",path("ventas")+"?date="+d.day,"wallet","outline")}
+    ${can(s,"sales.read") ? link("Saldos pendientes",path("ventas/saldos"),"wallet","outline") : ""}
     ${link("Ver producción",path("servicios")+"?date="+d.day,"scissors","outline")}
     ${form("admin-search",field("Buscar cliente","client_term",s.query.q??"","maxlength=100 placeholder='Nombre o celular'")+submit("Buscar","search","outline"))}
     ${d.clients.map(c=>action(esc(c.name)+" · "+esc(c.phone),"client-account","user","outline",`data-id="${c.id}"`)).join("")}

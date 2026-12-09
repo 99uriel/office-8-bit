@@ -254,6 +254,71 @@ class OperativoTests(unittest.TestCase):
                     filtered = self.success(self.admin, f"orders?state={filter_name}")["orders"]
                     self.assertCountEqual([order["id"] for order in filtered], [orders[label] for label in labels])
 
+    def test_los_saldos_pendientes_agrupan_folios_por_cliente(self):
+        self.bootstrap()
+        endpoint = "sales/balances"
+        self.assertEqual(self.success(self.admin, endpoint), {"balance_minor": 0, "clients": []})
+        self.assertEqual(Session(self.origin).request(endpoint)[0], 401)
+        day = (store.local_now().date() + timedelta(days=2)).isoformat()
+
+        def create_order(key, client, price, kind="pending", paid=0):
+            return self.success(self.admin, "orders", {
+                "client": client, "garments": ["Pantalón de prueba"],
+                "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": price}],
+                "due_local": day + "T16:00", "schedule_reason": "Horario de prueba",
+                "payment": {"kind": kind, "amount_minor": paid, "method": "cash"},
+                "request_key": f"saldo-clientes-{key}",
+            })
+
+        phone = "8120000023"
+        first = create_order("primero", {"name": "Clienta Uno", "phone": phone}, 10000, "advance", 3000)
+        billed = self.success(self.admin, f"orders/{first['id']}/payment", {
+            "version": first["version"], "kind": "partial", "amount_minor": 1500,
+            "method": "transfer", "request_key": "saldo-pago-ficticio",
+        })
+        payment_id = next(payment["id"] for payment in billed["payments"] if payment["amount_minor"] == 1500)
+        self.success(self.admin, f"orders/{first['id']}/reverse/{payment_id}", {
+            "version": billed["version"], "reason": "Reversión ficticia",
+        })
+
+        first_client = {"id": first["client_id"]}
+        delivered = create_order("entregado", first_client, 4500)
+        delivery = self.success(self.admin, f"orders/{delivered['id']}/delivery", {
+            "version": delivered["version"], "reason": "Entrega de prueba con saldo",
+        })
+        self.assertEqual(delivery["state"], "delivered")
+        cancelled = create_order("cancelado", first_client, 8000)
+        self.success(self.admin, f"orders/{cancelled['id']}/cancel", {
+            "version": cancelled["version"], "reason": "Cancelación ficticia",
+        })
+
+        second = create_order("otro", {"name": "Clienta Dos", "phone": phone, "confirm_new": True},
+                              6000, "advance", 1000)
+        create_order("liquidado", {"id": second["client_id"]}, 2100, "complete", 2100)
+        create_order("sin-deuda", {"name": "Clienta Tres", "phone": "8120000024"}, 3600, "complete", 3600)
+
+        report = self.success(self.admin, endpoint)
+        self.assertEqual(report["balance_minor"], 16500)
+        clients = {client["id"]: client for client in report["clients"]}
+        self.assertEqual(set(clients), {first["client_id"], second["client_id"]})
+        for order, name, total, balances in (
+            (first, "Clienta Uno", 11500, [(first, 7000), (delivered, 4500)]),
+            (second, "Clienta Dos", 5000, [(second, 5000)]),
+        ):
+            group = clients[order["client_id"]]
+            self.assertEqual((group["name"], group["balance_minor"]), (name, total))
+            self.assertCountEqual(
+                [(item["id"], item["folio"], item["balance_minor"]) for item in group["orders"]],
+                [(item["id"], item["folio"], balance) for item, balance in balances],
+            )
+
+        username, password = "planchado", "Clave ficticia taller 123"
+        self.success(self.admin, "users", {"name": "Pruebas", "username": username, "password": password,
+                                           "role": "planchado", "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": username, "password": password})
+        self.assertEqual(operator.request(endpoint)[0], 403)
+
     def test_las_ventas_por_periodo_coinciden_con_el_excel(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
