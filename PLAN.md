@@ -67,7 +67,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 - [x] **9. Buscar y priorizar tarjetas.** Se puede buscar y filtrar, ver la fecha límite y ordenar por urgencia.
 - [x] **10. Registrar gastos por categoría.** Los gastos del periodo se reflejan en la ganancia.
 - [x] **11. Probar la operación con datos demo.** Activar y desactivar la demo conserva separados los datos de ejemplo y los reales.
-- [ ] **12. Arrancar con Windows.** El acceso directo apunta al arranque actual y se documenta cómo crearlo.
+- [x] **12. Arrancar con Windows.** El acceso directo apunta al arranque actual y se documenta cómo crearlo.
 - [ ] **13. Consultar la bitácora.** Se ven las acciones, la fecha y quién las realizó.
 - [ ] **14. Mostrar pedidos listos para recoger.** La vista se actualiza al marcar un pedido listo o entregado.
 - [ ] **15. Evaluar un servidor MCP.** Se registra la decisión en Consejo o se implementa con pruebas si encaja en el proyecto.

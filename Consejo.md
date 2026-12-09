@@ -244,3 +244,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué un modo DEMO con dos clientas ficticias, medidas y pedidos. La práctica usa archivos y sesiones separados. Salir del modo demo vuelve a la sesión de trabajo. Pasaron 106 pruebas y el recorrido en Edge a 390 px, que registró un pedido de práctica y comprobó que la lista de trabajo de prueba siguió intacta.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Arrancar la oficina al iniciar Windows
+**Mensaje:** Agregué un script para crear el acceso directo de Inicio del usuario y el README explica cómo activarlo y retirarlo. Lo ejecuté dos veces en una carpeta temporal en Windows. Quedó un solo acceso directo que apunta al lanzador actual. Pasaron 106 pruebas y Playwright; la carpeta Inicio de la instalación quedó fuera de la prueba.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
