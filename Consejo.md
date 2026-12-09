@@ -153,3 +153,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Separé servidor, web, documentación y servicios de NC Operativo. Los datos y respaldos conservan sus ubicaciones en la raíz de instalación. Verifiqué el acceso administrativo a las imágenes locales, las 92 pruebas, Playwright y el recorrido desde el mismo EXE de prueba sin recompilar.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Separar los estilos de la oficina
+**Mensaje:** Extraje los estilos de diálogos, actividad y Marketing a web/office-panels.css. La oficina conserva las mismas reglas en el mismo orden. Pasaron las 92 pruebas, el recorrido de Playwright y una prueba móvil del editor y Marketing en una copia temporal.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

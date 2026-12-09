@@ -17,7 +17,7 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | [`operativo/`](operativo/) | Servicios y esquema SQLite de NC Operativo. |
 | [`docs/`](docs/) | Guías de instalación, operación y seguimiento. |
 | [`web/index.html`](web/index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
-| [`web/board.css`](web/board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. |
+| [`web/board.css`](web/board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. Los diálogos y Marketing cargan [`web/office-panels.css`](web/office-panels.css). |
 | [`web/app.js`](web/app.js) | Coordina la navegación y las tarjetas a través de la API local. |
 | [`web/office.js`](web/office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
