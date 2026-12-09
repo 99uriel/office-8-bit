@@ -205,6 +205,7 @@ class StaticServingTests(unittest.TestCase):
             "/.gitignore", "/.git/config", "/Datos%20NC/nancy.sqlite3", "/LAFRA/project_state.json",
             "/Escritorio/Oficina.cs", "/operativo_schema.sql",
             "/server/__init__.py", "/server/office_secrets.py", "/operativo/operativo_store.py",
+            "/server/boards.py", "/server/config_store.py",
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.status(path), 404)

@@ -46,7 +46,7 @@
   **Las pruebas** hacen `import server`, `import office_layout`, etc. desde la raíz. Al mover módulos hay que ajustar esas importaciones y confirmar que siguen pasando las 80.
   *Hecho cuando:* pruebas ✅, la prueba de humo pasa y el EXE abre el mapa sin recompilarlo.
 
-- [ ] **10. Dividir archivos grandes.** `board.css`, `office.js` y `server.py`, uno por rama.
+- [x] **10. Dividir archivos grandes.** `web/board.css`, `web/office.js` y el servidor en `server/`, uno por rama.
   *Hecho cuando:* cada división conserva pruebas ✅ y la prueba de humo.
 
 - [ ] **11. Fondos en WebP** con respaldo a PNG (puede esperar a la fase visual).
