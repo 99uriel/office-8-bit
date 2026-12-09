@@ -229,8 +229,11 @@ async function searchOrders(change) {
     state.data=found;
     const results=document.querySelector("#order-results");
     if (results) results.innerHTML=view.orderCards(state);
-    for (const button of screen.querySelectorAll('[data-do="orders-filter"]'))
-      button.classList.toggle("active",button.dataset.filter===(query.state??"all"));
+    for (const button of screen.querySelectorAll('[data-do="orders-filter"]')) {
+      const selected=button.dataset.filter===(query.state??"all");
+      button.classList.toggle("active",selected);
+      button.setAttribute("aria-pressed",String(selected));
+    }
   } catch(error) { if(run===searchCycle) tell(error.message,true); }
 }
 
