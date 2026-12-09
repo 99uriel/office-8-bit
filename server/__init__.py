@@ -42,7 +42,7 @@ MARKETING_FILES = {
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
 STATIC_FILES = {
-    "/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js",
+    "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
     "/marketing.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/interior-motion.css", "/interior-motion.js", "/showroom-estatico.png", "/showroom-limpio.png",
     "/lafra-interior.jpg", "/interior-sprites/posiciones.json",
