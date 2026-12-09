@@ -1,10 +1,11 @@
 import * as view from "./views.js";
 import { drawQR, readImage, startScanner, stopScanner, ticketFile, toggleTorch } from "./ticket.js";
 
-const base = "/operativo";
+const { base, apiBase, demo, operativoBase } = view;
 const screen = document.querySelector("#screen");
 const banner = document.querySelector("#app-message");
 const outer = document.querySelector("#operativo");
+document.querySelector("#demo-banner").hidden = !demo;
 const state = {session:null,data:null,config:null,query:{},draft:null,people:null,ticket:null,account:null};
 let loadCycle = 0, suggestionTimer, lookupCycle=0, searchTimer, searchCycle=0, saving=false;
 let clientHits = [];
@@ -29,7 +30,7 @@ async function api(endpoint, body) {
     options.body=JSON.stringify(body);
   }
   let response;
-  try { response=await fetch("/api/operativo/"+endpoint,options); }
+  try { response=await fetch(apiBase+endpoint,options); }
   catch { throw new Error("No hay conexión con la oficina. Conservé los datos que capturaste en esta pantalla."); }
   const data=await response.json().catch(()=>({}));
   if (!response.ok) {
@@ -147,7 +148,7 @@ async function load() {
     window.scrollTo(0,0);
   } catch (error) {
     if (id!==loadCycle || !state.session.user) return;
-    screen.innerHTML='<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="/operativo" data-page>Volver al inicio</a>';
+    screen.innerHTML=`<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="${base}" data-page>Volver al inicio</a>`;
     tell(error.message,true);
   } finally {
     if (id===loadCycle) screen.removeAttribute("aria-busy");
@@ -411,6 +412,7 @@ screen.addEventListener("submit",event=>{
   const tasks={
     setup: async()=>{state.session=await api("setup",fields); await afterSignIn();},
     login: async()=>{state.session=await api("login",fields); await afterSignIn();},
+    "start-demo":async()=>{state.session=await api("start",{}); await load();},
     sale:register,
     stage:()=>updateOrder("status",{state:fields.state}),
     ready:()=>updateOrder("status",{state:"ready",location_id:fields.location_id?Number(fields.location_id):null,confirm_location:Boolean(fields.confirm_location)}),
@@ -529,6 +531,7 @@ screen.addEventListener("click",event=>{
     "payment-ticket":()=>showTicket(state.data.id,"payment"),
     "download-ticket":async()=>download(await ticketFile(state.ticket,state.session.timezone)),
     "share-ticket":async()=>{
+      if (demo) return;
       const ticket=state.ticket;
       if (!window.confirm("¿Preparar el ticket para el celular "+ticket.phone+"?")) return;
       const file=await ticketFile(ticket,state.session.timezone);
@@ -559,7 +562,7 @@ screen.addEventListener("click",event=>{
 });
 
 async function afterSignIn() {
-  if (new URLSearchParams(location.search).get("panel")==="oficina" && can("office.admin")) {
+  if (!demo && new URLSearchParams(location.search).get("panel")==="oficina" && can("office.admin")) {
     location.replace("/");
     return;
   }
@@ -585,7 +588,7 @@ try {
   if (state.session.user) await afterSignIn();
   else render();
   if (window.isSecureContext && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register(base+"/service-worker.js",{scope:base}).catch(()=>{});
+    navigator.serviceWorker.register(operativoBase+"/service-worker.js",{scope:operativoBase}).catch(()=>{});
   }
 } catch(error) {
   state.session={};

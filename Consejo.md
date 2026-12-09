@@ -237,3 +237,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Reportes por periodo permite registrar gastos por categoría, fecha y monto. Las ventas contratadas menos los gastos muestran la ganancia del periodo en pantalla y en el Excel. Pasaron 105 pruebas y Playwright, incluida la comprobación del cambio exacto de ganancia y de los importes descargados.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Probar la operación con datos demo
+**Mensaje:** Agregué un modo DEMO con dos clientas ficticias, medidas y pedidos. La práctica usa archivos y sesiones separados. Salir del modo demo vuelve a la sesión de trabajo. Pasaron 106 pruebas y el recorrido en Edge a 390 px, que registró un pedido de práctica y comprobó que la lista de trabajo de prueba siguió intacta.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

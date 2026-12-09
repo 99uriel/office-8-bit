@@ -20,6 +20,10 @@ python server.py
 
 Si Python para Windows carece de la zona configurada, instala el paquete gratuito `tzdata` con `python -m pip install tzdata` en el mismo Python que inicia la oficina.
 
+## Practicar en modo demo
+
+Pulsa **Modo demo** desde Inicio o al entrar a NC Operativo. El aviso **DEMO** permanece visible. Puedes usar los pedidos, clientas y medidas de ejemplo y registrar movimientos de práctica. **Salir de demo** vuelve a tus datos de trabajo y conserva tu sesión habitual si sigue vigente. Los cambios de práctica viven en una base temporal y se descartan al cerrar el servidor de la oficina.
+
 ## Acceso desde el celular
 
 Primero crea la cuenta administradora en la PC. Para usar la cámara en un celular, el equipo debe poder llegar a la PC por una red privada y confiar en el certificado HTTPS. El servidor necesita un certificado para el nombre o la IP que se usará en el navegador y su clave privada. Conserva la clave fuera del repositorio.

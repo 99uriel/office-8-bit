@@ -1,4 +1,4 @@
-import { localDue, money } from "./views.js";
+import { demo, localDue, money } from "./views.js";
 
 function qrBitmap(token) {
   if (typeof globalThis.qrcode !== "function") throw new Error("No se cargó el generador de QR.");
@@ -76,7 +76,8 @@ export async function ticketFile(ticket, timezone) {
   line("✂",width/2,"24px Georgia","#94764E","center"); y+=32;
   line("Nancy Couture",width/2,"italic bold 26px Georgia","#392B24","center"); y+=21;
   line("D E S D E  1 9 9 6",width/2,"11px system-ui","#94764E","center"); y+=24;
-  line(ticket.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO",width/2,"bold 14px system-ui","#392B24","center"); y+=22;
+  const title = ticket.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO";
+  line(demo?"DEMO · "+title:title,width/2,"bold 14px system-ui","#392B24","center"); y+=22;
   line("Folio "+ticket.folio+" · V"+ticket.version,width/2,"12px system-ui","#8C7861","center"); y+=12;
   divider();
   for (const entry of client) { line(entry); y+=18; }
@@ -108,7 +109,7 @@ export async function ticketFile(ticket, timezone) {
   line("Comprobante no fiscal",width/2,"12px system-ui","#8C7861","center");
   const png = await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if (!png) throw new Error("El navegador no pudo generar el PNG.");
-  return new File([png], "Nancy-Couture-"+ticket.folio+"-v"+ticket.version+".png", {type:"image/png"});
+  return new File([png], (demo?"DEMO-":"")+"Nancy-Couture-"+ticket.folio+"-v"+ticket.version+".png", {type:"image/png"});
 }
 
 let stream = null;
