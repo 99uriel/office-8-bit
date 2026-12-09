@@ -9,6 +9,7 @@ document.querySelector("#demo-banner").hidden = !demo;
 const state = {session:null,data:null,config:null,query:{},draft:null,people:null,ticket:null,account:null};
 let loadCycle = 0, suggestionTimer, lookupCycle=0, searchTimer, searchCycle=0, saving=false;
 let clientHits = [];
+let pollingReady = false;
 const requestKeys = new Map();
 
 function tell(message = "", bad = false) {
@@ -53,7 +54,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -80,7 +81,9 @@ function monday(day) {
 }
 
 function render() {
-  outer.classList.toggle("wide", route().page==="sale" || Boolean(state.ticket));
+  const {page}=route();
+  outer.classList.toggle("wide", page==="sale" || Boolean(state.ticket));
+  outer.classList.toggle("pickup-screen", page==="ready" && Boolean(state.session?.user));
   if (!state.session?.user) {
     const old=screen.querySelector("form");
     if (old && !state.session) return;
@@ -92,8 +95,12 @@ function render() {
     drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5);
     return;
   }
-  const {page}=route();
   screen.innerHTML=view[page](state);
+}
+
+function showLoadError(error) {
+  screen.innerHTML=`<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="${base}" data-page>Volver al inicio</a>`;
+  tell(error.message,true);
 }
 
 async function load() {
@@ -111,6 +118,7 @@ async function load() {
   try {
     const queries = {
       home:()=>api("home"),
+      ready:()=>api("ready"),
       sale:()=>api("config"),
       orderList:()=>api("orders?"+params(state.query)),
       detail:()=>Promise.all([api("orders/"+orderId),api("config")]),
@@ -149,8 +157,7 @@ async function load() {
     window.scrollTo(0,0);
   } catch (error) {
     if (id!==loadCycle || !state.session.user) return;
-    screen.innerHTML=`<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="${base}" data-page>Volver al inicio</a>`;
-    tell(error.message,true);
+    showLoadError(error);
   } finally {
     if (id===loadCycle) screen.removeAttribute("aria-busy");
   }
@@ -576,6 +583,7 @@ window.addEventListener("offline",()=>tell("Sin conexión. Las operaciones se co
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) stopScanner();
   else if(!saving && state.session?.user && route().page==="home") load();
+  else refreshReady();
 });
 setInterval(async()=>{
   if (document.hidden || saving || !state.session?.user || route().page!=="home") return;
@@ -583,6 +591,31 @@ setInterval(async()=>{
   try {const fresh=await api("home"); if(cycle===loadCycle){state.data=fresh;render();}}
   catch(error){if(cycle===loadCycle)tell(error.message,true);}
 },45000);
+
+async function refreshReady() {
+  if (document.hidden || !state.session?.user || route().page!=="ready"
+      || screen.hasAttribute("aria-busy") || pollingReady) return;
+  const cycle=loadCycle;
+  pollingReady=true;
+  try {
+    const fresh=await api("ready");
+    if (cycle!==loadCycle || !state.session?.user) return;
+    const list=screen.querySelector("#ready-orders");
+    const changed=JSON.stringify(fresh.orders)!==JSON.stringify(state.data?.orders);
+    state.data=fresh;
+    if (!list) render();
+    else if (changed) list.innerHTML=view.readyOrders(fresh.orders);
+    tell();
+  } catch(error) {
+    if (cycle===loadCycle && state.session?.user) {
+      if (error.status===403) showLoadError(error);
+      else tell("No se pudo actualizar. "+error.message,true);
+    }
+  } finally {
+    pollingReady=false;
+  }
+}
+setInterval(refreshReady,5000);
 
 try {
   state.session=await api("me");
