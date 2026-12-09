@@ -33,10 +33,11 @@ export const cents = value => {
   const amount = Number(whole) * 100 + Number(decimal.padEnd(2,"0"));
   return Number.isSafeInteger(amount) ? amount : null;
 };
-const nameState = {pending:"Pendiente", work:"En proceso", ironing:"Planchado", review:"Revisión", ready:"Listo", delivered:"Entregado", cancelled:"Cancelado"};
+const productionNames = {received:"Recibido", sewing:"En costura", ready:"Listo", delivered:"Entregado"};
+const productionStages = {pending:"received", work:"sewing", ironing:"sewing", review:"sewing", ready:"ready", delivered:"delivered"};
 const tone = value => value === "ready" || value === "delivered" ? "green" : "warn";
-const statusText = o => o.late ? "Atrasado" : nameState[o.state] || o.state;
-const status = o => `<span class="status ${o.late ? "red" : tone(o.state)}">${esc(statusText(o))}</span>`;
+const statusText = o => productionNames[o.production_stage ?? productionStages[o.state]] ?? (o.state==="cancelled" ? "Cancelado" : o.state);
+const status = o => `<span class="status ${tone(o.state)}">${esc(statusText(o))}${o.late ? ' <span class="red">· Atrasado</span>' : ""}</span>`;
 const fmt = (day, options) => new Intl.DateTimeFormat("es-MX", { ...options, timeZone:"UTC" }).format(new Date(`${day}T12:00:00Z`));
 export const calendarDay = (day, offset) => {
   const baseDate = new Date(`${day}T12:00:00Z`);
@@ -78,7 +79,7 @@ export function home(s) {
     <a class="avatar" href="${path("perfil")}" aria-label="Perfil" data-page>${esc(user.name[0])}</a></div>
     ${can(s,"orders.read") ? `<div class="grid2">${kpi(data.pending,"Pedidos pendientes")}${kpi(data.today,"Entregas de hoy")}${kpi(data.ready,"Listos para recoger")}${kpi(data.late,"Pedidos atrasados","red")}</div>` : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
-    ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")) + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
+    ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
@@ -133,10 +134,13 @@ export function sale(s) {
 }
 
 export function orderList(s) {
-  const filters = [["all","Todos"],["pending","Pendientes"],["ready","Listos"]];
+  const filters = [["all","Todos"],["pending","Pendientes"],["late","Atrasados"],...Object.entries(productionNames)];
   return head("Mis pedidos","clipboard") +
     form("search-orders", `<input aria-label="Buscar cliente o folio" name="q" placeholder="Buscar cliente o folio..." value="${esc(s.query.q ?? "")}" maxlength="100">`) +
-    `<div class="segments">${filters.map(([key,label])=>`<button data-do="orders-filter" data-filter="${key}" class="${(s.query.state??"all")===key?"active":""}">${label}</button>`).join("")}</div>
+    `<div class="segments order-filters" role="group" aria-label="Filtrar pedidos">${filters.map(([key,label])=>{
+      const selected=(s.query.state??"all")===key;
+      return `<button type="button" data-do="orders-filter" data-filter="${key}" class="${selected?"active":""}" aria-pressed="${selected}">${label}</button>`;
+    }).join("")}</div>
     <div id="order-results">${orderCards(s)}</div>${can(s,"services.complete") ? link("Mis trabajos",path("servicios"),"scissors","outline"):""}`;
 }
 
@@ -186,7 +190,10 @@ export function detail(s) {
     ${o.phone ? `<div class="row">${ic("phone")} ${esc(o.phone)}</div>` : ""}<hr>
     ${pair("<small>Recepción</small>",stamp(o.created_at,s.session.timezone,{dateStyle:"short"}))}
     ${pair("<small>Entrega</small>",localDue(o.due_local))}
-    ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}</div>
+    ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}
+    ${pair("<small>Producción</small>",status(o))}</div>
+    ${o.state==="ironing" ? "<small>Planchado</small>" : ""}
+    ${o.state==="pending" && can(s,"orders.change") ? form("stage",hidden("state","work")+submit("Empezar costura","scissors")) : ""}
     ${measurementsReadout("Medidas del pedido",o.measurements)}
     ${!closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
@@ -201,8 +208,7 @@ export function detail(s) {
     ${showPayment ? `<div class="card">${pair("Total",money(o.total_minor))}${pair("Pagado",money(o.paid_minor))}<hr>${pair("Saldo pendiente",`<strong>${money(o.balance_minor)}</strong>`)}</div>` : ""}
     ${o.state==="review" && can(s,"locations.move") ? slot("Marcar listo",form("ready",
       `<label class="labelgroup">Ubicación física<select name="location_id">${locationOptions(s.config,null,"Mantener ubicación(es)")}</select></label>
-       <label class="choice"><input name="confirm_location" type="checkbox" required>Confirmo la ubicación física de las prendas</label>${submit("Marcar listo","check")}`)) :
-      `<div class="btn dark">${ic(o.state==="ready"?"check":"scissors")}${o.state==="pending"?"Pendiente de realizar":esc(statusText(o))}</div>`}
+       <label class="choice"><input name="confirm_location" type="checkbox" required>Confirmo la ubicación física de las prendas</label>${submit("Marcar listo","check")}`)) : ""}
     ${can(s,"deliveries.confirm") || can(s,"payments.create") ? link("Entrega y cobro",path(`entregas/${o.id}`),"box","outline") : ""}
     ${can(s,"tickets.issue") && o.state!=="cancelled" ? action("Ver ticket","ticket","qr","outline") : ""}${closed ? "" : detailActions(s)}`;
 }
@@ -216,7 +222,7 @@ function detailActions(s) {
     ${o.garments.map(g=>`<option value="${g.id}" ${u.garment_id===g.id?"selected":""}>${esc(g.label)}</option>`).join("")}</select></label>
     ${submit("Guardar asignación","","outline")}`)).join(""):"";
   return (can(s,"orders.change") ? slot("Estado, custodia y asignaciones",
-      form("stage", `<label class="labelgroup">Estado de trabajo<select name="state"><option value="work">En proceso</option>
+      form("stage", `<label class="labelgroup">Estado de trabajo<select name="state"><option value="work">En costura</option>
       <option value="ironing" ${o.state==="ironing"?"selected":""}>Planchado</option></select></label>${submit("Actualizar estado","","outline")}`) +
       (can(s,"locations.move") ? form("move",`<label class="labelgroup">Prenda<select name="garment_id"><option value="">Todas las prendas</option>
          ${o.garments.map(g=>`<option value="${g.id}">${esc(g.label)}</option>`).join("")}</select></label>
@@ -247,7 +253,7 @@ export function delivery(s) {
   const eligible=o.state==="ready" && remaining===0;
   return `<div class="centerstack delivery-header">${ic(closed?"box":"check","xl green")}<h2>${closed?"Pedido entregado":"Pedido encontrado"}</h2><small>${esc(o.folio)}</small></div>
     <h2>${esc(o.name)}</h2><div>${o.garments.length} prendas · ${esc([...new Set(o.units.map(u=>u.description))].join(" · "))}</div>
-    <div class="card soft centerstack location-card">${ic("warehouse","xl")}<small>UBICACIÓN</small><div class="kpi">${closed?"Salida registrada":locations}</div><span class="${tone(o.state)}">${closed?"Entregado al cliente":o.state==="ready"?"Listo para recoger":esc(statusText(o))}</span></div>
+    <div class="card soft centerstack location-card">${ic("warehouse","xl")}<small>UBICACIÓN</small><div class="kpi">${closed?"Salida registrada":locations}</div>${status(o)}</div>
     ${remaining!==undefined ? `<div class="card">${pair("Total del pedido",money(o.total_minor))}${pair("Total pagado",money(o.paid_minor))}<hr>
       <small>PENDIENTE DE COBRAR</small><div class="kpi big ${remaining?"red":"green"}">${money(remaining)}</div></div>`:""}
     ${payment ? form("payment",`<fieldset class="unboxed"><legend>Método de liquidación</legend>${methodRadios()}</fieldset>

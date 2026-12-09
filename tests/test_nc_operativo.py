@@ -114,6 +114,19 @@ class OperativoTests(unittest.TestCase):
             "payment":{"kind":"advance","amount_minor":5000,"method":"cash"}, "request_key":"request-order-test-2026"}
         order = self.success(self.admin,"orders",payload)
         key = "orders/"+str(order["id"])
+
+        def check_stage(detail, stage, excluded):
+            self.assertEqual(detail["production_stage"], stage)
+            current = self.success(self.admin, f"orders?state={stage}")["orders"]
+            self.assertEqual([(o["id"], o["production_stage"]) for o in current], [(detail["id"], stage)])
+            self.assertEqual(self.success(self.admin, f"orders?state={excluded}")["orders"], [])
+            agenda = self.success(
+                self.admin, f"agenda?from={tomorrow.date()}&to={tomorrow.date() + timedelta(days=1)}")
+            self.assertEqual([(o["id"], o["production_stage"], o["due_local"]) for o in agenda],
+                             [(detail["id"], stage, payload["due_local"])])
+
+        check_stage(order, "received", "sewing")
+        self.assertEqual(self.success(self.admin, "orders?state=today")["orders"], [])
         self.assertEqual(order["total_minor"],10000)
         self.assertEqual(order["balance_minor"],5000)
         self.assertEqual(self.success(self.admin,"orders",payload)["id"],order["id"])
@@ -143,6 +156,8 @@ class OperativoTests(unittest.TestCase):
                                                        "reason":"Fecha confirmada","exception":True})
         self.assertTrue(self.success(self.admin,"notifications")[-1]["resolved_at"])
         self.assertEqual(self.admin.request(key+"/status",{"version":order["version"],"state":"ready"})[0],409)
+        order = self.success(self.admin, key + "/status", {"version": order["version"], "state": "work"})
+        check_stage(order, "sewing", "received")
         first,second=(unit["id"] for unit in order["units"])
         order=self.success(self.admin,key+"/unit/"+str(first),{"version":order["version"],"action":"assign",
             "user_id":person,"garment_id":order["garments"][0]["id"]})
@@ -161,6 +176,7 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual((result["completed"],result["value_minor"]),(2,10000))
         order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"review"})
         order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"ready","location_id":ready_location})
+        check_stage(order, "ready", "sewing")
         self.assertEqual({g["code"] for g in order["garments"]},{"B-03"})
         self.assertEqual(self.admin.request(key+"/delivery",{"version":order["version"]})[0],422)
         pay={"version":order["version"],"kind":"settlement","amount_minor":5000,"method":"transfer",
@@ -174,6 +190,7 @@ class OperativoTests(unittest.TestCase):
         once=self.success(self.admin,key+"/delivery",{"version":order["version"]})
         twice=self.success(self.admin,key+"/delivery",{"version":order["version"]})
         self.assertEqual(once,twice)
+        check_stage(once, "delivered", "ready")
         self.assertEqual(once["state"],"delivered")
         self.assertTrue(all(g["delivered_at"] and g["location_id"] is None for g in once["garments"]))
         earlier=self.success(self.admin,"sales?date="+prior.date().isoformat())

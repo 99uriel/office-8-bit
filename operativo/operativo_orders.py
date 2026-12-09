@@ -4,7 +4,7 @@ import re
 import secrets
 
 from .operativo_store import (
-    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, number,
+    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, local_now, number,
     one, request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
@@ -14,6 +14,13 @@ ORDER_LIST = """SELECT o.id, o.state, o.due_local, o.due_at, o.created_at, c.nam
     (SELECT group_concat(DISTINCT l.code) FROM garments g JOIN locations l ON g.location_id=l.id
         WHERE g.order_id=o.id AND g.delivered_at IS NULL) AS locations
     FROM orders o JOIN clients c ON c.id=o.client_id"""
+PRODUCTION_STATES = {
+    "received": ("pending",),
+    "sewing": ("work", "ironing", "review"),
+    "ready": ("ready",),
+    "delivered": ("delivered",),
+}
+PRODUCTION_STAGE = {state: stage for stage, states in PRODUCTION_STATES.items() for state in states}
 ORDER_VERSION = "El pedido cambió. Abre su versión actual antes de continuar."
 
 
@@ -32,7 +39,7 @@ def search_orders(db, user, query):
     require(user, "orders.read")
     search = text(query.get("q", ""), "búsqueda", 100, required=False)
     state = query.get("state", "all")
-    if state not in {"all", "pending", "ready", "late", "today"}:
+    if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
     scope_clause, scope_args = assigned_scope(user)
     conditions = [scope_clause]
@@ -51,13 +58,15 @@ def search_orders(db, user, query):
         conditions.append("(" + " OR ".join(search_terms) + ")")
     if state == "pending":
         conditions.append(f"{OPEN} AND o.state<>'ready'")
-    elif state == "ready":
-        conditions.append("o.state='ready'")
+    elif state in PRODUCTION_STATES:
+        matching = PRODUCTION_STATES[state]
+        placeholders = ",".join("?" for _ in matching)
+        conditions.append(f"o.state IN ({placeholders})")
+        params.extend(matching)
     elif state == "late":
         conditions.append(f"{OPEN} AND o.due_at<?")
         params.append(utc_stamp())
     elif state == "today":
-        from operativo_store import local_now
         conditions.append(f"{OPEN} AND substr(o.due_local,1,10)=?")
         params.append(local_now().date().isoformat())
     page = query.get("page", "1")
@@ -72,6 +81,7 @@ def search_orders(db, user, query):
 
 def summarize(order):
     order["folio"] = folio(order["id"])
+    order["production_stage"] = PRODUCTION_STAGE.get(order["state"])
     order["late"] = order["state"] not in ("cancelled", "delivered") and order["due_at"] < utc_stamp()
     return order
 

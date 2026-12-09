@@ -195,3 +195,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué los mensajes de pedido listo, recordatorio de entrega y saldo pendiente desde cada pedido. Las plantillas usan el celular de la ficha y se abren en WhatsApp para revisión y envío manual. Pasaron 98 pruebas y el recorrido de Playwright, que interceptó los enlaces y verificó folio, nombre, fecha, saldo y aviso por celular faltante.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Mostrar las cuatro etapas de producción
+**Mensaje:** Los pedidos y la agenda muestran Recibido, En costura, Listo o Entregado según su estado. Agregué filtros por etapa y un botón para empezar costura desde el detalle. Se conservan los controles de revisión, ubicación y cobro. Pasaron 98 pruebas y Playwright. Un pedido ficticio recorrió las cuatro etapas y siguió apareciendo en la agenda con su fecha programada.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
