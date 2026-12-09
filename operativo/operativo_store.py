@@ -122,8 +122,8 @@ def database(write=False):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
-        if connection.execute("PRAGMA user_version").fetchone()[0] == 0:
-            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=1;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 2:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=2;\nCOMMIT;")
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection
@@ -150,6 +150,14 @@ def text(value, label, limit, required=True):
     if not isinstance(value, str) or len(value) > limit or "\x00" in value or (required and not value.strip()):
         raise OperativoError(400, f"Revisa el campo {label}.")
     return value.strip()
+
+
+def save_client_measurements(db, client_id, value):
+    measurements = text(value, "medidas", 1200, required=False)
+    db.execute("""INSERT INTO client_measurements(client_id,measurements) VALUES(?,?)
+                  ON CONFLICT(client_id) DO UPDATE SET measurements=excluded.measurements""",
+               (client_id, measurements))
+    return measurements
 
 
 def clean_name(value):

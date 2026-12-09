@@ -5,7 +5,7 @@ import secrets
 
 from .operativo_store import (
     MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, number,
-    one, request_data, require, rows, text, user_access, utc_stamp,
+    one, request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
 OPEN = "o.state NOT IN ('delivered','cancelled')"
@@ -133,7 +133,10 @@ def read_order(db, actor, order_id):
                              FROM payments WHERE order_id=? ORDER BY id""", (order_id,))
     else:
         del order["total_minor"]
-    if "clients.search" not in permissions:
+    if "clients.search" in permissions:
+        snapshot = one(db, "SELECT measurements FROM order_measurements WHERE order_id=?", (order_id,))
+        order["measurements"] = snapshot["measurements"] if snapshot else ""
+    else:
         del order["phone"]
     if "orders.change" in permissions or "reports.read" in permissions:
         order["movements"] = rows(db, """SELECT g.label AS garment,m.event,m.occurred_at,m.reason,u.name AS actor,
@@ -147,6 +150,8 @@ def resolve_client(db, actor, value, now):
     if not isinstance(value, dict):
         raise OperativoError(400, "Completa los datos del cliente.")
     if value.get("id") is not None:
+        if "measurements" in value:
+            raise OperativoError(400, "Actualiza las medidas en la ficha del cliente antes de guardar.")
         client = one(db, "SELECT id FROM clients WHERE id=? AND active=1", (number(value["id"], "cliente"),))
         if client:
             return client["id"]
@@ -161,6 +166,8 @@ def resolve_client(db, actor, value, now):
         raise OperativoError(409, "Ya hay un cliente con ese nombre o celular. Selecciónalo o confirma que es una persona distinta.")
     client_id = db.execute("""INSERT INTO clients(name,name_normalized,phone,created_by,created_at,updated_at)
                  VALUES(?,?,?,?,?,?)""", (name, normalized, phone, actor["id"], now, now)).lastrowid
+    if "measurements" in value:
+        save_client_measurements(db, client_id, value["measurements"])
     audit(db, actor, "client", client_id, "create")
     return client_id
 
@@ -235,6 +242,8 @@ def create_order(db, actor, data):
     order_id = db.execute("""INSERT INTO orders(client_id,created_by,created_at,updated_at,due_at,due_local,total_minor,
               state,notes,request_key,request_hash) VALUES(?,?,?,?,?,?,?,'pending',?,?,?)""",
               (client_id, actor["id"], now, now, moment, local, total, notes, key, digest)).lastrowid
+    db.execute("""INSERT INTO order_measurements(order_id,measurements)
+               SELECT ?,measurements FROM client_measurements WHERE client_id=?""", (order_id, client_id))
     garment_ids = []
     for label in garments:
         garment_id = db.execute("INSERT INTO garments(order_id,label,location_id,created_at,updated_at) VALUES(?,?,?,?,?)",

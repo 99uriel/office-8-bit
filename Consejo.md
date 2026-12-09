@@ -181,3 +181,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Verifiqué la recuperación automática y agregué controles para respaldar y restaurar la configuración, los tableros y los reportes manuales de Marketing. La copia manual sobrevive los guardados normales y restaurarla pide confirmación. Pasaron las 96 pruebas, el recorrido hasta NC Operativo y el recorrido de respaldo y restauración en Edge a 390 px con datos ficticios. La base SQLite conserva su procedimiento de respaldo.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Guardar medidas por cliente
+**Mensaje:** Agregué medidas editables a la ficha de la clienta y una copia independiente en cada pedido nuevo. El campo admite los nombres y las unidades del taller. La operadora puede actualizar la ficha desde Nuevo pedido. Pasaron 98 pruebas en Windows y el recorrido de Playwright desde el mapa. La migración se probó con bases temporales y conserva los pedidos anteriores.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

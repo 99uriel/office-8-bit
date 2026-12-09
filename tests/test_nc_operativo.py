@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import server
-from operativo import operativo_orders
+from operativo import operativo_api, operativo_orders
 from operativo import operativo_store as store
 
 
@@ -49,6 +49,7 @@ class Session:
 
 class OperativoTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(mock.patch.object(operativo_api, "_attempts", {}))
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         private = Path(self.temp.name)
@@ -190,6 +191,73 @@ class OperativoTests(unittest.TestCase):
                 db.backup(target)
                 self.assertEqual(target.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(target.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0],1)
+
+    def test_las_medidas_del_cliente_se_reutilizan_sin_cambiar_pedidos_anteriores(self):
+        self.bootstrap()
+        initial = "Cintura: 72 cm\nLargo: 92 cm"
+        modified = "Cintura: 74 cm\nLargo: 92 cm"
+        user = {"name": "Dirección de prueba", "username": "operadora", "password": "Clave ficticia taller 890",
+                "role": "nancy", "overrides": {}}
+        user_id = self.success(self.admin, "users", user)["id"]
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": user["username"], "password": user["password"]})
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        payload = {
+            "client": {"name": "Cliente de Prueba", "phone": "8120000023", "measurements": initial},
+            "garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "medidas-primer-pedido",
+        }
+        first = self.success(operator, "orders", payload)
+        client_path = f"clients/{first['client_id']}"
+        measurements_path = client_path + "/measurements"
+        self.assertEqual(first["measurements"], initial)
+        self.assertEqual(operator.request(client_path)[0], 403)
+        profile = self.success(operator, measurements_path)
+        self.assertEqual((profile["id"], profile["name"], profile["phone"], profile["measurements"]),
+                         (first["client_id"], "Cliente de Prueba", "8120000023", initial))
+
+        repeat = {**payload, "client": {"id": first["client_id"]}, "request_key": "medidas-segundo-pedido"}
+        second = self.success(operator, "orders", repeat)
+        self.assertEqual(second["measurements"], initial)
+
+        change = {"updated_at": profile["updated_at"], "measurements": modified}
+        self.assertEqual(operator.request(measurements_path, {**change, "measurements": "x" * 1201})[0], 400)
+        self.assertEqual(self.success(operator, measurements_path, change)["measurements"], modified)
+        self.assertEqual(operator.request(measurements_path, change)[0], 409)
+        third = self.success(operator, "orders", {**repeat, "request_key": "medidas-tercer-pedido"})
+        self.assertEqual(third["measurements"], modified)
+        self.assertEqual(self.success(self.admin, client_path)["measurements"], modified)
+        for order in (first, second):
+            self.assertEqual(self.success(operator, f"orders/{order['id']}")["measurements"], initial)
+
+        self.success(self.admin, f"users/{user_id}",
+                     {**user, "password": "", "overrides": {"clients.search": False}})
+        self.assertEqual(operator.request(measurements_path)[0], 403)
+        self.assertNotIn("measurements", self.success(operator, f"orders/{third['id']}"))
+
+    def test_la_migracion_de_medidas_conserva_los_pedidos_previos(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        order = self.success(self.admin, "orders", {
+            "client": {"name": "Cliente de Prueba", "phone": "8120000023"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "medidas-pedido-anterior",
+        })
+        with store.database(write=True) as db:
+            db.execute("DROP TABLE order_measurements")
+            db.execute("DROP TABLE client_measurements")
+            db.execute("PRAGMA user_version=1")
+
+        path = f"clients/{order['client_id']}/measurements"
+        profile = self.success(self.admin, path)
+        self.assertEqual(profile["measurements"], "")
+        self.success(self.admin, path, {"updated_at": profile["updated_at"], "measurements": "Largo: 92 cm"})
+        original = self.success(self.admin, f"orders/{order['id']}")
+        self.assertEqual((original["folio"], original["measurements"]), (order["folio"], ""))
+        with store.database() as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
 
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))
