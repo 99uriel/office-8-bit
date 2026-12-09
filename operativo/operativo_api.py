@@ -10,11 +10,14 @@ from urllib.parse import parse_qs
 from . import operativo_orders as orders
 from . import operativo_reports as reports
 from . import operativo_store as store
+from .operativo_demo import demo_user
 from .operativo_xlsx import sales_workbook
 
 API = "/api/operativo/"
+DEMO_API = "/api/operativo-demo/"
+DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -44,23 +47,27 @@ def require_same_origin(handler):
         raise store.OperativoError(403, "Abre NC Operativo en la dirección local de la oficina.")
 
 
-def read_cookie(handler):
+def read_cookie(handler, name=store.COOKIE):
     cookie = SimpleCookie()
     try:
         cookie.load(handler.headers.get("Cookie", ""))
     except CookieError:
         return None
-    return cookie[store.COOKIE].value if store.COOKIE in cookie else None
+    return cookie[name].value if name in cookie else None
 
 
-def session_result(db, actor, token=None, csrf=None, clear=False):
+def session_result(db, actor, token=None, csrf=None, clear=False, *, demo=False):
+    cookie, cookie_path = (DEMO_COOKIE, DEMO_API) if demo else (store.COOKIE, "/")
     if token is not None:
-        flags = f"{store.COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
+        flags = f"{cookie}={token}; Path={cookie_path}; HttpOnly; SameSite=Strict; Max-Age=43200"
     elif clear:
-        flags = f"{store.COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+        flags = f"{cookie}=; Path={cookie_path}; HttpOnly; SameSite=Strict; Max-Age=0"
     else:
         flags = None
-    result = {"setup": not store.initialized(db), "timezone": str(store.business_zone()), "day": store.local_now().date().isoformat()}
+    result = {"setup": not demo and not store.initialized(db), "timezone": str(store.business_zone()),
+              "day": store.local_now().date().isoformat()}
+    if demo:
+        result["demo"] = True
     if actor:
         result.update({"user": store.public_user(actor), "csrf": csrf or actor.get("csrf")})
     return result, flags
@@ -101,8 +108,12 @@ def office_administrator(handler):
 
 
 def route(handler, write, path, query):
-    endpoint = path.removeprefix(API).rstrip("/")
+    demo = path.startswith(DEMO_API)
+    endpoint = path.removeprefix(DEMO_API if demo else API).rstrip("/")
     try:
+        demo_path = getattr(handler.server, "demo_db_path", None) if demo else None
+        if demo and demo_path is None:
+            raise store.OperativoError(503, "El modo demo no está disponible.")
         args = {key: items[0] for key, items in parse_qs(query, max_num_fields=15).items()}
         if write:
             require_same_origin(handler)
@@ -110,13 +121,18 @@ def route(handler, write, path, query):
         else:
             data = {}
         run_write = write or endpoint in ("home", "notifications")
-        with store.database(write=run_write) as db:
-            actor = store.lookup_session(db, read_cookie(handler))
+        with store.database(write=run_write, path=demo_path) as db:
+            actor = store.lookup_session(db, read_cookie(handler, DEMO_COOKIE if demo else store.COOKIE))
             cookie = None
-            if write and endpoint in ("setup", "login"):
+            if demo and write and endpoint == "start":
+                throttle("demo", handler.client_address[0], 15, 60)
+                actor = demo_user(db)
+                token, csrf = store.new_session(db, actor["id"])
+                response, cookie = session_result(db, actor, token, csrf, demo=True)
+            elif not demo and write and endpoint in ("setup", "login"):
                 response, cookie = start_session(handler, db, endpoint, data)
             elif not write and endpoint == "me":
-                response, cookie = session_result(db, actor)
+                response, cookie = session_result(db, actor, demo=demo)
             else:
                 if not actor:
                     raise store.OperativoError(401, "Inicia sesión para continuar.")
@@ -124,12 +140,13 @@ def route(handler, write, path, query):
                     raise store.OperativoError(403, "Vuelve a cargar la oficina antes de guardar.")
                 if write and endpoint == "logout":
                     db.execute("DELETE FROM sessions WHERE token_hash=?", (actor["token_hash"],))
-                    response, cookie = session_result(db, None, clear=True)
+                    response, cookie = session_result(db, None, clear=True, demo=demo)
                 else:
                     response = operate(db, actor, write, endpoint, data, args)
         if endpoint == "sales/period.xlsx":
             workbook = sales_workbook(response)
-            filename = f"ventas-{response['from']}-a-{response['to']}.xlsx"
+            prefix = "demo-" if demo else ""
+            filename = f"{prefix}ventas-{response['from']}-a-{response['to']}.xlsx"
             handler.send_response(200)
             handler.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
             handler.send_header("Content-Disposition", f'attachment; filename="{filename}"')

@@ -119,6 +119,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--espresso);width:17px;h
 body { background: var(--ivory); }
 .workspace { width: 100%; max-width: 390px; margin: 0 auto; padding: 0; }
 .workspace.wide { max-width: 480px; }
+.demo-banner { position: sticky; top: 0; z-index: 2; background: var(--cream); border-bottom: 1px solid var(--gold); padding: 0 14px; }
+.demo-banner a { color: inherit; padding: 12px 0; }
 .screen { border-radius: 0; min-height: 100dvh; padding: 14px; }
 [hidden] { display: none !important; }
 a.btn, a.menu { text-decoration: none; color: inherit; }

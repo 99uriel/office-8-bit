@@ -9,7 +9,13 @@ export const field = (label, name, value = "", attrs = "") =>
   `<label class="labelgroup">${esc(label)}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 export const pair = (a, b) => `<div class="row between"><span>${a}</span><span>${b}</span></div>`;
 export const brand = (sub = "D E S D E  1 9 9 6") => `<div class="brand"><h1>Nancy Couture</h1><small>${sub}</small></div><hr>`;
-const base = "/operativo";
+export const operativoBase = "/operativo";
+const demoBase = operativoBase+"/demo";
+const pathname = globalThis.location?.pathname;
+export const demo = pathname===demoBase || pathname?.startsWith(demoBase+"/")===true;
+export const base = demo ? demoBase : operativoBase;
+export const apiBase = demo ? "/api/operativo-demo/" : "/api/operativo/";
+const demoLink = `<a class="btn outline" href="${demoBase}">Modo demo</a>`;
 const path = key => key ? `${base}/${key}` : base;
 const link = (title, target, icon = "", css = "dark") =>
   `<a class="btn ${css}" href="${target}" data-page>${icon ? ic(icon) : ""}${title}</a>`;
@@ -62,12 +68,14 @@ const hidden = (name, value) => `<input name="${name}" type="hidden" value="${es
 export const can = (s, permission) => Boolean(s.session?.user?.permissions[permission]);
 
 export function auth(session) {
+  if (demo) return brand() + `<div class="card"><h2>Modo demo</h2><p>Practica con pedidos, clientas y medidas de ejemplo.</p>
+    ${form("start-demo",submit("Comenzar práctica","scissors"))}</div>`;
   const setup = session.setup;
   return brand("NC OPERATIVO · DESDE 1996") + `<div class="card"><h2>${setup ? "Crear cuenta administradora" : "Iniciar sesión"}</h2>${form(setup ? "setup" : "login",
     (setup ? field("Nombre", "name", "", "required autocomplete=name maxlength=100") : "") +
     field("Usuario", "username", "", "required autocomplete=username maxlength=40") +
     field("Contraseña", "password", "", `required type=password maxlength=256 autocomplete=${setup ? "new-password minlength=12" : "current-password"}`) +
-    submit(setup ? "Crear cuenta e iniciar sesión" : "Entrar", "lock"))}</div>`;
+    submit(setup ? "Crear cuenta e iniciar sesión" : "Entrar", "lock"))}</div>` + demoLink;
 }
 
 export function home(s) {
@@ -88,7 +96,7 @@ export function home(s) {
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
-    <hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
+    ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }
 
@@ -196,7 +204,7 @@ export function detail(s) {
   const places=mappedLocations(o);
   const showPayment=o.total_minor!==undefined;
   const canWork=can(s,"services.complete") && !closed;
-  return head("Detalle del pedido","","/operativo/pedidos") + `<div class="card"><small>${esc(o.folio)}</small><h2>${esc(o.name)}</h2>
+  return head("Detalle del pedido","",path("pedidos")) + `<div class="card"><small>${esc(o.folio)}</small><h2>${esc(o.name)}</h2>
     ${o.phone ? `<div class="row">${ic("phone")} ${esc(o.phone)}</div>` : ""}<hr>
     ${pair("<small>Recepción</small>",stamp(o.created_at,s.session.timezone,{dateStyle:"short"}))}
     ${pair("<small>Entrega</small>",localDue(o.due_local))}
@@ -205,7 +213,7 @@ export function detail(s) {
     ${o.state==="ironing" ? "<small>Planchado</small>" : ""}
     ${o.state==="pending" && can(s,"orders.change") ? form("stage",hidden("state","work")+submit("Empezar costura","scissors")) : ""}
     ${measurementsReadout("Medidas del pedido",o.measurements)}
-    ${!closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
+    ${!demo && !closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
     ${pair("<strong>Avance del trabajo</strong>",`<small>${done+(review?1:0)}/${o.units.length+1}</small>`)}
     ${bar((done+(review?1:0))/(o.units.length+1)*100)}
@@ -348,7 +356,7 @@ export function salesReports(s) {
         field("Fecha del gasto","date",expenseDate,"type=date required")+
         field("Monto (MXN)","amount","","inputmode=decimal required")+submit("Guardar gasto","wallet","soft"))}
     </details>` : ""}
-    <a class="btn outline" href="/api/operativo/sales/period.xlsx?${esc(download)}" download>Descargar Excel</a>
+    <a class="btn outline" href="${apiBase}sales/period.xlsx?${esc(download)}" download>Descargar Excel</a>
     ${d.days.length ? `<table class="period-report card">
       <caption>Ventas y pedidos por día</caption>
       <thead><tr><th scope="col">Fecha</th><th scope="col">Ventas</th><th scope="col">Pedidos</th></tr></thead>
@@ -408,11 +416,11 @@ export function profile(s) {
   return `<div class="centerstack profile-avatar"><div class="avatar large">${esc(u.name[0])}</div><h2>${esc(u.name)}</h2><small>${esc(u.roleLabel)}</small></div><hr>
     ${section("MIS FUNCIONES HABILITADAS")}${enabled.map(key=>`<div class="row">${ic("check","green")}<span>${esc(u.permissions[key])}</span></div>`).join("") || "<small>El administrador puede habilitar funciones para tu cuenta.</small>"}<hr>
     ${preferenceSlot("Preferencias de notificaciones","bell",form("preferences",`<label class="choice"><input name="notices" type="checkbox"${plus(u.notices)}>Mostrar avisos internos</label>${submit("Guardar preferencia","","soft")}`))}
-    ${preferenceSlot("Cambiar contraseña","lock",form("password",field("Contraseña actual","current","","required type=password autocomplete=current-password")+
+    ${demo ? "" : preferenceSlot("Cambiar contraseña","lock",form("password",field("Contraseña actual","current","","required type=password autocomplete=current-password")+
       field("Contraseña nueva","password","","required type=password minlength=12 maxlength=256 autocomplete=new-password")+submit("Cambiar contraseña","lock","soft")))}
-    ${preferenceSlot("Ayuda","help",`<p>Busca un pedido por folio si la cámara no está disponible. Puedes descargar el ticket antes de abrir WhatsApp.</p>`)}
-    <button type="button" data-do="logout" class="card profile-option"><span class="row">${ic("logout")}<span class="grow">Cerrar sesión</span>${ic("chevron")}</span></button>
-    ${can(s,"office.admin") ? `<a class="card order-link" href="/">Abrir NC ADMIN</a>`:""}
+    ${preferenceSlot("Ayuda","help",`<p>Busca un pedido por folio si la cámara no está disponible.${demo?"":" Puedes descargar el ticket antes de abrir WhatsApp."}</p>`)}
+    ${demo ? "" : `<button type="button" data-do="logout" class="card profile-option"><span class="row">${ic("logout")}<span class="grow">Cerrar sesión</span>${ic("chevron")}</span></button>`}
+    ${!demo && can(s,"office.admin") ? `<a class="card order-link" href="/">Abrir NC ADMIN</a>`:""}
     ${can(s,"reports.read") ? menu("wallet","Ventas y clientes","Historial y cobros",path("admin")) : ""}
     ${can(s,"settings.manage") ? settings(s) : ""}
     ${can(s,"users.manage") ? users(s) : ""}
@@ -454,7 +462,7 @@ function users(s) {
 
 export function admin(s) {
   const d = s.data;
-  return head("Ventas y clientes","wallet") + `<a class="btn ghost" href="/">Volver a NC ADMIN</a>
+  return head("Ventas y clientes","wallet") + `${demo?"":'<a class="btn ghost" href="/">Volver a NC ADMIN</a>'}
     ${dateField(d.day)}<div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(money(d.received_minor),"Cobros del día")}
       ${kpi(money(d.new_balance_minor),"Saldo de pedidos nuevos")}${kpi(money(d.history.balance_minor),"Cartera por cobrar")}</div>
     ${link("Ver movimientos y corte",path("ventas")+"?date="+d.day,"wallet","outline")}
@@ -478,7 +486,7 @@ function clientView(s,c) {
 export function ticket(t, s) {
   return head("Nota de servicio","",path(`pedidos/${t.order_id}`)) + `<div class="ticket" id="ticket">
     <div class="centerstack">${ic("scissors","lg")}<h1>Nancy Couture</h1><small>D E S D E  1 9 9 6</small>
-    <strong>${t.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO"}</strong><small>Folio ${esc(t.folio)} · V${t.version}</small></div><hr>
+    <strong>${demo?"DEMO · ":""}${t.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO"}</strong><small>Folio ${esc(t.folio)} · V${t.version}</small></div><hr>
     <p><strong>Cliente:</strong> ${esc(t.name)}</p><p><strong>Celular:</strong> ${esc(t.phone)}</p>
     <p><strong>Recepción:</strong> ${stamp(t.received_at,s.session.timezone,{dateStyle:"short"})} · ${t.garments} prendas</p><hr>
     <table><thead><tr><th>Cant.</th><th>Servicio</th><th>P.U.</th><th>Total</th></tr></thead>
@@ -489,6 +497,6 @@ export function ticket(t, s) {
     <div class="card soft centerstack"><small>FECHA DE ENTREGA</small><h3>${esc(t.due_local.slice(0,10))}</h3><strong>${esc(t.due_local.slice(11,16))}</strong></div>
     <div class="qr-placeholder"><canvas id="ticket-qr" aria-label="QR del pedido"></canvas></div>
     <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
-    ${action("Descargar ticket","download-ticket","image","soft")}${action("Compartir por WhatsApp","share-ticket","","outline")}
+    ${action("Descargar ticket","download-ticket","image","soft")}${demo?"":action("Compartir por WhatsApp","share-ticket","","outline")}
     ${link("Volver al inicio",base,"house","ghost")}`;
 }

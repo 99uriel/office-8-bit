@@ -7,6 +7,7 @@ import sqlite3
 import ssl
 import subprocess
 import sys
+import tempfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -173,7 +174,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_json(500, {"error": "No se pudo completar la operación."})
 
     def log_request(self, code="-", size="-"):
-        if self.path.startswith(operativo_api.API):
+        if self.path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.log_message('"%s /api/operativo" %s %s', self.command, code, size)
         else:
             super().log_request(code, size)
@@ -216,7 +217,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if not self.allowed_host():
             self.send_json(403, {"error": "Usa la dirección local del tablero."})
-        elif path.startswith(operativo_api.API):
+        elif path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.operativo_request(False, path, query)
         elif operativo_api.SHELL.fullmatch(path):
             self.path = "/operativo/index.html"
@@ -247,7 +248,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if not self.allowed_host():
             self.send_json(403, {"error": "Usa la dirección local del tablero."})
-        elif path.startswith(operativo_api.API):
+        elif path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.operativo_request(True, path, query)
         elif self.protect_office(path):
             return
@@ -522,8 +523,10 @@ def main():
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(args.nc_cert, args.nc_clave)
-    with ThreadingHTTPServer((bind, port), CoutureHandler) as server:
+    with (tempfile.TemporaryDirectory(prefix="nc-demo-") as demo_dir,
+          ThreadingHTTPServer((bind, port), CoutureHandler) as server):
         server.operativo_origin = args.nc_origen
+        server.demo_db_path = Path(demo_dir) / "demo.sqlite3"
         if tls:
             server.socket = tls.wrap_socket(server.socket, server_side=True)
         url = args.nc_origen or f"http://127.0.0.1:{server.server_port}"

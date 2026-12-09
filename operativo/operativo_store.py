@@ -117,9 +117,10 @@ def due_date(value, exception=False):
 
 
 @contextmanager
-def database(write=False):
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DB_PATH, timeout=5)
+def database(write=False, *, path=None):
+    path = DB_PATH if path is None else path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path, timeout=5)
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")

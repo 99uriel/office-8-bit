@@ -66,6 +66,7 @@ class OperativoTests(unittest.TestCase):
         server.STATE_FILES["nancy"] = str(snapshot)
         self.addCleanup(server.STATE_FILES.__setitem__, "nancy", self.original_state)
         listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        listener.demo_db_path = private / "demo.sqlite3"
         thread = threading.Thread(target=listener.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(listener.server_close)
@@ -84,6 +85,52 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "setup", {"username": "uriel", "name": "Uriel", "password": password})
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
+
+    def test_el_modo_demo_aisla_datos_y_sesion_de_la_oficina(self):
+        demo = "/api/operativo-demo/"
+        self.success(self.admin, "/operativo/demo/pedidos")
+        visitor = self.success(self.admin, demo + "me")
+        self.assertTrue(visitor["demo"])
+        self.assertFalse(visitor["setup"])
+        self.assertNotIn("user", visitor)
+        self.assertEqual(self.admin.request(demo + "orders")[0], 401)
+
+        practice = self.success(self.admin, demo + "start", {})
+        self.assertTrue(practice["demo"])
+        self.assertIn("user", practice)
+        demo_csrf = practice["csrf"]
+        example_orders = self.success(self.admin, demo + "orders")["orders"]
+        self.assertTrue(example_orders)
+        examples = [self.success(self.admin, demo + f"orders/{order['id']}") for order in example_orders]
+        self.assertTrue(any(order["measurements"] for order in examples))
+        self.assertFalse(store.DB_PATH.exists())
+        self.assertEqual(self.admin.request("orders")[0], 401)
+
+        self.bootstrap()
+        real_csrf = self.admin.csrf
+        self.assertNotEqual(real_csrf, demo_csrf)
+        self.assertEqual(Session(self.origin).request(demo + "orders")[0], 401)
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        payload = {
+            "client": {"name": "Clienta de control", "phone": "8120000071"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "pedido-control-aislamiento",
+        }
+        original = self.success(self.admin, "orders", payload)
+        sandbox_payload = {**payload, "client": {"name": "Clienta nueva de práctica", "phone": "8120000072"}}
+        self.assertEqual(self.admin.request(demo + "orders", sandbox_payload)[0], 403)
+        self.admin.csrf = demo_csrf
+        self.assertEqual(self.admin.request("orders", sandbox_payload)[0], 403)
+        sandbox_order = self.success(self.admin, demo + "orders", sandbox_payload)
+        self.assertEqual(sandbox_order["name"], "Clienta nueva de práctica")
+        real_orders = self.success(self.admin, "orders")["orders"]
+        self.assertEqual([order["name"] for order in real_orders], [original["name"]])
+
+        self.success(self.admin, demo + "logout", {})
+        self.assertEqual(self.admin.request(demo + "orders")[0], 401)
+        self.assertEqual(self.success(self.admin, "me")["user"]["username"], "uriel")
+        self.assertEqual(self.success(self.admin, f"orders/{original['id']}"), original)
 
     def test_las_imagenes_privadas_se_leen_fuera_de_web_con_acceso_admin(self):
         self.bootstrap()
