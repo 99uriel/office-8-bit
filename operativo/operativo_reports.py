@@ -1,10 +1,10 @@
 """Agenda, summaries and daily cash journal from the operational records."""
 import sqlite3
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
-    OperativoError, audit, business_day, clean_name, clean_phone, day_bounds, local_now, number, one,
+    OperativoError, audit, business_day, business_zone, clean_name, clean_phone, day_bounds, local_now, number, one,
     require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
@@ -110,6 +110,43 @@ def daily(db, actor, day):
         "closure": one(db, """SELECT c.*,u.name AS actor FROM cash_closures c JOIN users u ON u.id=c.actor_id
                              WHERE business_day=?""", (day.isoformat(),)),
         "updated_at": utc_stamp(),
+    }
+
+
+def sales_period(db, actor, query):
+    require(actor, "sales.read")
+    period = query.get("period", "day")
+    anchor = business_day(query.get("date", local_now().date().isoformat()))
+    if period == "day":
+        start_day = end_day = anchor
+    elif period == "week":
+        start_day = anchor - timedelta(days=anchor.weekday())
+        end_day = start_day + timedelta(days=6)
+    elif period == "month":
+        start_day = anchor.replace(day=1)
+        next_month = (start_day.replace(day=28) + timedelta(days=4)).replace(day=1)
+        end_day = next_month - timedelta(days=1)
+    elif period == "custom":
+        start_day = business_day(query.get("from"))
+        end_day = business_day(query.get("to"))
+        if end_day < start_day:
+            raise OperativoError(400, "La fecha final debe ser igual o posterior a la fecha inicial.")
+    else:
+        raise OperativoError(400, "Selecciona un periodo válido.")
+    start, end = day_bounds(start_day, end_day + timedelta(days=1))
+    zone = business_zone()
+    totals = {}
+    for row in db.execute("""SELECT created_at,total_minor FROM orders
+                           WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (start, end)):
+        day = datetime.fromisoformat(row["created_at"]).astimezone(zone).date().isoformat()
+        count, sales = totals.get(day, (0, 0))
+        totals[day] = count + 1, sales + row["total_minor"]
+    return {
+        "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
+        "new_orders": sum(count for count, _ in totals.values()),
+        "contracted_minor": sum(sales for _, sales in totals.values()),
+        "days": [{"day": day, "new_orders": count, "contracted_minor": sales}
+                 for day, (count, sales) in sorted(totals.items())],
     }
 
 

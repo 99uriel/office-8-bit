@@ -52,6 +52,10 @@ Desde el detalle de un pedido recibido, pulsa **Empezar costura**. Para marcarlo
 - **WhatsApp.** En el detalle de un pedido abierto, despliega **WhatsApp**. Puedes recordar la entrega, avisar cuando el pedido esté listo o recordar el saldo pendiente. WhatsApp abre el mensaje preparado para que puedas revisarlo y enviarlo. [Ayuda de WhatsApp](https://faq.whatsapp.com/5913398998672934/?locale=es_LA)
 - **Historial.** El ticket conserva su importe al momento de emitirlo. El detalle del pedido muestra los movimientos y el saldo vigentes. Los cobros se revierten mediante movimientos auditados.
 
+## Reportes de ventas
+
+Desde **Ventas del día**, abre **Reportes por periodo**. Puedes consultar el día, la semana de lunes a domingo, el mes o dos fechas a elegir. El reporte cuenta los pedidos registrados en el periodo y suma sus importes en MXN. Los cancelados quedan fuera. La gráfica carga con el servidor local y **Descargar Excel** descarga el mismo rango con los totales y el desglose diario.
+
 ## Datos y rutas
 
 | Dato | Fuente que comparten Operativo y Admin |

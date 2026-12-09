@@ -202,3 +202,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Los pedidos y la agenda muestran Recibido, En costura, Listo o Entregado según su estado. Agregué filtros por etapa y un botón para empezar costura desde el detalle. Se conservan los controles de revisión, ubicación y cobro. Pasaron 98 pruebas y Playwright. Un pedido ficticio recorrió las cuatro etapas y siguió apareciendo en la agenda con su fecha programada.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Consultar y exportar reportes por periodo
+**Mensaje:** Ventas incluye reportes de día, semana, mes o fechas elegidas, con gráfica local y exportación XLSX. El Excel usa el mismo cálculo de pedidos y ventas, sin pedidos cancelados. Pasaron las 99 pruebas y Playwright. Microsoft Excel abrió una exportación de prueba y leyó sus importes como números. La ganancia se integrará al registrar gastos.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

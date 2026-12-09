@@ -288,6 +288,7 @@ export function sales(s) {
   const movements = d.movements.filter(m=>!(folded.has(m.order_id) && initial.get(m.order_id)===m)).map(m=>
     m.kind==="order" && folded.has(m.order_id) ? {...initial.get(m.order_id),total_minor:m.total_minor,combined:true} : m);
   return head("Ventas del día") + `<div class="row between"><small>${fmt(d.day,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</small>${dateField(d.day)}</div>
+    ${link("Reportes por periodo",path("ventas/reportes")+"?date="+d.day,"wallet","outline")}
     <div class="card dark sales-total"><small class="gold">VENTAS REGISTRADAS</small><div class="kpi big">${money(d.contracted_minor)}</div><small>${d.new_orders} nuevos pedidos</small>
     <hr>${pair("Dinero recibido",`<strong>${money(d.received_minor)}</strong>`)}${pair("Saldo de pedidos nuevos",`<strong>${money(d.new_balance_minor)}</strong>`)}</div>
     <div class="grid2"><div class="card">${ic("cash")}<small>Efectivo</small><h2>${money(d.cash_minor)}</h2></div>
@@ -304,6 +305,38 @@ export function sales(s) {
       ${field(close?"Motivo de corrección":"Notas","notes","","maxlength=500")}${submit("Guardar corte","calc","soft")}`)}</details>` : ""}
     ${can(s,"services.complete")?link("Servicios realizados",path("servicios"),"scissors","outline"):""}
     <small class="center">Actualizado a las ${clock(d.updated_at,s.session.timezone)}</small>`;
+}
+
+export function salesReports(s) {
+  const d=s.data, custom=d.period==="custom";
+  const dates={day:"2-digit",month:"2-digit",year:"numeric"};
+  const range=d.from===d.to?fmt(d.from,dates):`${fmt(d.from,dates)} al ${fmt(d.to,dates)}`;
+  const periods=[['day','Día'],['week','Semana'],['month','Mes'],['custom','Fechas a elegir']];
+  const download=new URLSearchParams(custom?{period:d.period,from:d.from,to:d.to}:{period:d.period,date:d.date ?? d.from});
+  const peakSales=Math.max(1,...d.days.map(row=>row.contracted_minor));
+  const peakOrders=Math.max(1,...d.days.map(row=>row.new_orders));
+  return head("Reportes de ventas","wallet",path("ventas")) + form("filter-sales",`
+    <div class="labelgroup"><label for="sales-period">Periodo</label><select id="sales-period" name="period">${periods.map(([value,label])=>
+      `<option value="${value}" ${value===d.period?"selected":""}>${label}</option>`).join("")}</select></div>
+    <fieldset class="unboxed" data-report-period="anchor" ${custom?"hidden disabled":""}>
+      ${field("Fecha de referencia","date",d.date ?? d.to,"type=date required")}
+    </fieldset>
+    <fieldset class="unboxed" data-report-period="custom" ${custom?"":"hidden disabled"}>
+      <div class="grid2">${field("Desde","from",d.from,"type=date required")}${field("Hasta","to",d.to,"type=date required")}</div>
+    </fieldset>
+    ${submit("Aplicar filtros","search","outline")}`) + `
+    <p>${range}</p>
+    <div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}</div>
+    <a class="btn outline" href="/api/operativo/sales/period.xlsx?${esc(download)}" download>Descargar Excel</a>
+    ${d.days.length ? `<table class="period-report card">
+      <caption>Ventas y pedidos por día</caption>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Ventas</th><th scope="col">Pedidos</th></tr></thead>
+      <tbody>${d.days.map(row=>`<tr>
+        <th scope="row"><time datetime="${esc(row.day)}">${fmt(row.day,dates)}</time></th>
+        <td>${money(row.contracted_minor)}${bar(row.contracted_minor/peakSales*100)}</td>
+        <td>${esc(row.new_orders)}${bar(row.new_orders/peakOrders*100)}</td>
+      </tr>`).join("")}</tbody>
+    </table>` : empty("Sin ventas en este periodo")}`;
 }
 
 export function services(s) {
