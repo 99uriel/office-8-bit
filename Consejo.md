@@ -160,3 +160,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Extraje los estilos de diálogos, actividad y Marketing a web/office-panels.css. La oficina conserva las mismas reglas en el mismo orden. Pasaron las 92 pruebas, el recorrido de Playwright y una prueba móvil del editor y Marketing en una copia temporal.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Separar el editor de la oficina
+**Mensaje:** Pasé controles, borrador y guardado del editor a web/office-editor.js. La configuración compartida y las conexiones siguen en web/office.js. Pasaron las 92 pruebas, Playwright y el recorrido móvil del editor con vista previa, guardado, recarga y Marketing.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
