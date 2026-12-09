@@ -438,6 +438,29 @@ screen.addEventListener("submit",event=>{
       render();
       screen.querySelector('[name="period"]').focus();
     },
+    "register-expense":async()=>{
+      const category=fields.category.trim();
+      if (!category) throw new Error("Indica la categoría del gasto.");
+      const cycle=loadCycle;
+      const payload=withKey("register-expense",{
+        category,date:fields.date,amount_minor:positiveAmount(fields.amount,"el monto del gasto")
+      });
+      await api("sales/expenses",payload);
+      requestKeys.delete("register-expense");
+      if (cycle!==loadCycle) return;
+      form.reset();
+      let report;
+      try { report=await requestSalesPeriod(state.query); }
+      catch {
+        if (cycle===loadCycle) tell("Gasto registrado. Aplica los filtros para actualizar el reporte.",true);
+        return;
+      }
+      if (cycle!==loadCycle) return;
+      state.data=report;
+      render();
+      screen.querySelector("#expense-entry summary")?.focus();
+      tell(fields.date<report.from || fields.date>report.to?"Gasto registrado fuera del periodo mostrado.":"Gasto registrado.");
+    },
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{
       await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at,measurements:fields.measurements});

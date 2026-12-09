@@ -322,6 +322,7 @@ export function salesReports(s) {
   const d=s.data, custom=d.period==="custom";
   const dates={day:"2-digit",month:"2-digit",year:"numeric"};
   const range=d.from===d.to?fmt(d.from,dates):`${fmt(d.from,dates)} al ${fmt(d.to,dates)}`;
+  const expenseDate=s.session.day>=d.from && s.session.day<=d.to?s.session.day:d.to;
   const periods=[['day','Día'],['week','Semana'],['month','Mes'],['custom','Fechas a elegir']];
   const download=new URLSearchParams(custom?{period:d.period,from:d.from,to:d.to}:{period:d.period,date:d.date ?? d.from});
   const peakSales=Math.max(1,...d.days.map(row=>row.contracted_minor));
@@ -337,7 +338,16 @@ export function salesReports(s) {
     </fieldset>
     ${submit("Aplicar filtros","search","outline")}`) + `
     <p>${range}</p>
-    <div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}</div>
+    <div class="grid2 report-totals">
+      ${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}
+      ${kpi(money(d.expense_minor),"Gastos del periodo")}${kpi(money(d.profit_minor),"Ganancia del periodo",d.profit_minor<0?"red":"")}
+    </div>
+    <small>La ganancia es lo vendido menos los gastos registrados del periodo.</small>
+    ${can(s,"expenses.manage") ? `<details class="card" id="expense-entry"><summary><strong>Registrar gasto</strong></summary>
+      ${form("register-expense",field("Categoría","category","","required maxlength=80")+
+        field("Fecha del gasto","date",expenseDate,"type=date required")+
+        field("Monto (MXN)","amount","","inputmode=decimal required")+submit("Guardar gasto","wallet","soft"))}
+    </details>` : ""}
     <a class="btn outline" href="/api/operativo/sales/period.xlsx?${esc(download)}" download>Descargar Excel</a>
     ${d.days.length ? `<table class="period-report card">
       <caption>Ventas y pedidos por día</caption>
@@ -347,7 +357,13 @@ export function salesReports(s) {
         <td>${money(row.contracted_minor)}${bar(row.contracted_minor/peakSales*100)}</td>
         <td>${esc(row.new_orders)}${bar(row.new_orders/peakOrders*100)}</td>
       </tr>`).join("")}</tbody>
-    </table>` : empty("Sin ventas en este periodo")}`;
+    </table>` : empty("Sin ventas en este periodo")}
+    <section class="stack expense-groups" aria-labelledby="expense-groups-title">
+      <h3 id="expense-groups-title">Gastos por categoría</h3>
+      ${d.expenses.map(group=>slot(`${esc(group.category)} · ${money(group.amount_minor)}`,`<div class="stack">
+        ${group.entries.map(entry=>pair(`<time datetime="${esc(entry.date)}">${fmt(entry.date,dates)}</time>`,money(entry.amount_minor))).join("")}
+      </div>`)).join("") || "<p>Sin gastos en este periodo.</p>"}
+    </section>`;
 }
 
 export function salesBalances(s) {

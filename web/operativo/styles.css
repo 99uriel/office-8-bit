@@ -78,6 +78,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--espresso);width:17px;h
 .period-report th,.period-report td{padding:8px 5px;border-bottom:1px solid var(--cream);overflow-wrap:anywhere}
 .period-report th:nth-child(2){width:44%}
 .period-report .bar{margin-top:4px}
+.report-totals .kpi{font-size:24px;overflow-wrap:anywhere}
+.expense-groups summary{overflow-wrap:anywhere}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .day{border:0;background:var(--paper);border-radius:7px;display:grid;justify-items:center;gap:5px;padding:7px 2px;color:var(--espresso)}
 .day.active{background:var(--espresso);color:var(--ivory)}

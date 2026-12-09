@@ -46,6 +46,7 @@ PERMISSIONS = {
     "agenda.read": "Consultar agenda",
     "sales.read": "Consultar ventas y cobros",
     "cash.close": "Registrar cortes de caja",
+    "expenses.manage": "Registrar gastos del taller",
     "notifications.read": "Consultar notificaciones",
     "reports.read": "Consultar reportes administrativos",
 }
@@ -122,8 +123,8 @@ def database(write=False):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
-        if connection.execute("PRAGMA user_version").fetchone()[0] < 2:
-            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=2;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 3:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=3;\nCOMMIT;")
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection

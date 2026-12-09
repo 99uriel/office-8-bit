@@ -60,6 +60,10 @@ Desde el detalle de un pedido recibido, pulsa **Empezar costura**. Para marcarlo
 
 Desde **Ventas del día**, abre **Reportes por periodo**. Puedes consultar el día, la semana de lunes a domingo, el mes o dos fechas a elegir. El reporte cuenta los pedidos registrados en el periodo y suma sus importes en MXN. Los cancelados quedan fuera. La gráfica carga con el servidor local y **Descargar Excel** descarga el mismo rango con los totales y el desglose diario.
 
+## Gastos del taller
+
+En **Reportes por periodo**, abre **Registrar gasto** y captura su categoría, fecha y monto. En el mismo reporte se muestran los gastos agrupados por categoría. La ganancia del periodo se calcula con las ventas contratadas menos los gastos registrados en esas fechas. El Excel incluye los importes del reporte.
+
 ## Saldos por clienta
 
 Desde **Ventas del día**, abre **Saldos pendientes**. Cada ficha agrupa los pedidos con saldo y permite consultar el folio y el importe pendiente de cada uno. Un pedido entregado con saldo sigue apareciendo hasta que se liquide. Los pedidos cancelados quedan fuera y los cobros revertidos dejan de descontarse del saldo.

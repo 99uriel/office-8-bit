@@ -162,6 +162,17 @@ CREATE TABLE IF NOT EXISTS cash_closures (
     notes TEXT NOT NULL,
     closed_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY,
+    category TEXT NOT NULL,
+    expense_date TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    request_key TEXT NOT NULL UNIQUE,
+    request_hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS expenses_date ON expenses(expense_date);
 CREATE TABLE IF NOT EXISTS audit (
     id INTEGER PRIMARY KEY,
     actor_id INTEGER NOT NULL REFERENCES users(id),
