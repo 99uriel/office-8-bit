@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import server
-from operativo import operativo_api, operativo_orders
+from operativo import operativo_api, operativo_orders, operativo_reports
 from operativo import operativo_store as store
 
 
@@ -212,6 +212,47 @@ class OperativoTests(unittest.TestCase):
                 db.backup(target)
                 self.assertEqual(target.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(target.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0],1)
+
+    def test_los_recordatorios_distinguen_hoy_manana_y_fechas_atrasadas(self):
+        self.bootstrap()
+        now = datetime(2026, 12, 10, 12, tzinfo=store.business_zone())
+        created = store.utc_stamp((now - timedelta(days=4)).astimezone(store.UTC))
+        deliveries = {
+            "pasado": (-1, 16, "work"),
+            "hoy_listo": (0, 9, "ready"),
+            "hoy_pendiente": (0, 16, "pending"),
+            "manana": (1, 10, "pending"),
+            "despues": (2, 10, "pending"),
+            "cancelado": (0, 9, "cancelled"),
+            "entregado": (-1, 9, "delivered"),
+        }
+        orders = {}
+        with store.database(write=True) as db:
+            actor = db.execute("SELECT id FROM users WHERE role='admin'").fetchone()["id"]
+            client = db.execute(
+                """INSERT INTO clients(name,name_normalized,phone,created_by,created_at,updated_at)
+                   VALUES('Cliente de prueba','cliente de prueba','5500000000',?,?,?)""",
+                (actor, created, created),
+            ).lastrowid
+            for label, (offset, hour, state) in deliveries.items():
+                due = (now + timedelta(days=offset)).replace(hour=hour)
+                orders[label] = db.execute(
+                    """INSERT INTO orders(client_id,created_by,created_at,updated_at,due_at,due_local,
+                       total_minor,state,request_key,request_hash) VALUES(?,?,?,?,?,?,1000,?,?,?)""",
+                    (client, actor, created, created, store.utc_stamp(due.astimezone(store.UTC)),
+                     due.replace(tzinfo=None).isoformat(timespec="minutes"), state, label, "prueba"),
+                ).lastrowid
+
+        with (mock.patch.object(operativo_reports, "local_now", return_value=now),
+              mock.patch.object(operativo_orders, "local_now", return_value=now)):
+            home = self.success(self.admin, "home")
+            self.assertEqual(home["day"], "2026-12-10")
+            expected = {"today": ("hoy_listo", "hoy_pendiente"), "tomorrow": ("manana",), "overdue": ("pasado",)}
+            for filter_name, labels in expected.items():
+                with self.subTest(filter_name=filter_name):
+                    self.assertEqual(home["metrics"][filter_name], len(labels))
+                    filtered = self.success(self.admin, f"orders?state={filter_name}")["orders"]
+                    self.assertCountEqual([order["id"] for order in filtered], [orders[label] for label in labels])
 
     def test_las_ventas_por_periodo_coinciden_con_el_excel(self):
         self.bootstrap()

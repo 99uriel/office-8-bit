@@ -209,3 +209,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Ventas incluye reportes de día, semana, mes o fechas elegidas, con gráfica local y exportación XLSX. El Excel usa el mismo cálculo de pedidos y ventas, sin pedidos cancelados. Pasaron las 99 pruebas y Playwright. Microsoft Excel abrió una exportación de prueba y leyó sus importes como números. La ganancia se integrará al registrar gastos.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Avisar de las entregas al abrir
+**Mensaje:** Inicio muestra y enlaza las entregas de hoy, mañana y de fechas pasadas. Los conteos y filtros usan el día del taller y excluyen pedidos entregados o cancelados. Pasaron 100 pruebas y Playwright. Una prueba fijada al 10 de diciembre comprobó los folios de cada lista.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

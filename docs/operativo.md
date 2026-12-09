@@ -38,6 +38,10 @@ En **Nuevo pedido**, puedes capturar las medidas al registrar una clienta nueva.
 
 Cada pedido guarda una copia de las medidas vigentes al crearlo. Los cambios posteriores en la ficha se aplican a pedidos futuros. Desde **Ventas y clientes** también puedes consultar y editar la ficha con los permisos correspondientes.
 
+## Entregas al abrir
+
+Al iniciar NC Operativo, **Inicio** muestra las entregas de hoy, de mañana y las atrasadas. Pulsa un conteo para abrir sus pedidos. Las atrasadas son las pendientes de entrega cuya fecha ya pasó, según el día del taller. Los pedidos entregados o cancelados quedan fuera del recordatorio.
+
 ## Etapas de producción
 
 En **Pedidos**, filtra por **Recibido**, **En costura**, **Listo** o **Entregado**. El detalle del pedido y la agenda muestran la etapa vigente. **En costura** también agrupa los pasos de planchado y revisión. Los atrasos se señalan junto a la etapa.
