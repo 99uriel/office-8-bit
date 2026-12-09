@@ -265,3 +265,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Inicio abre la pantalla del mostrador con nombre y folio de los pedidos listos. Se actualiza cada cinco segundos mientras está visible y retira los entregados. Pasaron 107 pruebas y Playwright. En Edge a 390 y 1280 px, un pedido ficticio apareció al quedar listo y desapareció al entregarlo sin recargar.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Evaluar un servidor MCP para mover tarjetas
+**Mensaje:** Descarté agregar un servidor MCP en esta fase. El SDK oficial admite el transporte local por entrada y salida estándar y agrega dependencias a la librería estándar de Python. FastAPI es opcional. Mantener el protocolo por cuenta propia agregaría trabajo de compatibilidad, permisos de escritura y control de cambios concurrentes. Para este flujo, el tablero ya mueve tarjetas por arrastre o flechas y el servidor valida y guarda el cambio bajo bloqueo. Pasaron 107 pruebas y el recorrido de Playwright. [SDK oficial de MCP para Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/get-started/installation.md)
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
