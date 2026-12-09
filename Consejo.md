@@ -223,3 +223,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué Saldos pendientes en Ventas del día y en la vista administrativa. Agrupa los folios por cliente y muestra el saldo de cada uno. Los pedidos entregados con deuda se conservan hasta liquidarse y los cancelados quedan fuera. Pasaron 101 pruebas y el recorrido en Edge de un cliente a su folio, con datos ficticios.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Buscar y priorizar tarjetas
+**Mensaje:** Agregué búsqueda por título o folio, filtros por etapa, persona y prioridad y fecha límite visible. El tablero ordena las urgentes primero y usa el vencimiento dentro de cada prioridad. Pasaron 104 pruebas y Playwright con tarjetas ficticias, incluido un recorrido a 390 px. El acceso desde el celular sigue pendiente de una prueba física en el PR #45.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

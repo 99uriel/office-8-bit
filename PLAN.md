@@ -64,7 +64,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 - [x] **6. Avisar de las entregas al abrir.** Se distinguen las de hoy, mañana y las atrasadas.
 - [x] **7. Consultar saldos por cliente.** Se ven el total adeudado y los folios que lo componen.
 - [ ] **8. Abrir NC Operativo por Wi-Fi local.** Entra un dispositivo de la misma red con contraseña y queda documentado el acceso.
-- [ ] **9. Buscar y priorizar tarjetas.** Se puede buscar y filtrar, ver la fecha límite y ordenar por urgencia.
+- [x] **9. Buscar y priorizar tarjetas.** Se puede buscar y filtrar, ver la fecha límite y ordenar por urgencia.
 - [ ] **10. Registrar gastos por categoría.** Los gastos del periodo se reflejan en la ganancia.
 - [ ] **11. Probar la operación con datos demo.** Activar y desactivar la demo conserva separados los datos de ejemplo y los reales.
 - [ ] **12. Arrancar con Windows.** El acceso directo apunta al arranque actual y se documenta cómo crearlo.
