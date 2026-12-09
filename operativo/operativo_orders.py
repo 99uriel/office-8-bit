@@ -86,6 +86,14 @@ def search_orders(db, user, query):
     return {"orders": [summarize(row) for row in found[:50]], "more": len(found) > 50}
 
 
+def ready_orders(db, actor):
+    require(actor, "orders.read")
+    condition, args = assigned_scope(actor)
+    ready = rows(db, f"""SELECT o.id,c.name FROM orders o JOIN clients c ON c.id=o.client_id
+                       WHERE o.state='ready' AND {condition} ORDER BY o.due_at,o.id""", args)
+    return {"orders": [dict(order, folio=folio(order["id"])) for order in ready]}
+
+
 def summarize(order):
     order["folio"] = folio(order["id"])
     order["production_stage"] = PRODUCTION_STAGE.get(order["state"])

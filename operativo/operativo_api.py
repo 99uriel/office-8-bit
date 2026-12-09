@@ -17,7 +17,7 @@ API = "/api/operativo/"
 DEMO_API = "/api/operativo-demo/"
 DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin(?:/bitacora)?))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|servicios|notificaciones|perfil|admin(?:/bitacora)?))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -178,6 +178,8 @@ def operate(db, actor, write, endpoint, data, args):
         return orders.search_clients(db, actor, args.get("q", ""))
     if endpoint == "orders":
         return orders.create_order(db, actor, data) if write else orders.search_orders(db, actor, args)
+    if not write and endpoint == "ready":
+        return orders.ready_orders(db, actor)
     if not write and endpoint == "agenda":
         return reports.schedule(db, actor, args)
     if not write and endpoint == "sales":

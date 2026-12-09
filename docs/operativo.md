@@ -52,6 +52,10 @@ En **Pedidos**, filtra por **Recibido**, **En costura**, **Listo** o **Entregado
 
 Desde el detalle de un pedido recibido, pulsa **Empezar costura**. Para marcarlo listo, termina los servicios, confirma la revisión y valida la ubicación física. Desde **Entrega y cobro**, registra la salida cuando se cumplan los requisitos de entrega.
 
+## Pantalla del mostrador
+
+Desde **Inicio**, abre **Listos para recoger** para mostrar los folios y nombres de los pedidos listos. La pantalla se actualiza mientras está abierta. Un pedido desaparece al registrar su entrega. Puedes dejarla abierta en una pantalla del mostrador con una cuenta autorizada para consultar esos pedidos.
+
 ## Uso de cobros y tickets
 
 - **Corte de cobros.** Registra el efectivo contado y separa las transferencias. Los egresos y el fondo de caja requieren su propio registro para calcular un arqueo completo.

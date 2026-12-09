@@ -258,3 +258,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Ventas y clientes muestra la bitácora con folio, fecha, usuario y acción de alta, etapa o cobro. Reutiliza el historial existente y el permiso de reportes administrativos. Pasaron 107 pruebas y Playwright, incluida la verificación de dos actores distintos en un pedido ficticio.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Mostrar pedidos listos para recoger
+**Mensaje:** Inicio abre la pantalla del mostrador con nombre y folio de los pedidos listos. Se actualiza cada cinco segundos mientras está visible y retira los entregados. Pasaron 107 pruebas y Playwright. En Edge a 390 y 1280 px, un pedido ficticio apareció al quedar listo y desapareció al entregarlo sin recargar.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

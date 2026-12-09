@@ -90,7 +90,9 @@ export function home(s) {
       `<a class="card order-link" href="${path("pedidos")}?state=${key}" data-page>
         <strong class="kpi ${key==="overdue" && data[key]>0?"red":""}">${esc(data[key])}</strong><small>${label}</small>
       </a>`).join("")}</nav>
-    <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}${kpi(data.ready,"Listos para recoger")}</div>` : ""}
+    <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}
+      <a class="card order-link" href="${path("listos")}" data-page><strong class="kpi">${esc(data.ready)}</strong><small>Listos para recoger</small></a>
+    </div>` : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
     ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
@@ -98,6 +100,16 @@ export function home(s) {
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
     ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
+}
+
+export function ready(s) {
+  return head("Listos para recoger","box") +
+    `<ul class="pickup-list" id="ready-orders" role="list" aria-live="polite">${readyOrders(s.data.orders)}</ul>`;
+}
+
+export function readyOrders(orders) {
+  return orders.map(order=>`<li class="card"><strong>${esc(order.folio)}</strong><span>${esc(order.name)}</span></li>`).join("")
+    || '<li class="pickup-empty">No hay pedidos listos para recoger.</li>';
 }
 
 const measurementsField = (value, readOnly = false) =>

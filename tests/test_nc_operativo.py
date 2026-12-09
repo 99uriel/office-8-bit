@@ -217,6 +217,7 @@ class OperativoTests(unittest.TestCase):
                              [(detail["id"], stage, payload["due_local"])])
 
         check_stage(order, "received", "sewing")
+        self.assertEqual(self.success(self.admin, "ready")["orders"], [])
         self.assertEqual(self.success(self.admin, "orders?state=today")["orders"], [])
         self.assertEqual(order["total_minor"],10000)
         self.assertEqual(order["balance_minor"],5000)
@@ -231,6 +232,7 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(self.success(self.admin,key+"/tickets",{"kind":"order"})["token"],ticket["token"])
         anonymous=Session(self.origin)
         self.assertEqual(anonymous.request("qr",{"token":ticket["token"]})[0],401)
+        self.assertEqual(anonymous.request("ready")[0], 401)
         self.assertEqual(operator.request("qr",{"token":ticket["token"]})[0],404)
 
         # Move only test timestamps to the previous business day.
@@ -268,6 +270,14 @@ class OperativoTests(unittest.TestCase):
         order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"review"})
         order=self.success(self.admin,key+"/status",{"version":order["version"],"state":"ready","location_id":ready_location})
         check_stage(order, "ready", "sewing")
+        pickup = [{"id": order["id"], "folio": order["folio"], "name": order["name"]}]
+        self.assertEqual(self.success(self.admin, "ready")["orders"], pickup)
+        self.assertEqual(self.success(operator, "ready")["orders"], pickup)
+        unassigned = Session(self.origin)
+        credentials = {"username": "otro-planchado", "password": "Clave ficticia otro planchado 123"}
+        self.success(self.admin, "users", {**credentials, "name": "Planchado sin asignación", "role": "planchado"})
+        self.success(unassigned, "login", credentials)
+        self.assertEqual(self.success(unassigned, "ready")["orders"], [])
         self.assertEqual({g["code"] for g in order["garments"]},{"B-03"})
         self.assertEqual(self.admin.request(key+"/delivery",{"version":order["version"]})[0],422)
         pay={"version":order["version"],"kind":"settlement","amount_minor":5000,"method":"transfer",
@@ -282,6 +292,7 @@ class OperativoTests(unittest.TestCase):
         twice=self.success(self.admin,key+"/delivery",{"version":order["version"]})
         self.assertEqual(once,twice)
         check_stage(once, "delivered", "ready")
+        self.assertEqual(self.success(self.admin, "ready")["orders"], [])
         self.assertEqual(once["state"],"delivered")
         self.assertTrue(all(g["delivered_at"] and g["location_id"] is None for g in once["garments"]))
         earlier=self.success(self.admin,"sales?date="+prior.date().isoformat())
