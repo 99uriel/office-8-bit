@@ -22,7 +22,9 @@ Si Python para Windows carece de la zona configurada, instala el paquete gratuit
 
 ## Acceso desde el celular
 
-Primero crea la cuenta administradora en la PC. Para usar la cámara en un celular, el equipo debe poder llegar a la PC por una red privada y confiar en el certificado HTTPS. El servidor necesita un certificado para el nombre o la IP que se usará en el navegador y su clave privada. Conserva la clave fuera del repositorio.
+Primero crea la cuenta administradora en la PC. El teléfono debe estar en la misma red privada y confiar en el certificado HTTPS. Usa un certificado de servidor PEM que incluya el nombre o la IP exacta del enlace en el campo de nombres alternativos (SAN). Si lo emite una autoridad de certificados privada, verifica su procedencia y agrega únicamente el certificado público de esa autoridad a los dispositivos que usarán la oficina. Conserva la clave privada del servidor fuera del repositorio y en la PC. [Confianza en iPhone](https://support.apple.com/en-us/102390) · [Certificados en Android](https://support.google.com/pixelphone/answer/2844832?hl=es)
+
+Para localizar la IP y resolver problemas de conexión, sigue el [paso a paso del README](../README.md#abrir-nc-operativo-desde-el-celular).
 
 Ejemplo con una IP privada y rutas ilustrativas, después de preparar y confiar en el certificado.
 
