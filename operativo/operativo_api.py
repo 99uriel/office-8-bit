@@ -206,6 +206,8 @@ def operate(db, actor, write, endpoint, data, args):
                 return orders.order_action(db, actor, identifier, action, data, int(item_id) if item_id else None)
         if group == "clients" and not action:
             return reports.edit_client(db, actor, identifier, data) if write else reports.client_account(db, actor, identifier)
+        if group == "clients" and action == "measurements" and not item_id:
+            return reports.client_measurements(db, actor, identifier, data if write else None)
         if group == "users" and write and not action:
             return {"id": store.save_user(db, actor, data, identifier)}
         if group in ("locations", "catalog") and write and not action:

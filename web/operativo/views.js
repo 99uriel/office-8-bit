@@ -86,6 +86,14 @@ export function home(s) {
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }
 
+const measurementsField = (value, readOnly = false) =>
+  `<div class="labelgroup"><label for="client-measurements">Medidas de la clienta</label>
+    <textarea id="client-measurements" name="measurements" maxlength="1200" rows="3"
+      ${readOnly ? 'readonly placeholder="Sin medidas registradas"' : 'placeholder="Ej. Cintura 72 cm"'}>${esc(value)}</textarea></div>`;
+const measurementsReadout = (title, value) => value
+  ? `<div class="card"><strong>${title}</strong><p>${value.split("\n").map(esc).join("<br>")}</p></div>`
+  : "";
+
 export function sale(s) {
   const d=s.draft, sum=total(d), paid=d.kind==="complete" ? sum : d.kind==="advance" ? cents(d.advance) ?? 0 : 0;
   return brand("NC OPERATIVO · DESDE 1996") + `<div class="row"><h2 class="grow">Nuevo pedido</h2>${ic("clipboard")}</div>` +
@@ -94,6 +102,8 @@ export function sale(s) {
       <div class="labelgroup"><label for="client-phone">Celular</label><div class="row">${ic("phone")}<input id="client-phone" name="client_phone" inputmode="tel" value="${esc(d.client_phone)}" required maxlength="35"></div><div id="suggest-phone" class="stack"></div></div>
       <div id="client-selection" class="notice" ${d.client_id ? "" : "hidden"}>Cliente vinculado</div>
       <label class="choice" ${d.duplicate ? "" : "hidden"}><input type="checkbox" name="confirm_new"${plus(d.confirm_new)}>Registrar como una persona distinta</label>
+      ${measurementsField(d.measurements,d.client_id!==null && !can(s,"clients.update"))}
+      ${d.client_id!==null && can(s,"clients.update") ? action("Guardar medidas en la ficha","save-measurements","","outline") : ""}
       <hr>${section("SERVICIOS SOLICITADOS")}
       <div class="stack" id="lines">${d.lines.map((l,i) => `<div class="card line-card">
         ${pair(`<strong>Servicio ${i+1}</strong>`,`<button class="iconbutton" type="button" data-do="remove-line" data-id="${i}" aria-label="Eliminar servicio ${i+1}" ${d.lines.length===1?"disabled":""}>${ic("trash")}</button>`)}
@@ -153,6 +163,7 @@ export function detail(s) {
     ${pair("<small>Recepción</small>",stamp(o.created_at,s.session.timezone,{dateStyle:"short"}))}
     ${pair("<small>Entrega</small>",localDue(o.due_local))}
     ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}</div>
+    ${measurementsReadout("Medidas del pedido",o.measurements)}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
     ${pair("<strong>Avance del trabajo</strong>",`<small>${done+(review?1:0)}/${o.units.length+1}</small>`)}
     ${bar((done+(review?1:0))/(o.units.length+1)*100)}
@@ -353,11 +364,12 @@ export function admin(s) {
 
 function clientView(s,c) {
   return `<div class="card"><h3>${esc(c.name)}</h3><small>${esc(c.phone)}</small>
+    ${measurementsReadout("Medidas vigentes",c.measurements)}
     ${c.orders.map(o=>`<a class="order-link card" href="${path(`pedidos/${o.id}`)}" data-page>${pair(`<strong>${esc(o.folio)}</strong>`,status(o))}
       <small>Total ${money(o.total_minor)} · pagado ${money(o.paid_minor)} · saldo ${money(o.balance_minor)}</small></a>`).join("")}
     ${can(s,"clients.update") ? slot("Editar cliente",form("edit-client",hidden("id",c.id)+hidden("updated_at",c.updated_at)+
       field("Nombre","name",c.name,"required maxlength=120")+field("Celular","phone",c.phone,"required maxlength=35 inputmode=tel")+
-      submit("Guardar ficha","","soft"))) : ""}</div>`;
+      measurementsField(c.measurements)+submit("Guardar ficha","","soft"))) : ""}</div>`;
 }
 
 export function ticket(t, s) {

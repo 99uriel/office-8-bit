@@ -32,6 +32,12 @@ python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' 
 
 En el celular, abre la ruta `/operativo` de ese origen. La cámara y la linterna necesitan permisos y hardware compatibles. La galería y la búsqueda por folio también llevan al pedido. La app incluye un manifiesto y un aviso de desconexión sin guardar fichas en caché. Los avisos internos se generan al consultar Inicio o Notificaciones. La PC y el servidor deben estar encendidos.
 
+## Medidas de la clienta
+
+En **Nuevo pedido**, puedes capturar las medidas al registrar una clienta nueva. Escribe el nombre de cada medida y la unidad que usa el taller, por ejemplo, «Cintura 72 cm». Si la clienta ya existe, selecciónala en las sugerencias por nombre o teléfono para traer las medidas de su ficha. Si necesitas actualizarlas, usa **Guardar medidas en la ficha** antes de registrar el pedido.
+
+Cada pedido guarda una copia de las medidas vigentes al crearlo. Los cambios posteriores en la ficha se aplican a pedidos futuros. Desde **Ventas y clientes** también puedes consultar y editar la ficha con los permisos correspondientes.
+
 ## Uso de cobros y tickets
 
 - **Corte de cobros.** Registra el efectivo contado y separa las transferencias. Los egresos y el fondo de caja requieren su propio registro para calcular un arqueo completo.
