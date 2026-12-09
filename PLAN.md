@@ -70,7 +70,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 - [x] **12. Arrancar con Windows.** El acceso directo apunta al arranque actual y se documenta cómo crearlo.
 - [x] **13. Consultar la bitácora.** Se ven las acciones, la fecha y quién las realizó.
 - [x] **14. Mostrar pedidos listos para recoger.** La vista se actualiza al marcar un pedido listo o entregado.
-- [ ] **15. Evaluar un servidor MCP.** Se registra la decisión en Consejo o se implementa con pruebas si encaja en el proyecto.
+- [x] **15. Evaluar un servidor MCP.** Se registra la decisión en Consejo o se implementa con pruebas si encaja en el proyecto.
 
 ## Preguntas abiertas
 
