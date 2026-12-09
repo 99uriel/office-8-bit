@@ -66,15 +66,20 @@ def read_notice(db, actor, notice_id):
 
 
 def home(db, actor):
-    stats = {"pending": 0, "today": 0, "ready": 0, "late": 0}
+    stats = {"pending": 0, "today": 0, "tomorrow": 0, "overdue": 0, "ready": 0, "late": 0}
     permissions = user_access(actor)
     local = local_now()
     if "orders.read" in permissions:
+        today = local.date().isoformat()
+        tomorrow = (local.date() + timedelta(days=1)).isoformat()
         condition, args = assigned_scope(actor)
         stats.update(one(db, f"""SELECT COALESCE(SUM(o.state<>'ready'),0) AS pending,
-            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,COALESCE(SUM(o.state='ready'),0) AS ready,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS tomorrow,
+            COALESCE(SUM(o.due_local<?),0) AS overdue,
+            COALESCE(SUM(o.state='ready'),0) AS ready,
             COALESCE(SUM(o.due_at<?),0) AS late FROM orders o WHERE {condition} AND {OPEN}""",
-            (local.date().isoformat(), utc_stamp(), *args)))
+            (today, tomorrow, today, utc_stamp(), *args)))
     if "notifications.read" in permissions:
         all_notices = notifications(db, actor)
         stats["unread"] = sum(not row["resolved_at"] and not row["read_at"] for row in all_notices)

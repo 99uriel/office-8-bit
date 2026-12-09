@@ -2,6 +2,7 @@
 import json
 import re
 import secrets
+from datetime import timedelta
 
 from .operativo_store import (
     MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, local_now, number,
@@ -39,7 +40,7 @@ def search_orders(db, user, query):
     require(user, "orders.read")
     search = text(query.get("q", ""), "búsqueda", 100, required=False)
     state = query.get("state", "all")
-    if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today"}:
+    if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today", "tomorrow", "overdue"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
     scope_clause, scope_args = assigned_scope(user)
     conditions = [scope_clause]
@@ -66,8 +67,14 @@ def search_orders(db, user, query):
     elif state == "late":
         conditions.append(f"{OPEN} AND o.due_at<?")
         params.append(utc_stamp())
-    elif state == "today":
+    elif state in ("today", "tomorrow"):
+        day = local_now().date()
+        if state == "tomorrow":
+            day += timedelta(days=1)
         conditions.append(f"{OPEN} AND substr(o.due_local,1,10)=?")
+        params.append(day.isoformat())
+    elif state == "overdue":
+        conditions.append(f"{OPEN} AND o.due_local<?")
         params.append(local_now().date().isoformat())
     page = query.get("page", "1")
     if not re.fullmatch(r"[0-9]{1,5}", page) or int(page) < 1:

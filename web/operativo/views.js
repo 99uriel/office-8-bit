@@ -33,6 +33,7 @@ export const cents = value => {
   const amount = Number(whole) * 100 + Number(decimal.padEnd(2,"0"));
   return Number.isSafeInteger(amount) ? amount : null;
 };
+const deliveryFilters = [["today","Entregas de hoy"],["tomorrow","Entregas de mañana"],["overdue","Entregas atrasadas"]];
 const productionNames = {received:"Recibido", sewing:"En costura", ready:"Listo", delivered:"Entregado"};
 const productionStages = {pending:"received", work:"sewing", ironing:"sewing", review:"sewing", ready:"ready", delivered:"delivered"};
 const tone = value => value === "ready" || value === "delivered" ? "green" : "warn";
@@ -77,7 +78,11 @@ export function home(s) {
   return brand() + `<div class="row"><div class="grow tight"><h2>Hola, ${esc(user.name)}</h2><small>${fmt(s.data.day,{weekday:"long",day:"numeric",month:"long"})}</small></div>
     ${can(s,"notifications.read") ? `<a class="iconbutton" href="${path("notificaciones")}" aria-label="Notificaciones" data-page>${ic("bell")}</a>` : ""}
     <a class="avatar" href="${path("perfil")}" aria-label="Perfil" data-page>${esc(user.name[0])}</a></div>
-    ${can(s,"orders.read") ? `<div class="grid2">${kpi(data.pending,"Pedidos pendientes")}${kpi(data.today,"Entregas de hoy")}${kpi(data.ready,"Listos para recoger")}${kpi(data.late,"Pedidos atrasados","red")}</div>` : ""}
+    ${can(s,"orders.read") ? `<nav class="delivery-reminders" aria-label="Entregas">${deliveryFilters.map(([key,label])=>
+      `<a class="card order-link" href="${path("pedidos")}?state=${key}" data-page>
+        <strong class="kpi ${key==="overdue" && data[key]>0?"red":""}">${esc(data[key])}</strong><small>${label}</small>
+      </a>`).join("")}</nav>
+    <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}${kpi(data.ready,"Listos para recoger")}</div>` : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
     ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
@@ -137,11 +142,16 @@ export function orderList(s) {
   const filters = [["all","Todos"],["pending","Pendientes"],["late","Atrasados"],...Object.entries(productionNames)];
   return head("Mis pedidos","clipboard") +
     form("search-orders", `<input aria-label="Buscar cliente o folio" name="q" placeholder="Buscar cliente o folio..." value="${esc(s.query.q ?? "")}" maxlength="100">`) +
-    `<div class="segments order-filters" role="group" aria-label="Filtrar pedidos">${filters.map(([key,label])=>{
-      const selected=(s.query.state??"all")===key;
-      return `<button type="button" data-do="orders-filter" data-filter="${key}" class="${selected?"active":""}" aria-pressed="${selected}">${label}</button>`;
-    }).join("")}</div>
-    <div id="order-results">${orderCards(s)}</div>${can(s,"services.complete") ? link("Mis trabajos",path("servicios"),"scissors","outline"):""}`;
+    orderFilters(s, filters, "Filtrar pedidos") +
+    orderFilters(s, deliveryFilters, "Filtrar por fecha de entrega") +
+    `<div id="order-results">${orderCards(s)}</div>${can(s,"services.complete") ? link("Mis trabajos",path("servicios"),"scissors","outline"):""}`;
+}
+
+function orderFilters(s, filters, label) {
+  return `<div class="segments order-filters" role="group" aria-label="${label}">${filters.map(([key,text])=>{
+    const selected=(s.query.state??"all")===key;
+    return `<button type="button" data-do="orders-filter" data-filter="${key}" class="${selected?"active":""}" aria-pressed="${selected}">${text}</button>`;
+  }).join("")}</div>`;
 }
 
 export function orderCards(s) {
