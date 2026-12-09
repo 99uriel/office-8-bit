@@ -221,6 +221,33 @@
               <div class="controls drawer-controls">
                 <button type="button" class="btn-primary" id="btn-new-card" disabled>+ Nueva tarjeta</button>
               </div>
+              <div class="board-filters" id="board-filters" role="group" aria-label="Filtros de tarjetas">
+                <div class="form-group">
+                  <label for="board-search">Buscar título o folio</label>
+                  <input type="search" id="board-search" />
+                </div>
+                <div class="form-group">
+                  <label for="board-lane-filter">Etapa</label>
+                  <select id="board-lane-filter">
+                    <option value="">Todas</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="board-assignee-filter">Persona</label>
+                  <select id="board-assignee-filter">
+                    <option value="">Todas</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="board-priority-filter">Prioridad</label>
+                  <select id="board-priority-filter">
+                    <option value="">Todas</option>
+                    <option value="normal">Normal</option>
+                    <option value="urgent">Urgente</option>
+                  </select>
+                </div>
+              </div>
+              <p id="board-no-results" role="status" hidden>Sin tarjetas para estos filtros.</p>
               <p class="status-bar drawer-status" id="drawer-status" role="status"></p>
               <div class="board" id="board" inert></div>
             </div>
@@ -266,6 +293,21 @@
       <div class="form-group">
         <label for="card-swimlane-select">Carril</label>
         <select id="card-swimlane-select" required></select>
+      </div>
+      <div class="form-group">
+        <label for="card-assignee-input">Responsable</label>
+        <input type="text" id="card-assignee-input" maxlength="80" />
+      </div>
+      <div class="form-group">
+        <label for="card-due-date-input">Fecha límite</label>
+        <input type="date" id="card-due-date-input" />
+      </div>
+      <div class="form-group">
+        <label for="card-priority-select">Prioridad</label>
+        <select id="card-priority-select">
+          <option value="normal">Normal</option>
+          <option value="urgent">Urgente</option>
+        </select>
       </div>
       <div id="client-fields" hidden>
         <div class="form-group">

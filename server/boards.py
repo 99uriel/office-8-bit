@@ -1,4 +1,5 @@
 import re
+from datetime import date
 
 from .config_store import RequestError
 
@@ -11,7 +12,8 @@ SWIMLANES = [
     "Cosas por Modificar",
     "Cosas por Añadir",
 ]
-CARD_FIELDS = {"title", "swimlane"}
+PLANNING_FIELDS = {"assignee", "due_date", "priority"}
+CARD_FIELDS = {"title", "swimlane"} | PLANNING_FIELDS
 CONTACT_FIELDS = {"phone": ("teléfono", 64), "email": ("correo electrónico", 254), "notes": ("notas", 1000)}
 CONTACT_EMAIL = re.compile(r"[^@\s,<>]+@[^@\s.,<>]+(?:\.[^@\s.,<>]+)+")
 PALETTE = {
@@ -56,9 +58,26 @@ def validate_state(state, business="nancy"):
                 raise ValueError(f"ID inválido o duplicado en {name}.")
             if not nonempty_text(card.get("title")) or card.get("swimlane") not in SWIMLANES:
                 raise ValueError(f"Título o carril inválido en la tarjeta {card_id}.")
+            validate_planning(card)
             if business == "lafra" and name == "Ventas":
                 validate_contact(card)
             seen_ids.add(card_id)
+
+
+def validate_planning(card):
+    assignee = card.get("assignee", "")
+    if not isinstance(assignee, str) or len(assignee) > 80 or any(ch in assignee for ch in "\r\n\x00"):
+        raise ValueError("El responsable debe escribirse en una línea de hasta 80 caracteres.")
+    if card.get("priority", "normal") not in ("normal", "urgent"):
+        raise ValueError("Selecciona una prioridad válida.")
+    due_date = card.get("due_date", "")
+    if due_date != "":
+        try:
+            if date.fromisoformat(due_date).isoformat() == due_date:
+                return
+        except (TypeError, ValueError):
+            pass
+        raise ValueError("Escribe una fecha límite válida.")
 
 
 def validate_contact(card):
@@ -93,7 +112,7 @@ def apply_mutation(state, payload, business="nancy"):
             "id": card_id,
             "title": payload.get("title"),
             "swimlane": payload.get("swimlane"),
-            **{field: payload[field] for field in contact_fields},
+            **{field: payload[field] for field in (PLANNING_FIELDS | contact_fields) if field in payload},
         })
         return
 

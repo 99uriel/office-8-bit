@@ -154,6 +154,8 @@ Cada departamento usa los mismos cuatro carriles visuales, en el orden de `swiml
 
 Al crear una tarjeta, agrégala a `departments.<departamento>.cards` con un `id` único y estable, un `title` y un `swimlane` que coincida exactamente con uno de los nombres del estado maestro. Para cambiarla de carril, actualiza `swimlane` sin cambiar su `id`. Si la tarjeta referencia un archivo, usa una ruta relativa a la raíz del proyecto.
 
+Busca tarjetas por título, nombre o folio. Puedes filtrar por carril, responsable y prioridad. Al editar una tarjeta, agrega una fecha límite y marca su prioridad si hace falta. Cada carril muestra primero las urgentes y, dentro de cada prioridad, las fechas más próximas.
+
 ## Paleta Couture Luxury
 
 Los colores de `theme.palette` en `project_state.json` deben coincidir con las variables de `:root` en `web/styles.css`.

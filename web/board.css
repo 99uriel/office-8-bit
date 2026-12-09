@@ -503,6 +503,25 @@ button:focus-visible {
   margin-top: 16px;
 }
 
+.board-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.board-filters .form-group,
+.card-planning {
+  margin: 0;
+  min-width: 0;
+}
+
+.card-planning {
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
 .drawer-status {
   margin-block: 10px 16px;
 }
