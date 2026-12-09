@@ -18,7 +18,7 @@ from operativo import operativo_store as store
 ROOT = Path(server.WEB_DIR)
 LOCAL_REFERENCE = re.compile(r'(?:src|href)="([^"]*)"')
 SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|css|js))"')
-SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "marketing.js", "map-motion.js", "interior-motion.js")
+SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "office-editor.js", "marketing.js", "map-motion.js", "interior-motion.js")
 FOLDERS_WITH_ASSETS = ("sprites", "interior-sprites")
 SPRITE_TABLES = {"map-motion.js": ("routes", "sprites"), "interior-motion.js": ("pieces", "interior-sprites")}
 
