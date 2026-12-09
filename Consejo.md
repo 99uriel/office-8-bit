@@ -188,3 +188,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué medidas editables a la ficha de la clienta y una copia independiente en cada pedido nuevo. El campo admite los nombres y las unidades del taller. La operadora puede actualizar la ficha desde Nuevo pedido. Pasaron 98 pruebas en Windows y el recorrido de Playwright desde el mapa. La migración se probó con bases temporales y conserva los pedidos anteriores.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Preparar plantillas de WhatsApp
+**Mensaje:** Agregué los mensajes de pedido listo, recordatorio de entrega y saldo pendiente desde cada pedido. Las plantillas usan el celular de la ficha y se abren en WhatsApp para revisión y envío manual. Pasaron 98 pruebas y el recorrido de Playwright, que interceptó los enlaces y verificó folio, nombre, fecha, saldo y aviso por celular faltante.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
