@@ -167,3 +167,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Pasé controles, borrador y guardado del editor a web/office-editor.js. La configuración compartida y las conexiones siguen en web/office.js. Pasaron las 92 pruebas, Playwright y el recorrido móvil del editor con vista previa, guardado, recarga y Marketing.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Dividir el servidor y cerrar el paso 10
+**Mensaje:** Separé las reglas de los tableros en server/boards.py y el bloqueo, guardado y respaldo de JSON en server/config_store.py. Los módulos quedan fuera de las rutas públicas. En Windows pasaron las 92 pruebas, el recorrido desde el mapa hasta NC Operativo y el recorrido móvil del editor y Marketing con guardado y recarga. Con esto quedan verificadas las tres divisiones del paso 10.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

@@ -13,7 +13,7 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | `project_state.json` | Estado maestro de Nancy Couture. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
 | `LAFRA/project_state.json` | Tarjetas y fichas de clientes de LAFRA. Se crea al guardar el primer cambio. |
 | [`web/styles.css`](web/styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
-| [`server.py`](server.py) y [`server/`](server/) | Arranque de la oficina y servidor HTTP local. |
+| [`server.py`](server.py) y [`server/`](server/) | Arranque de la oficina y servidor HTTP local. [`boards.py`](server/boards.py) contiene las reglas de los tableros y [`config_store.py`](server/config_store.py) gestiona los archivos JSON y sus respaldos. |
 | [`operativo/`](operativo/) | Servicios y esquema SQLite de NC Operativo. |
 | [`docs/`](docs/) | Guías de instalación, operación y seguimiento. |
 | [`web/index.html`](web/index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
