@@ -223,3 +223,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Agregué Saldos pendientes en Ventas del día y en la vista administrativa. Agrupa los folios por cliente y muestra el saldo de cada uno. Los pedidos entregados con deuda se conservan hasta liquidarse y los cancelados quedan fuera. Pasaron 101 pruebas y el recorrido en Edge de un cliente a su folio, con datos ficticios.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Probar el acceso por Wi-Fi privado
+**Mensaje:** Restringí el modo HTTPS a direcciones privadas, mantuve la contraseña y documenté cómo entrar desde el celular. Pasaron 104 pruebas, Playwright y una conexión HTTPS real desde Windows que verificó el certificado y la sesión. La prueba desde Android está preparada y espera que el equipo vuelva a detectarlo.
+**Estado:** En verificación
+**Necesita decisión de Uriel:** Reconectar el celular para la prueba de red.

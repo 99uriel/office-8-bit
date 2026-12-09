@@ -45,6 +45,9 @@ MARKETING_FILES = {
 }
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
+LAN_NETWORKS = tuple(ipaddress.IPv4Network(network) for network in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+))
 STATIC_FILES = {
     "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
     "/office-editor.js",
@@ -128,6 +131,25 @@ def is_office_asset(path):
     )
 
 
+def local_ipv4(value):
+    address = ipaddress.IPv4Address(value)
+    return address.is_loopback or any(address in network for network in LAN_NETWORKS)
+
+
+def private_https_origin(raw_origin, ipv4):
+    origin = urlsplit(raw_origin)
+    port = 443 if origin.port is None else origin.port
+    hostname = origin.hostname or ""
+    if (origin.scheme != "https" or not re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,252}", hostname)
+            or origin.username is not None or origin.path or origin.query or origin.fragment
+            or not port or not local_ipv4(ipv4)):
+        raise ValueError("Usa una IP v4 privada y el origen HTTPS exacto, sin ruta ni parámetros.")
+    normalized = f"https://{hostname}"
+    if port != 443:
+        normalized += f":{port}"
+    return normalized, str(ipaddress.IPv4Address(ipv4)), port
+
+
 class CoutureHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
@@ -145,7 +167,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         port = self.server.server_port
         origin = getattr(self.server, "operativo_origin", None)
         if origin:
-            return self.headers.get("Host", "").lower() == urlsplit(origin).netloc.lower()
+            return (local_ipv4(self.client_address[0])
+                    and self.headers.get("Host", "").lower() == urlsplit(origin).netloc)
         return self.headers.get("Host", "").lower() in {
             f"127.0.0.1:{port}",
             f"localhost:{port}",
@@ -499,34 +522,28 @@ def main():
     port = 0 if args.desktop else PORT
     bind = "127.0.0.1"
     tls = None
+    private_origin = None
     https_args = (args.nc_origen, args.nc_ip, args.nc_cert, args.nc_clave)
     if any(https_args):
         if not all(https_args) or args.desktop:
             parser.error("Indica los cuatro parámetros HTTPS y abre este servidor fuera del modo escritorio.")
-        origin = urlsplit(args.nc_origen)
         try:
-            address = ipaddress.IPv4Address(args.nc_ip)
-            port = origin.port or 443
+            private_origin, bind, port = private_https_origin(args.nc_origen, args.nc_ip)
         except ValueError as error:
             parser.error(str(error))
-        if (origin.scheme != "https" or not origin.hostname or origin.username is not None or
-                origin.path or origin.query or origin.fragment or not (address.is_private or address.is_loopback)
-                or address.is_unspecified or address.is_multicast):
-            parser.error("Usa una IP v4 privada y el origen HTTPS exacto, sin ruta ni parámetros.")
         if not operativo_api.store.DB_PATH.is_file():
             parser.error("Crea la cuenta administradora desde la PC antes de habilitar HTTPS privado.")
         with operativo_api.store.database() as db:
             if not operativo_api.store.initialized(db):
                 parser.error("Crea la cuenta administradora desde la PC antes de habilitar HTTPS privado.")
-        bind = str(address)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(args.nc_cert, args.nc_clave)
     with ThreadingHTTPServer((bind, port), CoutureHandler) as server:
-        server.operativo_origin = args.nc_origen
+        server.operativo_origin = private_origin
         if tls:
             server.socket = tls.wrap_socket(server.socket, server_side=True)
-        url = args.nc_origen or f"http://127.0.0.1:{server.server_port}"
+        url = private_origin or f"http://127.0.0.1:{server.server_port}"
         if args.desktop:
             server.daemon_threads = False
             Thread(target=shutdown_when_window_closes, args=(server,), daemon=True).start()

@@ -97,6 +97,21 @@ El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están
 
 En Nancy Couture, **Operativo → NC Operativo** abre pedidos, prendas, agenda, cobros y entregas. En **Recepción → Ventas y clientes**, NC Admin consulta esos mismos registros. Revisa la guía para crear la primera cuenta, configurar el taller, usar HTTPS privado y respaldar los datos. [Guía de NC Operativo](docs/operativo.md)
 
+### Abrir NC Operativo desde el celular
+
+1. En la PC, crea primero la cuenta administradora de NC Operativo. Cada persona usará su usuario y contraseña habituales.
+2. Conecta el celular al mismo router que la PC. En PowerShell, ejecuta `ipconfig` y busca la **Dirección IPv4** del adaptador activo de Wi-Fi o Ethernet.
+3. Prepara un certificado HTTPS para esa dirección que el teléfono reconozca. Guarda el archivo PEM de la clave privada en la PC, fuera del proyecto. Consulta la preparación del certificado en la [guía de NC Operativo](docs/operativo.md#acceso-desde-el-celular).
+4. Desde la raíz del proyecto, ejecuta el siguiente comando con la IP de la PC y las rutas de tu propio certificado. Deja abierta esa ventana de PowerShell.
+
+```powershell
+python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' --nc-cert 'D:\Certificados\oficina-cert.pem' --nc-clave 'D:\Certificados\oficina-clave.pem'
+```
+
+5. En el navegador del celular, abre `https://192.168.1.50:8443/operativo` con tu IP e inicia sesión. Desde el navegador puedes usar pedidos y cobros.
+
+Si la página queda esperando, comprueba que la PC sigue encendida, que el teléfono está en la red principal y que Windows permite el proceso de Python en la red **privada**. Si aparece un aviso de certificado, comprueba su confianza y que cubra la misma IP antes de introducir la contraseña. Si la IP de la PC cambió, actualiza el origen y el certificado. Mantén el puerto fuera de las redirecciones del router.
+
 ## Editar la oficina
 
 Abre el menú **⋯** de la barra superior y selecciona **Editar oficina**. Selecciona un negocio o una estación para cambiar su nombre, texto, posición y área clicable. Cada vista acepta una ilustración PNG de 1376 × 768 píxeles y permite recuperar la original. En el mapa exterior puedes editar también la dirección, el enlace público de Facebook y los identificadores para las conexiones.

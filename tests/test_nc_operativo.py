@@ -12,6 +12,7 @@ from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 from xml.etree import ElementTree
 from zipfile import ZipFile
@@ -51,6 +52,40 @@ class Session:
             return response.status, value
 
 
+class PrivateHttpsTests(unittest.TestCase):
+    def test_normaliza_el_origen_y_limita_la_ip_privada(self):
+        for raw, address, expected in (
+            ("https://192.168.1.50:443", "192.168.1.50", ("https://192.168.1.50", "192.168.1.50", 443)),
+            ("https://10.20.30.40:8443", "10.20.30.40", ("https://10.20.30.40:8443", "10.20.30.40", 8443)),
+            ("https://127.0.0.1:8443", "127.0.0.1", ("https://127.0.0.1:8443", "127.0.0.1", 8443)),
+        ):
+            with self.subTest(origin=raw):
+                self.assertEqual(server.private_https_origin(raw, address), expected)
+
+        for address in ("0.0.0.0", "198.51.100.40", "169.254.40.1", "224.0.0.1", "::1"):
+            with self.subTest(address=address), self.assertRaises(ValueError):
+                server.private_https_origin(f"https://{address}", address)
+        for raw in (
+            "http://192.168.1.50", "https://192.168.1.50/operativo", "https://192.168.1.50?x=1",
+            "https://usuario@192.168.1.50", "https://192.168.1.50:0",
+        ):
+            with self.subTest(origin=raw), self.assertRaises(ValueError):
+                server.private_https_origin(raw, "192.168.1.50")
+
+    def test_acepta_solo_el_host_configurado_y_el_cliente_de_red_privada(self):
+        handler = object.__new__(server.CoutureHandler)
+        handler.server = SimpleNamespace(server_port=443, operativo_origin="https://192.168.1.50")
+        for peer, host, expected in (
+            ("192.168.1.51", "192.168.1.50", True),
+            ("192.168.1.51", "192.168.1.51", False),
+            ("198.51.100.40", "192.168.1.50", False),
+        ):
+            with self.subTest(peer=peer, host=host):
+                handler.client_address = (peer, 50000)
+                handler.headers = {"Host": host}
+                self.assertIs(handler.allowed_host(), expected)
+
+
 class OperativoTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(mock.patch.object(operativo_api, "_attempts", {}))
@@ -66,6 +101,7 @@ class OperativoTests(unittest.TestCase):
         server.STATE_FILES["nancy"] = str(snapshot)
         self.addCleanup(server.STATE_FILES.__setitem__, "nancy", self.original_state)
         listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        self.listener = listener
         thread = threading.Thread(target=listener.serve_forever, daemon=True)
         thread.start()
         self.addCleanup(listener.server_close)
@@ -84,6 +120,49 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "setup", {"username": "uriel", "name": "Uriel", "password": password})
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
+
+    def test_el_acceso_privado_por_wifi_exige_una_cuenta_y_emite_cookie_secure(self):
+        private_origin = self.origin.replace("http:", "https:", 1)
+        visitor = Session(self.origin)
+        with mock.patch.object(self.listener, "operativo_origin", private_origin, create=True):
+            self.assertEqual(visitor.request("/api/state")[0], 403)
+            with store.database():
+                pass
+            self.assertEqual(visitor.request("/api/state")[0], 403)
+            self.assertEqual(visitor.request("/operativo")[0], 200)
+            self.assertEqual(visitor.request("home")[0], 401)
+            self.assertEqual(visitor.request("me")[0], 503)
+
+        self.bootstrap()
+        with mock.patch.object(self.listener, "operativo_origin", private_origin, create=True):
+            password = "Caso de prueba Uriel 2026"
+            login = f"{self.origin}/api/operativo/login"
+
+            def login_request(value, origin=private_origin):
+                payload = json.dumps({"username": "uriel", "password": value}).encode()
+                return urllib.request.Request(
+                    login, data=payload, headers={"Origin": origin, "Content-Type": "application/json"},
+                )
+
+            for request, code in ((login_request("Otra clave de prueba"), 401),
+                                  (login_request(password, self.origin), 403)):
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(request, timeout=10)
+                with caught.exception as response:
+                    self.assertEqual(response.status, code)
+
+            with urllib.request.urlopen(login_request(password), timeout=10) as response:
+                self.assertEqual(json.load(response)["user"]["username"], "uriel")
+                cookie = response.headers["Set-Cookie"]
+                self.assertIn("Secure", cookie.split("; "))
+                self.assertIn("HttpOnly", cookie.split("; "))
+                self.assertIn("SameSite=Strict", cookie.split("; "))
+
+            home = urllib.request.Request(f"{self.origin}/api/operativo/home",
+                                          headers={"Cookie": cookie.partition(";")[0]})
+            with urllib.request.urlopen(home, timeout=10) as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn("metrics", json.load(response))
 
     def test_las_imagenes_privadas_se_leen_fuera_de_web_con_acceso_admin(self):
         self.bootstrap()

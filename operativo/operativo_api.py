@@ -91,11 +91,12 @@ def start_session(handler, db, endpoint, data):
 
 
 def office_administrator(handler):
+    desktop_bootstrap = not getattr(handler.server, "operativo_origin", None)
     if not store.DB_PATH.is_file():
-        return True
+        return desktop_bootstrap
     with store.database() as db:
         if not store.initialized(db):
-            return True
+            return desktop_bootstrap
         actor = store.lookup_session(db, read_cookie(handler))
         return bool(actor and "office.admin" in store.user_access(actor))
 
@@ -117,6 +118,8 @@ def route(handler, write, path, query):
                 response, cookie = start_session(handler, db, endpoint, data)
             elif not write and endpoint == "me":
                 response, cookie = session_result(db, actor)
+                if response["setup"] and getattr(handler.server, "operativo_origin", None):
+                    raise store.OperativoError(503, "Crea la primera cuenta desde la oficina local de la PC.")
             else:
                 if not actor:
                     raise store.OperativoError(401, "Inicia sesión para continuar.")
