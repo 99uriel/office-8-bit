@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
     OperativoError, audit, business_day, business_zone, clean_name, clean_phone, day_bounds, local_now, number, one,
-    require, rows, save_client_measurements, text, user_access, utc_stamp,
+    request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
 
@@ -141,18 +141,56 @@ def sales_period(db, actor, query):
     start, end = day_bounds(start_day, end_day + timedelta(days=1))
     zone = business_zone()
     totals = {}
+
+    def day_totals(day):
+        return totals.setdefault(day, {"day": day, "new_orders": 0, "contracted_minor": 0, "expense_minor": 0})
+
     for row in db.execute("""SELECT created_at,total_minor FROM orders
                            WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (start, end)):
         day = datetime.fromisoformat(row["created_at"]).astimezone(zone).date().isoformat()
-        count, sales = totals.get(day, (0, 0))
-        totals[day] = count + 1, sales + row["total_minor"]
+        item = day_totals(day)
+        item["new_orders"] += 1
+        item["contracted_minor"] += row["total_minor"]
+
+    categories = {}
+    for row in db.execute("""SELECT id,category,expense_date,amount_minor FROM expenses
+                           WHERE expense_date BETWEEN ? AND ? ORDER BY category COLLATE NOCASE,expense_date,id""",
+                          (start_day.isoformat(), end_day.isoformat())):
+        category, day, amount = row["category"], row["expense_date"], row["amount_minor"]
+        item = categories.setdefault(clean_name(category), {"category": category, "amount_minor": 0, "entries": []})
+        item["amount_minor"] += amount
+        item["entries"].append({"id": row["id"], "date": day, "amount_minor": amount})
+        day_totals(day)["expense_minor"] += amount
+
+    days = [totals[day] for day in sorted(totals)]
+    for day in days:
+        day["profit_minor"] = day["contracted_minor"] - day["expense_minor"]
+    sales = sum(day["contracted_minor"] for day in days)
+    expenses = sum(day["expense_minor"] for day in days)
     return {
         "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
-        "new_orders": sum(count for count, _ in totals.values()),
-        "contracted_minor": sum(sales for _, sales in totals.values()),
-        "days": [{"day": day, "new_orders": count, "contracted_minor": sales}
-                 for day, (count, sales) in sorted(totals.items())],
+        "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales,
+        "expense_minor": expenses, "profit_minor": sales - expenses,
+        "days": days, "expenses": list(categories.values()),
     }
+
+
+def record_expense(db, actor, data):
+    require(actor, "expenses.manage")
+    key, digest = request_data(data)
+    prior = one(db, "SELECT id,created_by,request_hash FROM expenses WHERE request_key=?", (key,))
+    if prior:
+        if (prior["created_by"], prior["request_hash"]) != (actor["id"], digest):
+            raise OperativoError(409, "Ese intento ya corresponde a otro gasto.")
+        return {"id": prior["id"]}
+    category = " ".join(text(data.get("category"), "categoría", 80).split())
+    day = business_day(data.get("date")).isoformat()
+    amount = number(data.get("amount_minor"), "monto")
+    expense_id = db.execute("""INSERT INTO expenses(category,expense_date,amount_minor,created_by,created_at,
+                              request_key,request_hash) VALUES(?,?,?,?,?,?,?)""",
+                            (category, day, amount, actor["id"], utc_stamp(), key, digest)).lastrowid
+    audit(db, actor, "expense", expense_id, "create")
+    return {"id": expense_id}
 
 
 def production(db, actor, day, worker=None):

@@ -167,6 +167,8 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.daily(db, actor, day())
     if not write and endpoint == "sales/balances":
         return reports.client_balances(db, actor)
+    if write and endpoint == "sales/expenses":
+        return reports.record_expense(db, actor, data)
     if not write and endpoint in ("sales/period", "sales/period.xlsx"):
         return reports.sales_period(db, actor, args)
     if not write and endpoint == "admin":

@@ -352,8 +352,10 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual((report["new_orders"], report["contracted_minor"]), (2, 17351))
         nonzero = [day for day in report["days"] if day["new_orders"]]
         self.assertEqual(nonzero, [
-            {"day": "2026-12-07", "new_orders": 1, "contracted_minor": 12345},
-            {"day": "2026-12-13", "new_orders": 1, "contracted_minor": 5006},
+            {"day": "2026-12-07", "new_orders": 1, "contracted_minor": 12345,
+             "expense_minor": 0, "profit_minor": 12345},
+            {"day": "2026-12-13", "new_orders": 1, "contracted_minor": 5006,
+             "expense_minor": 0, "profit_minor": 5006},
         ])
 
         variants = (
@@ -366,6 +368,15 @@ class OperativoTests(unittest.TestCase):
                 result = self.success(self.admin, "sales/period" + suffix)
                 self.assertEqual((result["from"], result["to"], result["new_orders"], result["contracted_minor"]),
                                  (start, end, count, amount))
+
+        self.success(self.admin, "sales/expenses", {
+            "category": "Hilos", "date": "2026-12-10", "amount_minor": 1010,
+            "request_key": "gasto-reporte-excel",
+        })
+        report = self.success(self.admin, "sales/period" + query)
+        self.assertEqual((report["expense_minor"], report["profit_minor"]), (1010, 16341))
+        self.assertIn({"day": "2026-12-10", "new_orders": 0, "contracted_minor": 0,
+                       "expense_minor": 1010, "profit_minor": -1010}, report["days"])
 
         export = "sales/period.xlsx" + query
         with self.admin.client.open(f"{self.origin}/api/operativo/{export}", timeout=10) as response:
@@ -391,10 +402,16 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(int(cell_text("B3")), report["new_orders"])
         self.assertIn(cells["C3"].get("t"), (None, "n"))
         self.assertEqual(Decimal(cell_text("C3")) * 100, report["contracted_minor"])
+        self.assertIn(cells["D3"].get("t"), (None, "n"))
+        self.assertIn(cells["E3"].get("t"), (None, "n"))
+        self.assertEqual(Decimal(cell_text("D3")) * 100, report["expense_minor"])
+        self.assertEqual(Decimal(cell_text("E3")) * 100, report["profit_minor"])
         for row, day in enumerate(report["days"], 5):
             self.assertEqual(cell_text(f"A{row}"), day["day"])
             self.assertEqual(int(cell_text(f"B{row}")), day["new_orders"])
             self.assertEqual(Decimal(cell_text(f"C{row}")) * 100, day["contracted_minor"])
+            self.assertEqual(Decimal(cell_text(f"D{row}")) * 100, day["expense_minor"])
+            self.assertEqual(Decimal(cell_text(f"E{row}")) * 100, day["profit_minor"])
 
         for invalid in ("?period=year", "?period=week&date=2026-02-30",
                         "?period=custom&from=2026-12-13&to=2026-12-09"):
@@ -407,6 +424,50 @@ class OperativoTests(unittest.TestCase):
         self.success(operator, "login", {"username": username, "password": password})
         self.assertEqual(operator.request("sales/period" + query)[0], 403)
         self.assertEqual(operator.request(export)[0], 403)
+
+    def test_los_gastos_del_periodo_se_agrupan_sin_duplicar_el_registro(self):
+        self.bootstrap()
+        username, password = "nancy", "Clave ficticia taller 456"
+        user_id = self.success(self.admin, "users", {"name": "Operadora de prueba", "username": username,
+                                                    "password": password, "role": "nancy", "overrides": {}})["id"]
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": username, "password": password})
+        endpoint = "sales/expenses"
+        data = {"category": "Tela", "date": "2026-12-10", "amount_minor": 12345,
+                "request_key": "gasto-tela-primero"}
+        with store.database(write=True) as db:
+            db.execute("DROP TABLE expenses")
+            db.execute("PRAGMA user_version=2")
+        self.assertEqual(Session(self.origin).request(endpoint, data)[0], 401)
+        first = self.success(operator, endpoint, data)
+        self.assertEqual(self.success(operator, endpoint, data)["id"], first["id"])
+        self.assertEqual(operator.request(endpoint, {**data, "amount_minor": 12346})[0], 409)
+        for fields in ({"amount_minor": 0}, {"date": "2026-02-29"}, {"category": " "}):
+            self.assertEqual(operator.request(endpoint, {
+                **data, "request_key": "gasto-datos-invalidos", **fields,
+            })[0], 400)
+
+        for index, (category, day, amount) in enumerate((
+            ("tela", "2026-12-11", 200), ("Hilos", "2026-12-11", 1500),
+            ("Tela", "2026-12-09", 9000), ("Tela", "2026-12-12", 9500),
+        )):
+            self.success(operator, endpoint, {"category": category, "date": day, "amount_minor": amount,
+                                              "request_key": f"gasto-periodo-{index:03}"})
+
+        report = self.success(operator, "sales/period?period=custom&from=2026-12-10&to=2026-12-11")
+        self.assertEqual((report["contracted_minor"], report["expense_minor"], report["profit_minor"]),
+                         (0, 14045, -14045))
+        expenses = {group["category"]: group for group in report["expenses"]}
+        self.assertEqual({category: group["amount_minor"] for category, group in expenses.items()},
+                         {"Tela": 12545, "Hilos": 1500})
+        self.assertEqual(sorted((entry["date"], entry["amount_minor"]) for entry in expenses["Tela"]["entries"]),
+                         [("2026-12-10", 12345), ("2026-12-11", 200)])
+        self.assertIn(first["id"], {entry["id"] for entry in expenses["Tela"]["entries"]})
+
+        self.success(self.admin, f"users/{user_id}",
+                     {"name": "Operadora de prueba", "username": username, "password": "", "role": "nancy",
+                      "overrides": {"expenses.manage": False}})
+        self.assertEqual(operator.request(endpoint, {**data, "request_key": "gasto-permiso-revocado"})[0], 403)
 
     def test_las_medidas_del_cliente_se_reutilizan_sin_cambiar_pedidos_anteriores(self):
         self.bootstrap()
@@ -473,7 +534,7 @@ class OperativoTests(unittest.TestCase):
         original = self.success(self.admin, f"orders/{order['id']}")
         self.assertEqual((original["folio"], original["measurements"]), (order["folio"], ""))
         with store.database() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
 
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))
