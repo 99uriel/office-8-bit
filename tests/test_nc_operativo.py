@@ -132,6 +132,46 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(self.success(self.admin, "me")["user"]["username"], "uriel")
         self.assertEqual(self.success(self.admin, f"orders/{original['id']}"), original)
 
+    def test_la_bitacora_muestra_quien_creo_cambio_y_cobro_un_pedido(self):
+        self.bootstrap()
+        name, username = "Operadora de bitácora", "operadora-bitacora"
+        password = "Clave ficticia para bitácora 123"
+        self.success(self.admin, "users", {"name": name, "username": username, "password": password,
+                                           "role": "nancy", "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": username, "password": password})
+        self.assertEqual(operator.request("audit")[0], 403)
+        self.assertEqual(Session(self.origin).request("audit")[0], 401)
+        self.assertEqual(self.admin.request("audit?page=0")[0], 400)
+        self.assertEqual(self.success(self.admin, "audit?page=1"), {"entries": [], "more": False})
+
+        before = datetime.now(store.UTC)
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        order = self.success(operator, "orders", {
+            "client": {"name": "Clienta de prueba", "phone": "8120000073"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 18000}],
+            "due_local": due, "schedule_reason": "Horario de prueba",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "pedido-prueba-bitacora",
+        })
+        path = f"orders/{order['id']}"
+        order = self.success(operator, path + "/status", {"version": order["version"], "state": "work"})
+        self.success(operator, path + "/payment", {"version": order["version"], "kind": "settlement",
+                                                    "amount_minor": 18000, "method": "cash",
+                                                    "request_key": "pago-prueba-bitacora"})
+
+        result = self.success(self.admin, "audit?page=1")
+        entries = result["entries"]
+        self.assertFalse(result["more"])
+        self.assertEqual([entry["action"] for entry in entries], ["paid", "stage", "created"])
+        self.assertEqual(entries[1]["state"], "work")
+        self.assertEqual({(entry["actor"], entry["folio"], entry["order_id"]) for entry in entries},
+                         {(name, order["folio"], order["id"])})
+        identifiers = [entry["id"] for entry in entries]
+        self.assertEqual(identifiers, sorted(set(identifiers), reverse=True))
+        timestamps = [datetime.fromisoformat(entry["occurred_at"]) for entry in entries]
+        self.assertEqual(timestamps, sorted(timestamps, reverse=True))
+        self.assertTrue(all(before <= timestamp <= datetime.now(store.UTC) for timestamp in timestamps))
+
     def test_las_imagenes_privadas_se_leen_fuera_de_web_con_acceso_admin(self):
         self.bootstrap()
         private = Path(self.temp.name)

@@ -468,9 +468,30 @@ export function admin(s) {
     ${link("Ver movimientos y corte",path("ventas")+"?date="+d.day,"wallet","outline")}
     ${can(s,"sales.read") ? link("Saldos pendientes",path("ventas/saldos"),"wallet","outline") : ""}
     ${link("Ver producción",path("servicios")+"?date="+d.day,"scissors","outline")}
+    ${can(s,"reports.read") ? link("Bitácora",path("admin/bitacora"),"clipboard","outline") : ""}
     ${form("admin-search",field("Buscar cliente","client_term",s.query.q??"","maxlength=100 placeholder='Nombre o celular'")+submit("Buscar","search","outline"))}
     ${d.clients.map(c=>action(esc(c.name)+" · "+esc(c.phone),"client-account","user","outline",`data-id="${c.id}"`)).join("")}
     ${d.account ? clientView(s,d.account) : ""}`;
+}
+
+export function audit(s) {
+  const {entries,more}=s.data;
+  const page=Number(s.query.page??1);
+  const actionNames={created:"Pedido creado",stage:"Cambio de etapa",paid:"Cobro registrado"};
+  const orderLink=can(s,"orders.read");
+  return head("Bitácora","clipboard",path("admin")) + (entries.length
+    ? `<section class="stack" aria-label="Acciones registradas">${entries.map(entry=>{
+      const folio=esc(entry.folio);
+      const stage=entry.state && ({ironing:"Planchado",review:"Revisión"}[entry.state] ?? statusText({state:entry.state}));
+      return `<article class="card"><h3>${esc(actionNames[entry.action]??entry.action)}</h3>
+        <small>Por ${esc(entry.actor)}</small>
+        <time datetime="${esc(entry.occurred_at)}">${stamp(entry.occurred_at,s.session.timezone,{dateStyle:"short",timeStyle:"short"})}</time>
+        ${orderLink ? `<a href="${path(`pedidos/${esc(entry.order_id)}`)}" data-page>${folio}</a>` : `<span>${folio}</span>`}
+        ${stage ? `<small>${esc(stage)}</small>` : ""}</article>`;
+    }).join("")}</section>` : empty("Sin acciones registradas","clipboard")) +
+    (page>1 || more ? `<nav class="row actions" aria-label="Paginación de bitácora">
+      ${page>1 ? link("Anterior",path("admin/bitacora")+"?page="+(page-1),"","outline") : ""}
+      ${more ? link("Siguiente",path("admin/bitacora")+"?page="+(page+1),"","outline") : ""}</nav>` : "");
 }
 
 function clientView(s,c) {

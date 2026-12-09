@@ -17,7 +17,7 @@ API = "/api/operativo/"
 DEMO_API = "/api/operativo-demo/"
 DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin(?:/bitacora)?))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -190,6 +190,8 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.sales_period(db, actor, args)
     if not write and endpoint == "admin":
         return reports.overview(db, actor)
+    if not write and endpoint == "audit":
+        return reports.order_audit(db, actor, args.get("page", "1"))
     if not write and endpoint == "services":
         worker = args.get("worker")
         worker = store.number(int(worker), "responsable") if worker else None

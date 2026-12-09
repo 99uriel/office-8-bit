@@ -1,4 +1,5 @@
 """Agenda, summaries and daily cash journal from the operational records."""
+import json
 import sqlite3
 from datetime import datetime, timedelta
 
@@ -315,6 +316,31 @@ def client_balances(db, actor):
         })
     return {"balance_minor": sum(client["balance_minor"] for client in clients.values()),
             "clients": list(clients.values())}
+
+
+def order_audit(db, actor, page):
+    require(actor, "reports.read")
+    page = number(int(page), "página", maximum=100000)
+    records = rows(db, """SELECT a.id,a.occurred_at,u.name AS actor,a.action,a.detail,
+                         CASE WHEN a.entity='payment' THEN p.order_id ELSE a.entity_id END AS order_id
+                         FROM audit a JOIN users u ON u.id=a.actor_id
+                         LEFT JOIN payments p ON a.entity='payment' AND a.entity_id=p.id
+                         WHERE (a.entity='order' AND a.action IN ('create','status','delivery'))
+                            OR (a.entity='payment' AND a.action='receive' AND p.order_id IS NOT NULL)
+                         ORDER BY a.id DESC LIMIT 51 OFFSET ?""", ((page - 1) * 50,))
+    actions = {"create": "created", "status": "stage", "delivery": "stage", "receive": "paid"}
+    for item in records[:50]:
+        state = None
+        detail = item.pop("detail")
+        action = actions[item["action"]]
+        if action == "stage":
+            try:
+                payload = json.loads(detail)
+                state = payload.get("state") if isinstance(payload, dict) else None
+            except ValueError:
+                pass
+        item.update(folio=folio(item["order_id"]), action=action, state=state)
+    return {"entries": records[:50], "more": len(records) > 50}
 
 
 def overview(db, actor):
