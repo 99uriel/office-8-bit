@@ -174,3 +174,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Separé las reglas de los tableros en server/boards.py y el bloqueo, guardado y respaldo de JSON en server/config_store.py. Los módulos quedan fuera de las rutas públicas. En Windows pasaron las 92 pruebas, el recorrido desde el mapa hasta NC Operativo y el recorrido móvil del editor y Marketing con guardado y recarga. Con esto quedan verificadas las tres divisiones del paso 10.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Respaldar y restaurar desde la oficina
+**Mensaje:** Verifiqué la recuperación automática y agregué controles para respaldar y restaurar la configuración, los tableros y los reportes manuales de Marketing. La copia manual sobrevive los guardados normales y restaurarla pide confirmación. Pasaron las 96 pruebas, el recorrido hasta NC Operativo y el recorrido de respaldo y restauración en Edge a 390 px con datos ficticios. La base SQLite conserva su procedimiento de respaldo.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

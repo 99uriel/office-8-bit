@@ -38,10 +38,15 @@ def read_recoverable_config(path, validate):
     try:
         return read_config(path, validate)
     except (FileNotFoundError, ValueError) as error:
-        try:
-            return read_config(f"{path}.bak", validate)
-        except FileNotFoundError:
-            raise error from None
+        last_error = error
+        for suffix in (".bak", ".manual.bak"):
+            try:
+                return read_config(f"{path}{suffix}", validate)
+            except FileNotFoundError:
+                continue
+            except ValueError as invalid:
+                last_error = invalid
+        raise last_error from None
 
 
 @contextmanager
@@ -115,12 +120,39 @@ def write_atomic(data, destination):
             os.remove(temp_path)
 
 
+def config_bytes(config):
+    return (json.dumps(config, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+
+
 def write_config(config, path, validate):
-    data = (json.dumps(config, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+    data = config_bytes(config)
     try:
         _, previous = read_config_snapshot(path, validate)
     except (FileNotFoundError, ValueError):
         pass
     else:
         write_atomic(previous, f"{path}.bak")
+    write_atomic(data, path)
+
+
+
+def backup_config(path, validate):
+    _, data = read_config_snapshot(path, validate)
+    write_atomic(data, f"{path}.manual.bak")
+
+
+def restore_config(path, validate, *, versioned=False):
+    try:
+        snapshot, data = read_config_snapshot(f"{path}.manual.bak", validate)
+    except FileNotFoundError:
+        snapshot, data = read_config_snapshot(f"{path}.bak", validate)
+    if versioned:
+        try:
+            current = read_recoverable_config(path, validate)
+        except (FileNotFoundError, ValueError):
+            current = snapshot
+        # Así, otra ventana no puede guardar con una revisión anterior a la restauración.
+        snapshot["revision"] = max(current["revision"], snapshot["revision"]) + 1
+        validate(snapshot)
+        data = config_bytes(snapshot)
     write_atomic(data, path)

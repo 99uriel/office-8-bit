@@ -7,17 +7,19 @@ import sqlite3
 import ssl
 import subprocess
 import sys
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
 
 from operativo import operativo_api
+from operativo.operativo_store import OperativoError
 
 from .boards import PROJECT_NAMES, apply_mutation, validate_state
 from .config_store import (
-    RequestError, exclusive_lock, read_config, read_recoverable_config, reject_json_constant, write_atomic,
-    write_config,
+    RequestError, backup_config, exclusive_lock, read_config, read_recoverable_config, reject_json_constant,
+    restore_config, write_atomic, write_config,
 )
 from .config_store import acquire_lock as acquire_lock
 from .marketing_reports import (
@@ -257,8 +259,54 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.handle_business_request(query, self.handle_save_marketing)
         elif path == "/api/office/connections":
             self.handle_office_connection()
+        elif path == "/api/backups":
+            self.handle_backup()
         else:
             self.send_json(404, {"error": "Ruta no encontrada."})
+
+    def handle_backup(self):
+        try:
+            operativo_api.require_same_origin(self)
+            payload = self.read_payload()
+            action, target = payload.get("action"), payload.get("target")
+            if action not in ("backup", "restore") or not isinstance(target, str):
+                raise RequestError(400, "Selecciona un respaldo y una acción válidos.")
+            if action == "restore" and payload.get("confirmed") is not True:
+                raise RequestError(400, "Confirma la restauración antes de continuar.")
+            if target == "office":
+                path, validate, lock = OFFICE_FILE, validate_office, OFFICE_LOCK_FILE
+                versioned = True
+            else:
+                business, _, kind = target.partition("-")
+                if business not in STATE_FILES or kind not in ("board", "marketing"):
+                    raise RequestError(400, "Selecciona un respaldo válido.")
+                versioned = kind == "marketing"
+                if versioned:
+                    path, validate = MARKETING_FILES[business], validate_marketing
+                else:
+                    path = STATE_FILES[business]
+                    validate = partial(validate_state, business=business)
+                lock = path + ".lock"
+
+            with exclusive_lock(lock):
+                if action == "backup":
+                    backup_config(path, validate)
+                    message = "Respaldo guardado en esta computadora."
+                else:
+                    restore_config(path, validate, versioned=versioned)
+                    message = "Respaldo restaurado."
+        except (RequestError, OperativoError) as error:
+            self.send_json(error.status, {"error": str(error)})
+        except FileNotFoundError:
+            message = "Todavía no hay datos para respaldar." if action == "backup" else "Todavía no hay un respaldo."
+            self.send_json(404, {"error": message})
+        except ValueError:
+            self.send_json(409, {"error": "El archivo no es válido. No se pudo completar la operación."})
+        except (OSError, subprocess.SubprocessError) as error:
+            self.log_error("Error en el respaldo: %s", type(error).__name__)
+            self.send_json(500, {"error": "No se pudo completar la operación de respaldo."})
+        else:
+            self.send_json(200, {"message": message})
 
     def handle_business_request(self, query, handle):
         if query in ("", "business=nancy"):
