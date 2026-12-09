@@ -7,10 +7,14 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime, timedelta
+from decimal import Decimal
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from unittest import mock
+from xml.etree import ElementTree
+from zipfile import ZipFile
 
 import server
 from operativo import operativo_api, operativo_orders
@@ -208,6 +212,95 @@ class OperativoTests(unittest.TestCase):
                 db.backup(target)
                 self.assertEqual(target.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(target.execute("SELECT COUNT(*) FROM deliveries").fetchone()[0],1)
+
+    def test_las_ventas_por_periodo_coinciden_con_el_excel(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        client = {"name": "Cliente de prueba", "phone": "8120000023"}
+        # Fechas del taller, con pedidos a ambos lados de la semana y en sus límites.
+        cases = (
+            ("2026-12-06T23:59:59", 44444),
+            ("2026-12-07T00:00:00", 12345),
+            ("2026-12-09T13:00:00", 77777),
+            ("2026-12-13T23:59:59", 5006),
+            ("2026-12-14T00:00:00", 66666),
+        )
+        for index, (local, amount) in enumerate(cases):
+            order = self.success(self.admin, "orders", {
+                "client": client, "garments": ["Vestido"],
+                "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": amount}],
+                "due_local": due, "schedule_reason": "Horario de prueba",
+                "payment": {"kind": "pending", "amount_minor": 0}, "request_key": f"reporte-periodo-{index}",
+            })
+            client = {"id": order["client_id"]}
+            if index == 2:
+                self.success(self.admin, f"orders/{order['id']}/cancel",
+                             {"version": order["version"], "reason": "Cancelación ficticia"})
+            instant = datetime.fromisoformat(local).replace(tzinfo=store.business_zone()).astimezone(store.UTC)
+            with store.database(write=True) as db:
+                db.execute("UPDATE orders SET created_at=? WHERE id=?", (store.utc_stamp(instant), order["id"]))
+
+        query = "?period=week&date=2026-12-09"
+        report = self.success(self.admin, "sales/period" + query)
+        self.assertEqual((report["period"], report["from"], report["to"]), ("week", "2026-12-07", "2026-12-13"))
+        self.assertEqual((report["new_orders"], report["contracted_minor"]), (2, 17351))
+        nonzero = [day for day in report["days"] if day["new_orders"]]
+        self.assertEqual(nonzero, [
+            {"day": "2026-12-07", "new_orders": 1, "contracted_minor": 12345},
+            {"day": "2026-12-13", "new_orders": 1, "contracted_minor": 5006},
+        ])
+
+        variants = (
+            ("?period=day&date=2026-12-13", "2026-12-13", "2026-12-13", 1, 5006),
+            ("?period=month&date=2026-12-09", "2026-12-01", "2026-12-31", 4, 128461),
+            ("?period=custom&from=2026-12-09&to=2026-12-13", "2026-12-09", "2026-12-13", 1, 5006),
+        )
+        for suffix, start, end, count, amount in variants:
+            with self.subTest(query=suffix):
+                result = self.success(self.admin, "sales/period" + suffix)
+                self.assertEqual((result["from"], result["to"], result["new_orders"], result["contracted_minor"]),
+                                 (start, end, count, amount))
+
+        export = "sales/period.xlsx" + query
+        with self.admin.client.open(f"{self.origin}/api/operativo/{export}", timeout=10) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get_content_type(),
+                             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            self.assertIn(".xlsx", response.headers.get("Content-Disposition", ""))
+            workbook = response.read()
+
+        ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        with ZipFile(BytesIO(workbook)) as archive:
+            metadata = ElementTree.fromstring(archive.read("xl/workbook.xml"))
+            self.assertEqual([sheet.get("name") for sheet in metadata.findall("s:sheets/s:sheet", ns)], ["Ventas"])
+            worksheet = ElementTree.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+
+        cells = {cell.get("r"): cell for cell in worksheet.findall("s:sheetData/s:row/s:c", ns)}
+
+        def cell_text(tag):
+            cell = cells[tag]
+            return cell.findtext("s:is/s:t" if cell.get("t") == "inlineStr" else "s:v", namespaces=ns)
+
+        self.assertEqual((cell_text("B2"), cell_text("D2")), (report["from"], report["to"]))
+        self.assertEqual(int(cell_text("B3")), report["new_orders"])
+        self.assertIn(cells["C3"].get("t"), (None, "n"))
+        self.assertEqual(Decimal(cell_text("C3")) * 100, report["contracted_minor"])
+        for row, day in enumerate(report["days"], 5):
+            self.assertEqual(cell_text(f"A{row}"), day["day"])
+            self.assertEqual(int(cell_text(f"B{row}")), day["new_orders"])
+            self.assertEqual(Decimal(cell_text(f"C{row}")) * 100, day["contracted_minor"])
+
+        for invalid in ("?period=year", "?period=week&date=2026-02-30",
+                        "?period=custom&from=2026-12-13&to=2026-12-09"):
+            self.assertEqual(self.admin.request("sales/period" + invalid)[0], 400)
+        self.assertEqual(Session(self.origin).request(export)[0], 401)
+        username, password = "planchado", "Clave ficticia taller 123"
+        self.success(self.admin, "users", {"name": "Pruebas", "username": username, "password": password,
+                                           "role": "planchado", "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": username, "password": password})
+        self.assertEqual(operator.request("sales/period" + query)[0], 403)
+        self.assertEqual(operator.request(export)[0], 403)
 
     def test_las_medidas_del_cliente_se_reutilizan_sin_cambiar_pedidos_anteriores(self):
         self.bootstrap()

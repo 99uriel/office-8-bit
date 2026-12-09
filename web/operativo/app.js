@@ -19,6 +19,7 @@ function tell(message = "", bad = false) {
 }
 const can = permission=>view.can(state,permission);
 const params = values => new URLSearchParams(Object.entries(values).filter(([,value])=>value!==undefined && value!=="")).toString();
+const requestSalesPeriod = ({period,date,from,to}) => api("sales/period?"+params({period,date,from,to}));
 
 async function api(endpoint, body) {
   const options = {cache:"no-store"};
@@ -51,7 +52,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin"})[current]||"home"};
+     "ventas/reportes":"salesReports",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -120,6 +121,7 @@ async function load() {
         return api("agenda?"+params({from:state.week,to:view.calendarDay(state.week,7)}));
       },
       sales:()=>api("sales?"+params({date})),
+      salesReports:()=>requestSalesPeriod(state.query),
       services:()=>Promise.all([api("services?"+params({date,worker:state.query.worker})),api("config")]),
       notices:()=>api("notifications"),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
@@ -361,6 +363,12 @@ screen.addEventListener("input",event=>{
 
 screen.addEventListener("change",event=>{
   const input=event.target;
+  if (input.name==="period" && input.form?.dataset.action==="filter-sales") {
+    const active=input.value==="custom"?"custom":"anchor";
+    for (const fields of input.form.querySelectorAll("[data-report-period]"))
+      fields.hidden=fields.disabled=fields.dataset.reportPeriod!==active;
+    return;
+  }
   if (input.id==="qr-image") {
     const file=input.files[0];
     if (!file) return;
@@ -418,6 +426,16 @@ screen.addEventListener("submit",event=>{
       if (counted===null) throw new Error("Indica el efectivo contado.");
       state.data=await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,closed_at:state.data.closure?.closed_at});
       render();tell("Corte guardado.");
+    },
+    "filter-sales":async()=>{
+      if (fields.period==="custom" && fields.to<fields.from)
+        throw new Error("La fecha final debe coincidir con la inicial o ser posterior.");
+      const cycle=loadCycle, report=await requestSalesPeriod(fields);
+      if (cycle!==loadCycle) return;
+      setQuery(fields,true);
+      state.data=report;
+      render();
+      screen.querySelector('[name="period"]').focus();
     },
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{

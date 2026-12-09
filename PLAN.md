@@ -60,7 +60,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 - [x] **2. Guardar medidas por cliente.** Un pedido nuevo reutiliza las medidas vigentes y los pedidos anteriores conservan sus medidas.
 - [x] **3. Preparar mensajes de WhatsApp.** Se abren tres plantillas desde el pedido y se avisa si falta el teléfono.
 - [x] **4. Mostrar etapas de producción.** Las cuatro etapas se guardan, se filtran y se ven en la agenda.
-- [ ] **5. Consultar y exportar reportes por periodo.** Los totales, la gráfica local y Excel coinciden.
+- [x] **5. Consultar y exportar reportes por periodo.** Los totales, la gráfica local y Excel coinciden.
 - [ ] **6. Avisar de las entregas al abrir.** Se distinguen las de hoy, mañana y las atrasadas.
 - [ ] **7. Consultar saldos por cliente.** Se ven el total adeudado y los folios que lo componen.
 - [ ] **8. Abrir NC Operativo por Wi-Fi local.** Entra un dispositivo de la misma red con contraseña y queda documentado el acceso.

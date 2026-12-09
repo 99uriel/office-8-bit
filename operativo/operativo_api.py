@@ -10,10 +10,11 @@ from urllib.parse import parse_qs
 from . import operativo_orders as orders
 from . import operativo_reports as reports
 from . import operativo_store as store
+from .operativo_xlsx import sales_workbook
 
 API = "/api/operativo/"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/nueva)?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
+SHELL = re.compile(r"/operativo(?:/(?:ventas(?:/(?:nueva|reportes))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|servicios|notificaciones|perfil|admin))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -126,7 +127,19 @@ def route(handler, write, path, query):
                     response, cookie = session_result(db, None, clear=True)
                 else:
                     response = operate(db, actor, write, endpoint, data, args)
-        handler.send_json(200, response, cookie)
+        if endpoint == "sales/period.xlsx":
+            workbook = sales_workbook(response)
+            filename = f"ventas-{response['from']}-a-{response['to']}.xlsx"
+            handler.send_response(200)
+            handler.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            handler.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            handler.send_header("Content-Length", str(len(workbook)))
+            handler.send_header("Cache-Control", "no-store")
+            handler.end_headers()
+            if handler.command != "HEAD":
+                handler.wfile.write(workbook)
+        else:
+            handler.send_json(200, response, cookie)
     except store.OperativoError as error:
         handler.send_json(error.status, {"error": str(error)})
     except sqlite3.OperationalError as error:
@@ -152,6 +165,8 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.schedule(db, actor, args)
     if not write and endpoint == "sales":
         return reports.daily(db, actor, day())
+    if not write and endpoint in ("sales/period", "sales/period.xlsx"):
+        return reports.sales_period(db, actor, args)
     if not write and endpoint == "admin":
         return reports.overview(db, actor)
     if not write and endpoint == "services":
