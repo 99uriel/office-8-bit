@@ -56,6 +56,16 @@ Abre `Escritorio/office_8-bit.exe` con doble clic. También puedes usar [iniciar
 
 La aplicación de Windows x64 usa Python 3 y el runtime de Microsoft Edge WebView2. Inicia el servidor local en un puerto libre y lo cierra al salir de la ventana. Mantén la carpeta `Escritorio` dentro del proyecto para que el ejecutable encuentre los archivos compartidos.
 
+### Abrir la oficina al iniciar sesión en Windows
+
+Con la aplicación ya compilada, abre PowerShell en la raíz del proyecto y ejecuta esto una vez con tu usuario de Windows.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Escritorio\iniciar-con-windows.ps1
+```
+
+Se agrega el acceso directo **OFFICE 8-BIT** a la carpeta Inicio de tu usuario. Al iniciar sesión, Windows ejecuta el mismo `iniciar_tablero.bat` que usas para abrir la oficina. Para desactivarlo, abre `shell:startup` desde **Win + R** y elimina el acceso directo **OFFICE 8-BIT**. Si cambias la carpeta del proyecto, vuelve a ejecutar el comando desde la nueva ubicación. [Aplicaciones de inicio en Windows](https://support.microsoft.com/es-es/windows/experience/startup-boot/configure-startup-applications-in-windows)
+
 ## Abrir en el navegador
 
 Para usar la versión web, ejecuta estos comandos en PowerShell.
