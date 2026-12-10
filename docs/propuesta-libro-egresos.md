@@ -1,6 +1,6 @@
 # Propuesta: un solo libro de egresos en NC Operativo
 
-**Estado:** propuesta aprobada en lo general por Uriel el 2026-12-10. No se ha tocado la base de datos; antes de implementar se necesitan las decisiones de la sección 6.
+**Estado:** implementada el 2026-12-10 en la rama `claude/optimistic-darwin-o92pvw`, que parte del #24. Falta revisión de Uriel y probarla en la PC con un respaldo antes de aprobarla.
 **Autor:** [CLAUDE] Claude.
 **Afecta a:** PR #26 (se rehace) y, después, #29 y #30 (se ajustan). El #24 no cambia.
 
@@ -59,8 +59,8 @@ No se crea `external_expenses`. Se amplía la tabla `expenses` que ya existe:
 3. Actualizar el #27 y el #28 sobre el nuevo #26; ajustar el #29 y el #30 al libro de egresos; actualizar el #31.
 4. En cada paso: `python -m unittest discover -s tests -v` y la prueba de humo.
 
-## 6. Decisiones pendientes de Uriel
+## 6. Decisiones de Uriel (2026-12-10)
 
-1. **Gastos ya capturados en «Gastos del taller».** Si en la PC ya hay registros, su categoría era texto libre. Propuesta: pasarlos a la categoría «Otros», guardar el texto original como concepto y dejarlos con «Sin forma de pago». ¿Hay registros reales que convenga reclasificar a mano?
-2. **Ganancia del reporte.** Propuesta: que reste también los gastos del corte de caja, para que solo haya una ganancia en toda la app.
-3. **Quién implementa.** El #26 original es de ChatGPT; el reparto de `AGENTS.md` asigna el código del servidor a Codex.
+1. **Gastos ya capturados en «Gastos del taller».** Se aplicó la propuesta: pasan a «Otros», el texto original queda como concepto y la forma de pago como «Sin forma de pago». Se pueden reclasificar después.
+2. **Ganancia del reporte.** Resta también los gastos del corte de caja autorizados, para que haya una sola ganancia.
+3. **Quién implementa.** Claude, porque Codex no está disponible.

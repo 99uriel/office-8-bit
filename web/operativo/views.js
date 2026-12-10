@@ -64,6 +64,7 @@ const methodRadios = (method = "cash") => `<div class="row">
 const dateField = day => field("Fecha", "view_date", day, "type=date class=metrics-date");
 const slot = (title, body) => `<details class="card"><summary><strong>${title}</strong></summary>${body}</details>`;
 const form = (key, contents) => `<form class="form" data-action="${key}">${contents}</form>`;
+const choice = (label, name, options = {}) => `<label class="labelgroup">${label}<select name="${name}" required><option value="">Elige una opción</option>${Object.entries(options).map(([value,text])=>`<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select></label>`;
 const hidden = (name, value) => `<input name="${name}" type="hidden" value="${esc(value)}">`;
 export const can = (s, permission) => Boolean(s.session?.user?.permissions[permission]);
 
@@ -383,9 +384,11 @@ export function salesReports(s) {
       ${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}
       ${kpi(money(d.expense_minor),"Gastos del periodo")}${kpi(money(d.profit_minor),"Ganancia del periodo",d.profit_minor<0?"red":"")}
     </div>
-    <small>La ganancia es lo vendido menos los gastos registrados del periodo.</small>
+    <small>La ganancia es lo vendido menos los gastos del periodo: ${money(d.cash_expense_minor)} pagados con la caja (cortes autorizados) y ${money(d.book_expense_minor)} del libro de egresos.</small>
     ${can(s,"expenses.manage") ? `<details class="card" id="expense-entry"><summary><strong>Registrar gasto</strong></summary>
-      ${form("register-expense",field("Categoría","category","","required maxlength=80")+
+      ${form("register-expense",`<small>Lo pagado con el efectivo de la caja se anota en el corte del día, no aquí.</small>`+
+        choice("Categoría","category",d.expense_categories)+choice("Forma de pago","method",d.expense_methods)+
+        field("Concepto","concept","","maxlength=150")+
         field("Fecha del gasto","date",expenseDate,"type=date required")+
         field("Monto (MXN)","amount","","inputmode=decimal required")+submit("Guardar gasto","wallet","soft"))}
     </details>` : ""}
@@ -402,8 +405,12 @@ export function salesReports(s) {
     <section class="stack expense-groups" aria-labelledby="expense-groups-title">
       <h3 id="expense-groups-title">Gastos por categoría</h3>
       ${d.expenses.map(group=>slot(`${esc(group.category)} · ${money(group.amount_minor)}`,`<div class="stack">
-        ${group.entries.map(entry=>pair(`<time datetime="${esc(entry.date)}">${fmt(entry.date,dates)}</time>`,money(entry.amount_minor))).join("")}
-      </div>`)).join("") || "<p>Sin gastos en este periodo.</p>"}
+        ${group.entries.map(entry=>pair(`<time datetime="${esc(entry.date)}">${fmt(entry.date,dates)}</time> · ${esc(entry.concept||"Sin concepto")} · ${esc(entry.method_label)}`,money(entry.amount_minor))).join("")}
+      </div>`)).join("") || "<p>Sin gastos del libro en este periodo.</p>"}
+      ${s.session.user.role==="admin" && d.expenses.length ? slot("Anular un gasto",form("reverse-expense",
+        `<label class="labelgroup">Gasto<select name="expense_id">${d.expenses.flatMap(group=>group.entries).map(entry=>
+          `<option value="${esc(entry.id)}">${fmt(entry.date,dates)} · ${esc(entry.category_label)} · ${esc(entry.concept||"Sin concepto")} · ${money(entry.amount_minor)}</option>`).join("")}</select></label>`+
+        field("Motivo","reason","","required maxlength=500")+submit("Anular gasto","","outline"))) : ""}
     </section>`;
 }
 
@@ -565,8 +572,11 @@ export function finance(s) {
     '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
     kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
     kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
-    kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
-    '<small>Flujo parcial: cobros menos gastos autorizados de caja. No es utilidad ni incluye todos los egresos. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
+    kpi(money(d.book_expenses_minor),"Libro de egresos (fuera de caja)")+kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+
+    kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
+    '<small>Flujo parcial: cobros menos gastos autorizados de caja y menos el libro de egresos. No es utilidad. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
+    '<h3>Libro de egresos</h3>'+(d.book_expenses.map(g=>'<div class="card">'+pair(esc(g.category_label)+' · '+esc(g.concept||"Sin concepto"),money(g.amount_minor))+
+    '<small>'+esc(g.date)+' · '+esc(g.method_label)+(g.reversed?' · Anulado: '+esc(g.reverse_reason):'')+'</small></div>').join("")||empty("Sin egresos fuera de caja"))+
     '<h3>Gastos autorizados por concepto</h3>'+
     (d.concepts.map(g=>'<div class="card">'+pair(esc(g.concept),money(g.amount_minor))+'<small>'+g.count+' registros</small></div>').join("")||empty("Sin gastos desglosados autorizados"))+
     '<h3>Resumen diario</h3>'+d.days.slice().reverse().map(v=>'<div class="card">'+pair(esc(v.day),esc(labels[v.status]))+
