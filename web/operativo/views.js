@@ -577,12 +577,29 @@ export function ticket(t, s) {
     ${link("Volver al inicio",base,"house","ghost")}`;
 }
 
+function executiveSummary(d) {
+  const m=d.indicators, max=Math.max(1,...d.days.map(v=>Math.max(v.sales_minor,v.received_minor,0)));
+  const bars=d.days.map((v,i)=>{
+    const x=4+i*92/d.days.length, w=40/d.days.length;
+    const sales=Math.max(0,v.sales_minor)/max*72, receipts=Math.max(0,v.received_minor)/max*72;
+    return '<rect x="'+x+'" y="'+(80-sales)+'" width="'+w+'" height="'+sales+'" fill="var(--espresso)"/><rect x="'+(x+w)+'" y="'+(80-receipts)+'" width="'+w+'" height="'+receipts+'" fill="var(--gold)"/>';
+  }).join("");
+  const goal=d.budget?.configured?d.budget.sales_minor:null;
+  return '<div class="card dark"><small>RESUMEN EJECUTIVO · FLUJO PARCIAL</small><div class="kpi big">'+money(d.net_recorded_minor)+'</div><small>No representa utilidad ni saldo bancario.</small></div>'+
+    '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+kpi(money(m.recorded_expenses_minor),"Gastos registrados")+kpi(money(d.balance_minor),"Cartera actual")+'</div>'+
+    '<div class="card"><h3>Meta mensual de ventas</h3>'+(goal>0?pair(money(d.sales_minor),money(goal))+'<progress max="100" value="'+Math.min(100,Math.max(0,d.sales_minor/goal*100))+'" aria-label="Cumplimiento de meta"></progress><small>'+Math.round(d.sales_minor/goal*100)+'% de la meta mensual</small>':empty("Sin meta comparable configurada"))+'</div>'+
+    '<div class="card"><h3>Actividad diaria</h3><svg viewBox="0 0 100 84" width="100%" height="130" role="img" aria-label="Ventas y cobros por día; los importes negativos se consultan en el detalle"><line x1="0" y1="80" x2="100" y2="80" stroke="var(--gold)"/>'+bars+'</svg><small>■ Ventas · <span class="gold">■ Cobros positivos</span> · '+esc(d.days[0].day)+' a '+esc(d.days[d.days.length-1].day)+'</small><small>Las reversiones netas negativas se conservan en el detalle diario.</small></div>'+
+    '<div class="card"><h3>Servicios con mayor demanda</h3>'+(d.services_breakdown.slice(0,5).map(v=>pair(esc(v.description)+' · '+v.quantity+' unid.',money(v.sales_minor))).join("")||empty("Sin servicios registrados"))+'</div>'+
+    '<div class="card"><h3>Atención administrativa</h3>'+pair("Cortes por revisar",m.pending_cuts)+pair("Gastos por validar",money(d.pending_expenses_minor))+'<small>Los días sin corte pueden incluir días de descanso.</small></div>';
+}
+
 export function finance(s) {
   const d=s.data, first=d.days[0].day, last=d.days[d.days.length-1].day;
   const labels={new:"Sin corte",review:"En revisión",mismatch:"No coincide",locked:"Intervención",approved:"Autorizado"};
   return head("Finanzas","wallet",path("admin"))+
     form("finance-range",field("Desde","from",first,"type=date required")+field("Hasta","date",last,"type=date required")+submit("Consultar","","soft"))+
     action("Exportar reporte CSV para Excel","finance-export","","outline")+
+    executiveSummary(d)+
     '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
     kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
     kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
