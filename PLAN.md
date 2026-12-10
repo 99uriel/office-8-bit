@@ -46,11 +46,31 @@
   **Las pruebas** hacen `import server`, `import office_layout`, etc. desde la raíz. Al mover módulos hay que ajustar esas importaciones y confirmar que siguen pasando las 80.
   *Hecho cuando:* pruebas ✅, la prueba de humo pasa y el EXE abre el mapa sin recompilarlo.
 
-- [ ] **10. Dividir archivos grandes.** `board.css`, `office.js` y `server.py`, uno por rama.
+- [x] **10. Dividir archivos grandes.** `web/board.css`, `web/office.js` y el servidor en `server/`, uno por rama.
   *Hecho cuando:* cada división conserva pruebas ✅ y la prueba de humo.
 
 - [ ] **11. Fondos en WebP** con respaldo a PNG (puede esperar a la fase visual).
   *Hecho cuando:* los fondos pesan menos y el mapa y el showroom se ven igual.
+
+## Mejoras de la comparación
+
+La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
+
+- [x] **1. Respaldar y restaurar desde la oficina.** Se crea una copia manual, se confirma su restauración y se recupera una copia válida cuando se daña el archivo principal.
+- [x] ~~**2. Guardar medidas por cliente.**~~ Retirada el 2026-12-10 por decisión de Uriel: el taller hace arreglos, no confección. En su lugar, cada servicio lleva una especificación opcional (por ejemplo, «subir 3 cm»).
+- [x] **3. Preparar mensajes de WhatsApp.** Se abren tres plantillas desde el pedido y se avisa si falta el teléfono.
+- [x] **4. Mostrar etapas de producción.** Las cuatro etapas se guardan, se filtran y se ven en la agenda.
+- [x] **5. Consultar y exportar reportes por periodo.** Los totales, la gráfica local y Excel coinciden.
+- [x] **6. Avisar de las entregas al abrir.** Se distinguen las de hoy, mañana y las atrasadas.
+- [x] **7. Consultar saldos por cliente.** Se ven el total adeudado y los folios que lo componen.
+- [ ] **8. Abrir NC Operativo por Wi-Fi local.** Entra un dispositivo de la misma red con contraseña y queda documentado el acceso.
+- [x] **9. Buscar y priorizar tarjetas.** Se puede buscar y filtrar, ver la fecha límite y ordenar por urgencia.
+- [x] **10. Registrar gastos por categoría.** Los gastos del periodo se reflejan en la ganancia.
+- [x] **11. Probar la operación con datos demo.** Activar y desactivar la demo conserva separados los datos de ejemplo y los reales.
+- [x] **12. Arrancar con Windows.** El acceso directo apunta al arranque actual y se documenta cómo crearlo.
+- [x] **13. Consultar la bitácora.** Se ven las acciones, la fecha y quién las realizó.
+- [x] **14. Mostrar pedidos listos para recoger.** La vista se actualiza al marcar un pedido listo o entregado.
+- [x] **15. Evaluar un servidor MCP.** Se registra la decisión en Consejo o se implementa con pruebas si encaja en el proyecto.
 
 ## Preguntas abiertas
 
