@@ -101,6 +101,17 @@ class OperativoTests(unittest.TestCase):
         updated=self.success(self.admin,"config")["catalog"]
         self.assertEqual(next(v for v in updated if v["id"]==service["id"])["unit_minor"],11000)
         self.assertEqual(self.success(self.admin,"orders/"+str(order["id"]))["total_minor"],10000)
+        discounted={**payload,"client":{"id":order["client_id"]},"request_key":"catalog-discount-test-001","items":[{"catalog_id":service["id"],"description":service["name"],"quantity":1,"unit_minor":9000}],"payment":{"kind":"complete","method":"cash","amount_minor":9000}}
+        self.assertEqual(self.admin.request("orders",discounted)[0],400)
+        discounted["items"][0]["price_reason"]="Descuento ficticio"
+        discount_order=self.success(self.admin,"orders",discounted)
+        self.assertEqual(discount_order["total_minor"],9000)
+        custom={**discounted,"request_key":"custom-service-test-001","items":[{"description":"Reparación especial ficticia","quantity":1,"unit_minor":18000,"price_reason":"Trabajo complejo"}],"payment":{"kind":"complete","method":"cash","amount_minor":18000}}
+        self.assertEqual(self.success(self.admin,"orders",custom)["total_minor"],18000)
+        with store.database() as db:
+            detail=store.one(db,"SELECT detail FROM audit WHERE entity='order' AND entity_id=? AND action='create'",(discount_order["id"],))
+            adjustment=json.loads(detail["detail"])["price_details"][0]
+            self.assertEqual((adjustment["base_unit_minor"],adjustment["final_unit_minor"],adjustment["adjustment_minor"],adjustment["type"]),(11000,9000,-2000,"descuento"))
         with store.database(write=True) as db:
             store.seed_catalog(db)
         self.assertEqual(next(v for v in self.success(self.admin,"config")["catalog"] if v["id"]==service["id"])["unit_minor"],11000)
@@ -288,7 +299,7 @@ class OperativoTests(unittest.TestCase):
         today=store.local_now().date()
         tomorrow=datetime.combine(today+timedelta(days=1), datetime.min.time()).replace(hour=16)
         payload = {"client":{"name":"Juan Pérez", "phone":"8110000001"}, "garments":["Pantalón negro","Pantalón azul"],
-            "items":[{"description":"Bastillas","quantity":2,"unit_minor":5000}], "location_id":original_location,
+            "items":[{"description":"Bastillas","quantity":2,"unit_minor":5000,"price_reason":"Descuento ficticio de prueba"}], "location_id":original_location,
             "due_local":tomorrow.isoformat(timespec="minutes"), "schedule_reason":"Fixture fuera de horario si aplica",
             "payment":{"kind":"advance","amount_minor":5000,"method":"cash"}, "request_key":"request-order-test-2026"}
         order = self.success(self.admin,"orders",payload)
