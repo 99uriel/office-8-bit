@@ -20,7 +20,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import server
-from operativo import operativo_api, operativo_orders, operativo_reports
+from operativo import operativo_api, operativo_messages, operativo_orders, operativo_reports
 from operativo import operativo_store as store
 
 
@@ -879,7 +879,8 @@ class OperativoTests(unittest.TestCase):
         order = self.success(self.admin, "orders", {
             **base, "client": {"name": "Clienta de Prueba", "phone": "8120000099"},
             "payment": {"kind": "advance", "amount_minor": 4000, "method": "cash"}, "request_key": "aviso-pedido-001"})
-        empty = {"ready": [], "balance": [], "review": [], "reminder_days": 7, "review_days": 30, "review_url": None}
+        empty = {"ready": [], "balance": [], "review": [], "reminder_days": 7, "review_days": 30,
+                 "review_url": operativo_messages.DEFAULT_REVIEW_URL}
         self.assertEqual(self.success(self.admin, "messages"), empty)
 
         def set_state(order_id, state):
@@ -965,8 +966,12 @@ class OperativoTests(unittest.TestCase):
 
         for order_id, days in ((first["id"], 3), (second["id"], 1), (old["id"], 40)):
             deliver(order_id, days)
-        # Sin enlace no se arma la lista.
+        # Viene cargado el enlace del taller; si se deja vacío, no se arma la lista ni regresa solo.
+        self.assertEqual(self.success(self.admin, "config?all=1")["review_url"], operativo_messages.DEFAULT_REVIEW_URL)
+        self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["review"]], [second["id"]])
+        self.assertIsNone(self.success(self.admin, "settings/review", {"url": " "})["review_url"])
         self.assertEqual(self.success(self.admin, "messages")["review"], [])
+        self.assertIsNone(self.success(self.admin, "config?all=1")["review_url"])
 
         for bad in ("http://g.page/r/abc", "https://ejemplo.com/resena", "https://g.page/r/a b", 5):
             self.assertEqual(self.admin.request("settings/review", {"url": bad})[0], 400)
@@ -997,7 +1002,7 @@ class OperativoTests(unittest.TestCase):
         self.assertIsNone(self.success(self.admin, "settings/review", {"url": ""})["review_url"])
         self.assertIsNone(self.success(self.admin, "messages")["review_url"])
         with store.database() as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='review_url'").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='review_url'").fetchone()[0], 3)
 
     def test_el_libro_de_egresos_no_cuenta_dos_veces_y_se_anula_con_motivo(self):
         self.bootstrap()

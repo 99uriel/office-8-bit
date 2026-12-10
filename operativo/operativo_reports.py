@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 
 from . import operativo_cash as cash_control
 
+from .operativo_messages import review_url
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
     EXPENSE_CATEGORIES, EXPENSE_METHODS, OperativoError, audit, business_day, business_zone, clean_name, clean_phone,
@@ -370,9 +371,8 @@ def configuration(db, actor, include_inactive=False):
     if not permissions & {"orders.read", "orders.create", "settings.manage"}:
         return {"locations": [], "catalog": [], "workers": []}
     active = "" if include_inactive and "settings.manage" in permissions else " WHERE active=1"
-    review = one(db, "SELECT value FROM app_settings WHERE key='google_review_url'") \
-        if include_inactive and "settings.manage" in permissions else None
-    return {"review_url": review["value"] if review else None, "locations": rows(db, "SELECT id,code,label,kind,active FROM locations" + active + " ORDER BY code"),
+    review = review_url(db) if include_inactive and "settings.manage" in permissions else None
+    return {"review_url": review, "locations": rows(db, "SELECT id,code,label,kind,active FROM locations" + active + " ORDER BY code"),
             "catalog": rows(db, "SELECT catalog.id,name,active,unit_minor FROM catalog LEFT JOIN catalog_prices ON catalog_prices.catalog_id=catalog.id" + active + " ORDER BY name"),
             "workers": rows(db, "SELECT id,name,role FROM users WHERE active=1 AND role<>'sin_acceso' ORDER BY name")
                        if "services.assign" in permissions else []}
