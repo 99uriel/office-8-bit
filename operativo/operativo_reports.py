@@ -8,7 +8,7 @@ from . import operativo_cash as cash_control
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
     EXPENSE_CATEGORIES, EXPENSE_METHODS, OperativoError, audit, business_day, business_zone, clean_name, clean_phone,
-    day_bounds, local_now, number, one, request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
+    day_bounds, local_now, number, one, request_data, require, rows, text, user_access, utc_stamp,
 )
 
 
@@ -279,28 +279,10 @@ def close_cash(db, actor, data):
 
 
 def client_profile(db, client_id):
-    client = one(db, """SELECT c.id,c.name,c.phone,c.created_at,c.updated_at,c.active,
-                 COALESCE(m.measurements,'') AS measurements FROM clients c
-                 LEFT JOIN client_measurements m ON m.client_id=c.id WHERE c.id=?""", (client_id,))
+    client = one(db, """SELECT c.id,c.name,c.phone,c.created_at,c.updated_at,c.active FROM clients c
+                 WHERE c.id=?""", (client_id,))
     if not client:
         raise OperativoError(404, "El cliente no está disponible.")
-    return client
-
-
-def client_measurements(db, actor, client_id, data=None):
-    require(actor, "clients.search")
-    client = client_profile(db, client_id)
-    if not client.pop("active"):
-        raise OperativoError(404, "El cliente no está disponible.")
-    if data is not None:
-        require(actor, "clients.update")
-        updated_at = utc_stamp()
-        if not db.execute("UPDATE clients SET updated_at=? WHERE id=? AND updated_at=?",
-                          (updated_at, client_id, data.get("updated_at"))).rowcount:
-            raise OperativoError(409, "El cliente cambió. Actualiza su ficha.")
-        client["measurements"] = save_client_measurements(db, client_id, data.get("measurements"))
-        client["updated_at"] = updated_at
-        audit(db, actor, "client", client_id, "update_measurements")
     return client
 
 
@@ -379,8 +361,6 @@ def edit_client(db, actor, client_id, data):
     if not db.execute("UPDATE clients SET name=?,name_normalized=?,phone=?,updated_at=? WHERE id=? AND updated_at=?",
                       (name, clean_name(name), phone, utc_stamp(), client_id, data.get("updated_at"))).rowcount:
         raise OperativoError(409, "El cliente cambió. Actualiza su ficha.")
-    if "measurements" in data:
-        save_client_measurements(db, client_id, data["measurements"])
     audit(db, actor, "client", client_id, "update")
     return one(db, "SELECT id,name,phone,updated_at FROM clients WHERE id=?", (client_id,))
 

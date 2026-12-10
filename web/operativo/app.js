@@ -54,7 +54,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",finanzas:"finance"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -70,8 +70,8 @@ function nav(path, replace = false, preserve = false) {
 }
 
 function initDraft() {
-  return {client_id:null,client_name:"",client_phone:"",client_updated_at:null,measurements:"",saved_measurements:"",
-          confirm_new:false,lines:[{d:"",q:"1",p:""}],
+  return {client_id:null,client_name:"",client_phone:"",
+          confirm_new:false,lines:[{d:"",q:"1",p:"",n:""}],
           kind:"advance",method:"cash",advance:"",due_date:state.session.day,due_time:"",
           location_id:"",garment_count:"1",garments:"",notes:"",schedule_reason:""};
 }
@@ -119,6 +119,7 @@ async function load() {
     const queries = {
       home:()=>api("home"),
       ready:()=>api("ready"),
+      messages:()=>api("messages"),
       sale:()=>api("config"),
       orderList:()=>api("orders?"+params(state.query)),
       detail:()=>Promise.all([api("orders/"+orderId),api("config")]),
@@ -171,7 +172,7 @@ function applyOrder(data) {
 
 function preserveDraft(input) {
   const {name,value}=input;
-  const match=name.match(/^line_(\d+)_(q|p|d)$/);
+  const match=name.match(/^line_(\d+)_(q|p|d|n)$/);
   const draft=state.draft;
   if (match) {
     draft.lines[Number(match[1])][match[2]]=value;
@@ -179,15 +180,9 @@ function preserveDraft(input) {
     draft[name]=input.type==="checkbox"?input.checked:value;
   }
   if ((name==="client_name" || name==="client_phone") && draft.client_id!==null) {
-    Object.assign(draft,{client_id:null,client_updated_at:null,measurements:"",saved_measurements:"",confirm_new:false});
+    Object.assign(draft,{client_id:null,confirm_new:false});
     document.querySelector('[name="confirm_new"]').checked=false;
     document.querySelector("#client-selection").hidden=true;
-    const measurements=screen.querySelector('[name="measurements"]');
-    measurements.value="";
-    measurements.readOnly=false;
-    measurements.placeholder="Ej. Cintura 72 cm";
-    const saveMeasurements=screen.querySelector('[data-do="save-measurements"]');
-    if (saveMeasurements) saveMeasurements.hidden=true;
   }
 }
 
@@ -278,22 +273,19 @@ function positiveAmount(value, label) {
 
 async function register() {
   const d=state.draft, count=Number(d.garment_count);
-  if (d.client_id!==null && d.measurements!==d.saved_measurements)
-    throw new Error("Guarda las medidas en la ficha antes de registrar el pedido.");
   const labels=d.garments.split("\n").map(label=>label.trim()).filter(Boolean);
   if (!Number.isInteger(count) || count<1 || count>100 || labels.length>count)
     throw new Error("Verifica el número de prendas y las descripciones.");
   const items=d.lines.map(line=>{
     const amount=view.cents(line.p);
     if (amount===null) throw new Error("Revisa el precio unitario de los servicios.");
-    return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,
+    return {description:line.d.trim(),quantity:Number(line.q),unit_minor:amount,notes:(line.n??"").trim(),
             catalog_id:state.config.catalog.find(c=>c.name===line.d.trim())?.id??null};
   });
   const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);
   const paid=d.kind==="complete"?total:d.kind==="advance"?positiveAmount(d.advance,"el anticipo"):0;
   const payload=withKey("new-order",{
-    client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new,
-            ...(d.client_id===null ? {measurements:d.measurements} : {})},
+    client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new},
     items,garments:Array.from({length:count},(_,i)=>labels[i]??"Prenda "+(i+1)),
     due_local:d.due_date+"T"+d.due_time,notes:d.notes,schedule_reason:d.schedule_reason,
     location_id:d.location_id?Number(d.location_id):null,
@@ -446,6 +438,11 @@ screen.addEventListener("submit",event=>{
       await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,expenses});
       await load();tell("Corte recibido.");
     },
+    "message-sent":async()=>{
+      await api("messages",withKey("message-sent-"+fields.order_id+"-"+fields.kind,{order_id:Number(fields.order_id),kind:fields.kind}));
+      requestKeys.delete("message-sent-"+fields.order_id+"-"+fields.kind);
+      await load();tell("Aviso registrado.");
+    },
     "filter-sales":async()=>{
       if (fields.period==="custom" && fields.to<fields.from)
         throw new Error("La fecha final debe coincidir con la inicial o ser posterior.");
@@ -491,7 +488,7 @@ screen.addEventListener("submit",event=>{
     "finance-range":()=>{setQuery({from:fields.from,date:fields.date});return load();},
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{
-      await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at,measurements:fields.measurements});
+      await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at});
       await load();tell("Cliente actualizado.");
     },
     preferences:async()=>{state.session.user=await api("preferences",{notices:Boolean(fields.notices)}); render();tell("Preferencia guardada.");},
@@ -520,7 +517,7 @@ screen.addEventListener("click",event=>{
   }
   const actions={
     retry:()=>load(),
-    "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:""});render();},
+    "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:"",n:""});render();},
     "remove-line":()=>{state.draft.lines.splice(Number(element.dataset.id),1);render();},
     half:()=>{
       const sum=state.draft.lines.reduce((value,line)=>value+(Number(line.q)||0)*(view.cents(line.p)??0),0);
@@ -529,25 +526,10 @@ screen.addEventListener("click",event=>{
     "pick-client":async()=>{
       const client=clientHits[Number(element.dataset.id)], draft=state.draft;
       if (!client) return;
-      const lookup=++lookupCycle;
-      const profile=await api("clients/"+client.id+"/measurements");
-      if (lookup!==lookupCycle || draft!==state.draft || route().page!=="sale") return;
-      Object.assign(draft,{client_id:profile.id,client_name:profile.name,client_phone:profile.phone,
-        client_updated_at:profile.updated_at,measurements:profile.measurements,saved_measurements:profile.measurements,
+      lookupCycle++;
+      Object.assign(draft,{client_id:client.id,client_name:client.name,client_phone:client.phone,
         confirm_new:false,duplicate:false});
       render();
-    },
-    "save-measurements":async()=>{
-      const draft=state.draft, id=draft.client_id, measurements=draft.measurements;
-      const profile=await api("clients/"+id+"/measurements",{updated_at:draft.client_updated_at,measurements});
-      if (draft!==state.draft || id!==draft.client_id || route().page!=="sale") return;
-      draft.client_updated_at=profile.updated_at;
-      draft.saved_measurements=profile.measurements;
-      if (draft.measurements===measurements) {
-        draft.measurements=profile.measurements;
-        screen.querySelector('[name="measurements"]').value=profile.measurements;
-      }
-      tell("Medidas guardadas en la ficha.");
     },
     "orders-filter":()=>{clearTimeout(searchTimer);return searchOrders({state:element.dataset.filter,page:"1",q:screen.querySelector("[name=q]").value});},
     "orders-page":()=>searchOrders({page:element.dataset.pageNumber}),

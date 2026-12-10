@@ -48,6 +48,7 @@ PERMISSIONS = {
     "cash.close": "Registrar cortes de caja",
     "expenses.manage": "Registrar gastos del taller",
     "notifications.read": "Consultar notificaciones",
+    "messages.send": "Enviar avisos por WhatsApp",
     "reports.read": "Consultar reportes administrativos",
 }
 BASE_PERMISSIONS = {
@@ -150,6 +151,18 @@ def migrate_expense_book(connection):
         raise
 
 
+def retire_measurements(connection):
+    """El taller hace arreglos, no confección: las medidas se retiraron el 2026-12-10.
+
+    Los cajones de medidas se borran solo si están vacíos; si tienen datos, se conservan sin usarse.
+    """
+    for table in ("order_measurements", "client_measurements"):
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() \
+                and not connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+            connection.execute(f"DROP TABLE {table}")
+            connection.commit()
+
+
 @contextmanager
 def database(write=False, *, path=None):
     path = DB_PATH if path is None else path
@@ -162,6 +175,10 @@ def database(write=False, *, path=None):
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
         if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
             migrate_expense_book(connection)
+        retire_measurements(connection)
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
+            # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection
@@ -188,14 +205,6 @@ def text(value, label, limit, required=True):
     if not isinstance(value, str) or len(value) > limit or "\x00" in value or (required and not value.strip()):
         raise OperativoError(400, f"Revisa el campo {label}.")
     return value.strip()
-
-
-def save_client_measurements(db, client_id, value):
-    measurements = text(value, "medidas", 1200, required=False)
-    db.execute("""INSERT INTO client_measurements(client_id,measurements) VALUES(?,?)
-                  ON CONFLICT(client_id) DO UPDATE SET measurements=excluded.measurements""",
-               (client_id, measurements))
-    return measurements
 
 
 def clean_name(value):

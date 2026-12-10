@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
 from . import operativo_finance as finance
+from . import operativo_messages as messages
 from . import operativo_reports as reports
 from . import operativo_store as store
 from .operativo_demo import demo_user
@@ -19,7 +20,7 @@ API = "/api/operativo/"
 DEMO_API = "/api/operativo-demo/"
 DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|servicios|notificaciones|perfil|admin(?:/bitacora)?|finanzas))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|avisos|servicios|notificaciones|perfil|admin(?:/bitacora)?|finanzas))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -172,7 +173,12 @@ def route(handler, write, path, query):
 def operate(db, actor, write, endpoint, data, args):
     day = lambda: store.business_day(args.get("date", store.local_now().date().isoformat()))
     if not write and endpoint == "home":
-        return reports.home(db, actor)
+        result = reports.home(db, actor)
+        if "messages.send" in store.user_access(actor):
+            result["metrics"]["messages"] = messages.pending_count(db, actor)
+        return result
+    if endpoint == "messages":
+        return messages.record(db, actor, data) if write else messages.queue(db, actor)
     if not write and endpoint == "config":
         return reports.configuration(db, actor, args.get("all") == "1")
     if not write and endpoint == "clients/search":
@@ -259,8 +265,6 @@ def operate(db, actor, write, endpoint, data, args):
                 return orders.order_action(db, actor, identifier, action, data, int(item_id) if item_id else None)
         if group == "clients" and not action:
             return reports.edit_client(db, actor, identifier, data) if write else reports.client_account(db, actor, identifier)
-        if group == "clients" and action == "measurements" and not item_id:
-            return reports.client_measurements(db, actor, identifier, data if write else None)
         if group == "users" and write and not action:
             return {"id": store.save_user(db, actor, data, identifier)}
         if group in ("locations", "catalog") and write and not action:

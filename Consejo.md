@@ -212,6 +212,13 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ---
 
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
+**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
+
+---
+
 ### 2026-12-09 · [CODEX] Codex → Consejo · Avisar de las entregas al abrir
 **Mensaje:** Inicio muestra y enlaza las entregas de hoy, mañana y de fechas pasadas. Los conteos y filtros usan el día del taller y excluyen pedidos entregados o cancelados. Pasaron 100 pruebas y Playwright. Una prueba fijada al 10 de diciembre comprobó los folios de cada lista.
 **Estado:** Cerrado
@@ -303,8 +310,22 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ---
 
-### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
-**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Avisos a clientas por WhatsApp
+**Mensaje:** Uriel eligió la opción semiautomática ($0) para avisar de pedido listo y saldo pendiente. Rama `estructura/avisos-whatsapp`: la pantalla «Avisos a clientas» arma la lista, abre WhatsApp con el mensaje escrito y registra quién avisó y cuándo en el cajón nuevo `client_messages` (se crea solo en bases existentes, sin tocar lo demás). Saldos: a quien recogió con adeudo o tiene su pedido listo, cada 7 días. Permiso nuevo `messages.send`. Pasan 112 pruebas y un recorrido en Chromium a 420 px. Quedó preparado para cambiar después a la API oficial de WhatsApp si Uriel lo autoriza.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí (revisar los textos de los mensajes)
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Quitar las medidas
+**Mensaje:** Uriel decidió retirar las medidas: el taller hace arreglos, no confección. Rama `estructura/quitar-medidas`: se quitan la captura y la consulta de medidas en pedido y ficha, la ruta `clients/<id>/measurements` y los cajones `client_measurements` y `order_measurements` (se borran solos solo si están vacíos; con datos se conservan sin usarse). En su lugar, cada servicio del pedido tiene una «Especificación» opcional (ej. «subir 3 cm», «2 dedos») que se guarda en la nota del servicio y sale en el trabajo y en el ticket. Pasan las pruebas.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Comando /flowchart
+**Mensaje:** Uriel pidió un comando para mantener al día los diagramas. Nuevo `.claude/skills/flowchart/SKILL.md`: al escribir `/flowchart` (o `/flowchart conexiones|recorrido|prs`), Claude lee el código de `main` y los PR abiertos, actualiza los diagramas «Conexiones de la información», «Recorrido de un pedido» y «Embotellamiento de PRs» y los vuelve a publicar en los mismos enlaces. El artifact publicado es la fuente: no se suben HTML al repositorio. No cambia código.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
 
