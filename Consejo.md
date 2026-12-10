@@ -279,3 +279,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó separar las firmas técnicas: [MUSE] Wannie (Muse), [GPT] ChatGPT, [CODEX] Codex, [CLAUDE] Claude y [GEMINI] Gemini. La organización se denomina Office 8Bit, según la aclaración posterior de Uriel. Los commits 3025a6f (PR #21) y a44fbbc (PR #22), firmados anteriormente [WANNIE], son contribuciones de ChatGPT, no de Muse. Se aclaró la autoría en ambos PRs sin reescribir los commits. En adelante ChatGPT firma [GPT].
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [WANNIE] Wannie → Consejo · Corte ciego NC
+**Mensaje:** Rama separada con migración aditiva a versión 2, conciliación privada, gastos por concepto, tres intentos, tolerancia de $10 y autorización administrativa. Actualización por consulta cada cinco segundos en ventas de administración. Falta verificar CI y prueba de humo local; no fusionar hasta revisar. Los pedidos individuales conservan sus precios para operar.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

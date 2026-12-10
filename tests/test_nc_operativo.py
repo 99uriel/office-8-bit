@@ -172,6 +172,34 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(timestamps, sorted(timestamps, reverse=True))
         self.assertTrue(all(before <= timestamp <= datetime.now(store.UTC) for timestamp in timestamps))
 
+    def test_blind_cash(self):
+        self.bootstrap()
+        with store.database(write=True) as db:
+            db.execute("DROP TABLE cash_attempts")
+            db.execute("DROP TABLE cash_days")
+            db.execute("PRAGMA user_version=3")
+        self.success(self.admin,"users",{"name":"Operadora ficticia","username":"operadora",
+            "password":"Clave ficticia taller 123","role":"nancy","overrides":{}})
+        operator=Session(self.origin)
+        self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
+        day=store.local_now().date().isoformat()
+        self.success(self.admin,"cash/configure",{"day":day,"opening_minor":127500,"withdrawals_minor":0})
+        self.assertNotIn("cash_minor",self.success(operator,"sales"))
+        payload={"day":day,"counted_minor":100000}
+        first=self.success(operator,"cash",payload)
+        self.assertEqual(first["status"],"mismatch")
+        self.assertNotIn("expected_minor",first)
+        self.assertNotIn("history",first)
+        self.assertEqual(operator.request("cash/approve",payload)[0],403)
+        cut=self.success(operator,"cash",{**payload,"expenses":[{"concept":"Ejemplo","amount_minor":26500}]})
+        self.assertEqual(cut["status"],"review")
+        private=self.success(self.admin,"cash?date="+day)
+        self.assertEqual(private["expected_minor"],101000)
+        self.assertEqual(len(private["history"]),2)
+        self.assertEqual(private["history"][-1]["difference_minor"],-1000)
+        self.success(self.admin,"cash/approve",{"day":day,"attempt_id":private["history"][-1]["id"],"expected_minor":101000})
+        self.assertEqual(self.success(operator,"cash?date="+day)["status"],"approved")
+
     def test_las_imagenes_privadas_se_leen_fuera_de_web_con_acceso_admin(self):
         self.bootstrap()
         private = Path(self.temp.name)
@@ -301,8 +329,10 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual((current["contracted_minor"],current["transfer_minor"]),(0,5000))
         self.assertEqual(self.success(self.admin,"admin")["balance_minor"],0)
         self.assertEqual(self.success(self.admin,"clients/"+str(order["client_id"]))["orders"][0]["folio"],once["folio"])
-        closure=self.success(self.admin,"cash",{"day":today.isoformat(),"counted_minor":0})["closure"]
-        self.assertEqual((closure["expected_minor"],closure["transfer_minor"]),(0,5000))
+        cut=self.success(self.admin,"cash",{"day":today.isoformat(),"counted_minor":0})
+        self.assertEqual(cut["status"],"review")
+        self.assertEqual((cut["expected_minor"],cut["transfer_minor"]),(0,5000))
+        self.success(self.admin,"cash/approve",{"day":today.isoformat(),"attempt_id":cut["history"][-1]["id"],"expected_minor":0})
         with store.database() as db:
             restored=Path(self.temp.name)/"restored.sqlite3"
             import sqlite3
@@ -632,7 +662,7 @@ class OperativoTests(unittest.TestCase):
         original = self.success(self.admin, f"orders/{order['id']}")
         self.assertEqual((original["folio"], original["measurements"]), (order["folio"], ""))
         with store.database() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
 
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))

@@ -311,8 +311,33 @@ export function agenda(s) {
 }
 
 const movementLabels={order:"Pedido", complete:"Pago completo", advance:"Anticipo", partial:"Pago parcial", settlement:"Liquidación", reversal:"Reversión"};
+
+export function cashPanel(s,c) {
+  const admin=s.session.user.role==="admin";
+  const labels={new:"Enviar corte",mismatch:"Corte no coincide",review:"Pendiente de autorización",locked:"Pendiente de administración",approved:"Corte autorizado"};
+  const history=c.history??[], last=history[history.length-1];
+  const expenseFields=(c.expenses??[]).concat([{concept:"",amount_minor:0}]).map((g,i)=>
+    field("Concepto","expense_"+i,g.concept,"maxlength=150")+field("Monto","amount_"+i,g.amount_minor?(g.amount_minor/100).toFixed(2):"","inputmode=decimal")).join("");
+  const entry=form("close-cash",field("Efectivo contado","counted",c.counted_minor===undefined?"":(c.counted_minor/100).toFixed(2),"inputmode=decimal required")+
+    '<strong>Gastos del día</strong><div id="cash-expenses">'+expenseFields+'</div>'+action("Añadir gasto","cash-add-expense","plus","outline")+
+    field("Observaciones","notes",c.notes??"","maxlength=500")+submit(c.status==="new"?"Enviar corte":"Enviar nuevamente","calc","soft"));
+  const privateView=admin?form("cash-configure",field("Fondo inicial","opening",(c.opening_minor/100).toFixed(2),"inputmode=decimal required")+
+    field("Retiros","withdrawals",(c.withdrawals_minor/100).toFixed(2),"inputmode=decimal required")+submit("Guardar fondo y retiros","","soft"))+
+    pair("Efectivo esperado",money(c.expected_minor))+
+    (last?pair("Diferencia actual",money(last.counted_minor-c.expected_minor)):"")+
+    history.map(a=>'<div class="card"><strong>Intento '+a.id+' · '+esc(a.actor)+'</strong><small>'+esc(a.sent_at)+'</small>'+
+    pair("Contado",money(a.counted_minor))+pair("Diferencia al enviar",money(a.difference_minor))+
+    a.expenses.map(g=>pair(esc(g.concept),money(g.amount_minor))).join("")+'<small>'+esc(a.notes)+'</small></div>').join("")+
+    (last&&c.status!=="approved"?form("cash-approve",hidden("attempt_id",last.id)+hidden("expected_minor",c.expected_minor)+
+      field("Motivo de autorización excepcional","reason","","maxlength=500")+submit("Autorizar corte","check","dark")):""):"";
+  return '<div class="card cash-details"><h3>Corte diario de caja</h3><strong>'+labels[c.status]+'</strong>'+
+    (c.status==="mismatch"?'<small>Revisa el efectivo y añade los gastos del día.</small>':"")+
+    (["new","mismatch"].includes(c.status)&&can(s,"cash.close")?entry:"")+privateView+'</div>';
+}
+
 export function sales(s) {
-  const d=s.data, close=d.closure;
+  const d=s.data;
+  if(d.blind) return head("Corte de caja")+dateField(d.day)+(d.cash?cashPanel(s,d.cash):empty("Sin permiso para cortes"));
   const initial = new Map(d.movements.filter(m=>m.kind==="advance"||m.kind==="complete").map(m=>[m.order_id,m]));
   const folded = new Set(d.movements.filter(m=>m.kind==="order" && initial.get(m.order_id)?.occurred_at===m.occurred_at).map(m=>m.order_id));
   const movements = d.movements.filter(m=>!(folded.has(m.order_id) && initial.get(m.order_id)===m)).map(m=>
@@ -329,11 +354,7 @@ export function sales(s) {
       ${pair(`<small>${clock(m.occurred_at,s.session.timezone)} · ${esc(m.folio)}</small>`,`<small>${esc(movementLabels[m.kind])}</small>`)}
       ${pair(`<strong>${esc(m.name)}</strong>`,`<strong>${money(m.total_minor ?? m.amount_minor)}</strong>`)}
       <small>${m.combined ? "Cobrado: "+money(m.amount_minor) : m.method==="cash"?"Efectivo":m.method==="transfer"?"Transferencia":esc(m.source)}</small></a>`).join("")||empty("Sin movimientos registrados")}
-    ${can(s,"cash.close") ? `<details class="card cash-details"><summary class="btn soft">${ic("calc")} Realizar corte de caja</summary>${form("close-cash",`<strong>Corte de cobros</strong>
-      <small>Efectivo esperado ${money(d.cash_minor)} · transferencias ${money(d.transfer_minor)}</small>
-      ${close ? `<small>Último corte · ${esc(close.actor)} · diferencia ${money(close.counted_minor-close.expected_minor)}</small>` : ""}
-      ${field("Efectivo contado","counted",close? (close.counted_minor/100).toFixed(2):"","inputmode=decimal required")}
-      ${field(close?"Motivo de corrección":"Notas","notes","","maxlength=500")}${submit("Guardar corte","calc","soft")}`)}</details>` : ""}
+    <div id="cash-panel">${cashPanel(s,d.cash)}</div>
     ${can(s,"services.complete")?link("Servicios realizados",path("servicios"),"scissors","outline"):""}
     <small class="center">Actualizado a las ${clock(d.updated_at,s.session.timezone)}</small>`;
 }
