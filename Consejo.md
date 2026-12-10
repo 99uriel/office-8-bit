@@ -391,3 +391,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó automatizar el respaldo. Rama `estructura/respaldo-diario`: mientras el servidor está abierto, cada media hora revisa que exista la copia del día en `Datos NC/respaldos/`; la crea con la copia en caliente de SQLite, revisa su integridad y conserva 30 días. Inicio muestra a administración la fecha del último respaldo. No cambia el esquema.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Corregir el total del pedido según permisos
+**Mensaje:** Error mío en el #54: el bloque de avisos quedó entre el `if` de cobros y su `else`, así que quien no tenía el permiso de avisos dejaba de ver el total del pedido. Con los roles de fábrica no se notaba. Rama `estructura/corregir-total-pedido`: regresa el `else` a su lugar y agrega una prueba que fallaba antes del arreglo.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

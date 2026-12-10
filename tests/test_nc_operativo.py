@@ -196,6 +196,28 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
         self.assertEqual(self.success(self.admin, "home")["backup"], today)
 
+    def test_el_total_del_pedido_no_depende_del_permiso_de_avisos(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        order = self.success(self.admin, "orders", {
+            "client": {"name": "Cliente de Prueba", "phone": "8120000023"}, "garments": ["Vestido"],
+            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}], "due_local": due,
+            "schedule_reason": "Horario de prueba", "payment": {"kind": "pending", "amount_minor": 0},
+            "request_key": "total-sin-avisos-001"})
+        user = {"name": "Operadora ficticia", "username": "operadora", "password": "Clave ficticia taller 123",
+                "role": "nancy", "overrides": {"messages.send": False}}
+        user_id = self.success(self.admin, "users", user)["id"]
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": user["username"], "password": user["password"]})
+        seen = self.success(operator, f"orders/{order['id']}")
+        self.assertEqual((seen["total_minor"], seen["balance_minor"]), (12345, 12345))
+        self.assertNotIn("messages", seen)
+        self.success(self.admin, f"users/{user_id}", {**user, "password": "", "overrides": {
+            "messages.send": True, "payments.create": False, "sales.read": False, "tickets.issue": False}})
+        seen = self.success(operator, f"orders/{order['id']}")
+        self.assertNotIn("total_minor", seen)
+        self.assertIn("messages", seen)
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()
