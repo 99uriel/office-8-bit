@@ -236,3 +236,19 @@ CREATE TABLE IF NOT EXISTS monthly_budgets (
     actor_id INTEGER NOT NULL REFERENCES users(id),
     version INTEGER NOT NULL CHECK(version>=1)
 );
+
+-- Encuesta a clientas nuevas: una por clienta, contestada o declinada en su primer pedido.
+CREATE TABLE IF NOT EXISTS client_surveys (
+    client_id INTEGER PRIMARY KEY REFERENCES clients(id),
+    order_id INTEGER NOT NULL REFERENCES orders(id),
+    status TEXT NOT NULL CHECK(status IN ('answered','declined')),
+    channel TEXT CHECK(channel IN ('facebook','instagram','google','referral','walk_in','other')),
+    reason TEXT CHECK(reason IN ('proximity','price','quality','speed','other')),
+    promotions INTEGER CHECK(promotions IN (0,1)),
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL,
+    request_key TEXT NOT NULL UNIQUE,
+    request_hash TEXT NOT NULL,
+    CHECK((status='declined' AND channel IS NULL AND reason IS NULL AND promotions IS NULL) OR
+          (status='answered' AND channel IS NOT NULL AND reason IS NOT NULL AND promotions IS NOT NULL))
+);

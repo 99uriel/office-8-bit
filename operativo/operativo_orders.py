@@ -163,6 +163,11 @@ def read_order(db, actor, order_id):
                              for row in rows(db, """SELECT m.kind,m.sent_at,u.name AS actor FROM client_messages m
                                  JOIN users u ON u.id=m.actor_id WHERE m.order_id=? ORDER BY m.sent_at,m.id""",
                                              (order_id,))]
+    if "orders.create" in permissions:
+        # Encuesta a clientas nuevas: solo en su primer pedido y si nunca se contestó ni se declinó.
+        order["survey_due"] = one(db, """SELECT 1 FROM orders o WHERE o.id=? AND o.state<>'cancelled'
+            AND o.id=(SELECT MIN(f.id) FROM orders f WHERE f.client_id=o.client_id)
+            AND NOT EXISTS (SELECT 1 FROM client_surveys s WHERE s.client_id=o.client_id)""", (order_id,)) is not None
     if "clients.search" not in permissions:
         del order["phone"]
     if "orders.change" in permissions or "reports.read" in permissions:

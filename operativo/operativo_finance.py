@@ -6,6 +6,7 @@ from datetime import timedelta
 from . import operativo_store as store
 from . import operativo_cash as cash
 from . import operativo_reports as reports
+from . import operativo_surveys as surveys
 
 def commercial_breakdown(db, start, end):
     lower, upper=store.day_bounds(start,end+timedelta(days=1))
@@ -70,6 +71,7 @@ def summary(db, actor, start, end):
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
     result["indicators"]=indicators(db,result,start,end)
     result["expense_categories"]=store.EXPENSE_CATEGORIES
+    result["channels"]=surveys.channel_report(db,start,end)
     result["budget"]=budget_comparison(db,result,start,end)
     result["services_breakdown"]=commercial_breakdown(db,start,end)
     result["csv"] = export_csv(result)
@@ -215,6 +217,12 @@ def export_csv(report):
                           ("average_daily_sales_minor","Venta promedio por día calendario MXN"),
                           ("recorded_expenses_minor","Gastos registrados MXN")):
             writer.writerow([label,amount(metrics[key])])
+    channels=report.get("channels")
+    if channels:
+        writer.writerow([])
+        writer.writerow(["Cómo nos conocieron (encuesta)","Clientas","Pedidos","Ventas MXN"])
+        for row in channels["channels"]:
+            writer.writerow([row["label"],row["clients"],row["orders"],amount(row["sales_minor"])])
     budget=report.get("budget")
     if budget and budget["configured"]:
         writer.writerow([])

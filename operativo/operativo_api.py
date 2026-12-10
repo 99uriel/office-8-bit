@@ -13,6 +13,7 @@ from . import operativo_finance as finance
 from . import operativo_messages as messages
 from . import operativo_reports as reports
 from . import operativo_store as store
+from . import operativo_surveys as surveys
 from .operativo_demo import demo_user
 from .operativo_xlsx import sales_workbook
 
@@ -200,6 +201,8 @@ def operate(db, actor, write, endpoint, data, args):
             result["backup"] = store.latest_backup()
         result["alerts"] = home_alerts(db, actor)
         return result
+    if write and endpoint == "surveys":
+        return surveys.record(db, actor, data)
     if endpoint == "messages":
         return messages.record(db, actor, data) if write else messages.queue(db, actor)
     if not write and endpoint == "config":

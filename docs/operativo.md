@@ -36,6 +36,12 @@ python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' 
 
 En el celular, abre la ruta `/operativo` de ese origen. La cámara y la linterna necesitan permisos y hardware compatibles. La galería y la búsqueda por folio también llevan al pedido. La app incluye un manifiesto y un aviso de desconexión sin guardar fichas en caché. Los avisos internos se generan al consultar Inicio o Notificaciones. La PC y el servidor deben estar encendidos.
 
+## Encuesta a clientas nuevas
+
+En el primer pedido de una clienta, debajo de la nota de servicio y en el detalle del pedido, aparece **Encuesta rápida**, con tres preguntas: cómo nos conoció, qué la hizo elegirnos y si quiere recibir promociones por WhatsApp. Si no quiere contestar, pulsa **Prefiere no contestar**: no se le vuelve a preguntar. Las clientas que ya existían antes no ven la encuesta en sus pedidos nuevos.
+
+En **Finanzas**, la sección **Cómo nos conocieron** suma los pedidos del periodo según el canal que contestó cada clienta en su primera visita. También aparece en el CSV para Excel.
+
 ## Especificación de cada servicio
 
 El taller hace arreglos, no confección, así que NC Operativo ya no guarda medidas de la clienta. Para aclarar qué se hará, cada servicio de **Nuevo pedido** tiene el campo opcional **Especificación**, por ejemplo, «Bastilla · subir 3 cm» o «Ajuste de ancho · 2 dedos» (hasta 500 caracteres). La especificación aparece en las unidades de trabajo del pedido y debajo del servicio en el ticket. Es una nota de control interno, no un dato de la ficha de la clienta.

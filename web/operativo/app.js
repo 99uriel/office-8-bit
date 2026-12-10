@@ -328,6 +328,12 @@ async function register() {
   tell(`Pedido ${confirmed.folio} guardado.`);
 }
 
+function surveyDone(id, message) {
+  requestKeys.delete("survey-"+id); requestKeys.delete("survey-decline-"+id);
+  if (state.data?.id===id) state.data.survey_due=false;
+  render(); tell(message);
+}
+
 async function showTicket(orderId, kind) {
   state.ticket=await api("orders/"+orderId+"/tickets",{kind});
   render();
@@ -454,6 +460,16 @@ screen.addEventListener("submit",event=>{
       });
       await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,expenses});
       await load();tell("Corte recibido.");
+    },
+    survey:async()=>{
+      const id=Number(fields.order_id), answers={channel:fields.channel,reason:fields.reason,promotions:fields.promotions==="yes"};
+      await api("surveys",withKey("survey-"+id,{order_id:id,status:"answered",...answers}));
+      surveyDone(id,"Gracias. Respuestas guardadas.");
+    },
+    "survey-decline":async()=>{
+      const id=Number(fields.order_id);
+      await api("surveys",withKey("survey-decline-"+id,{order_id:id,status:"declined"}));
+      surveyDone(id,"Listo. No se volverá a preguntar a esta clienta.");
     },
     "message-sent":async()=>{
       await api("messages",withKey("message-sent-"+fields.order_id+"-"+fields.kind,{order_id:Number(fields.order_id),kind:fields.kind}));
