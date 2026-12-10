@@ -100,6 +100,7 @@ export function home(s) {
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
     ${can(s,"messages.send") ? menu("phone","Avisos a clientas",`${data.messages ?? 0} por enviar por WhatsApp`,path("avisos")) : ""}
+    ${s.data.backup!==undefined ? `<small class="${s.data.backup===s.data.day?"":"red"}">${s.data.backup ? "Último respaldo automático: "+esc(s.data.backup) : "Todavía no hay respaldo automático."}</small>` : ""}
     ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }

@@ -384,3 +384,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Resumen ejecutivo en Finanzas con paleta existente, meta mensual, gráfica diaria de ventas y cobros positivos, servicios contratados por cantidad y alertas administrativas. Ranking y CSV usan importes finales registrados, no rentabilidad. Sin migración, dependencias ni datos privados. Depende de #30; CI y prueba visual local pendientes. El plan estructural 10/11 sigue sin cerrar.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Respaldo automático diario
+**Mensaje:** Uriel aprobó automatizar el respaldo. Rama `estructura/respaldo-diario`: mientras el servidor está abierto, cada media hora revisa que exista la copia del día en `Datos NC/respaldos/`; la crea con la copia en caliente de SQLite, revisa su integridad y conserva 30 días. Inicio muestra a administración la fecha del último respaldo. No cambia el esquema.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

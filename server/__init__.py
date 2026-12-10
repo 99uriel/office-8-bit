@@ -11,7 +11,7 @@ import tempfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
+from threading import Event, Thread
 from urllib.parse import urlsplit
 
 from operativo import operativo_api
@@ -483,6 +483,17 @@ def google_connection(details, provider):
     return result
 
 
+def keep_daily_backup(stop, every=1800):
+    """Mientras el servidor esté abierto, revisa cada media hora que exista el respaldo del día."""
+    while True:
+        try:
+            operativo_api.store.daily_backup()
+        except (OSError, sqlite3.Error) as error:
+            print(f"No se pudo crear el respaldo diario de NC Operativo: {type(error).__name__}", file=sys.stderr, flush=True)
+        if stop.wait(every):
+            return
+
+
 def shutdown_when_window_closes(server):
     sys.stdin.readline()
     server.shutdown()
@@ -536,7 +547,11 @@ def main():
             print(url, flush=True)
         else:
             print(f"Tablero Nancy Couture disponible en {url}", flush=True)
+        stop_backup = Event()
+        Thread(target=keep_daily_backup, args=(stop_backup,), daemon=True).start()
         try:
             server.serve_forever(poll_interval=0.1)
         except KeyboardInterrupt:
             pass
+        finally:
+            stop_backup.set()

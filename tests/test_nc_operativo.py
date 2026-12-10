@@ -175,6 +175,27 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(report["services_breakdown"],[{"catalog_id":None,"description":"Trabajo ficticio","quantity":2,"sales_minor":30000}])
         self.assertIn("Trabajo ficticio,2,300.00",report["csv"])
 
+    def test_el_respaldo_diario_se_crea_una_vez_y_conserva_30_dias(self):
+        self.assertIsNone(store.daily_backup())  # Sin base todavía, no hay nada que respaldar.
+        self.bootstrap()
+        self.assertIsNone(self.success(self.admin, "home").get("backup"))
+        start = store.local_now().date() - timedelta(days=34)
+        for offset in range(35):
+            store.daily_backup(day=start + timedelta(days=offset))
+        folder = store.backup_folder()
+        copies = sorted(folder.glob(store.DB_PATH.stem + "-*.sqlite3"))
+        self.assertEqual(len(copies), store.BACKUP_DAYS)
+        today = store.local_now().date().isoformat()
+        self.assertEqual(copies[-1].name, f"{store.DB_PATH.stem}-{today}.sqlite3")
+        self.assertEqual(list(folder.glob("*.tmp")), [])
+        stamp = copies[-1].stat().st_mtime_ns
+        store.daily_backup()  # El mismo día no se vuelve a copiar.
+        self.assertEqual(copies[-1].stat().st_mtime_ns, stamp)
+        with closing(sqlite3.connect(copies[-1])) as db:
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
+        self.assertEqual(self.success(self.admin, "home")["backup"], today)
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()
