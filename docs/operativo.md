@@ -76,6 +76,10 @@ En **Reportes por periodo**, abre **Registrar gasto** y captura su categoría, f
 
 Desde **Ventas del día**, abre **Saldos pendientes**. Cada ficha agrupa los pedidos con saldo y permite consultar el folio y el importe pendiente de cada uno. Un pedido entregado con saldo sigue apareciendo hasta que se liquide. Los pedidos cancelados quedan fuera y los cobros revertidos dejan de descontarse del saldo.
 
+## Avisos a clientas por WhatsApp
+
+En **Inicio → Avisos a clientas** la app arma la lista de mensajes por enviar: pedidos listos para recoger que aún no se avisan y saldos pendientes de quien ya recogió con adeudo o tiene su pedido listo. Los saldos se recuerdan cada 7 días hasta que se liquidan. **Abrir WhatsApp** abre el mensaje ya escrito para revisarlo y enviarlo; después, **Marcar como enviado** lo anota con fecha y persona para que no se repita. La ficha del pedido muestra los avisos enviados. La app no envía mensajes por sí sola.
+
 ## Bitácora de pedidos
 
 En **Ventas y clientes**, abre **Bitácora** con una cuenta autorizada para consultar reportes administrativos. El registro muestra cuándo y quién dio de alta un pedido, cambió su etapa o registró un cobro, junto con el folio. Los movimientos más recientes aparecen primero.

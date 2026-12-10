@@ -98,6 +98,7 @@ export function home(s) {
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
+    ${can(s,"messages.send") ? menu("phone","Avisos a clientas",`${data.messages ?? 0} por enviar por WhatsApp`,path("avisos")) : ""}
     ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }
@@ -105,6 +106,25 @@ export function home(s) {
 export function ready(s) {
   return head("Listos para recoger","box") +
     `<ul class="pickup-list" id="ready-orders" role="list" aria-live="polite">${readyOrders(s.data.orders)}</ul>`;
+}
+
+export function messages(s) {
+  const d=s.data;
+  const card=m=>`<div class="card stack" data-message="${esc(m.id)}">
+    <div class="row between"><strong>${esc(m.name)}</strong><a href="${path("pedidos/"+m.id)}" data-page>${esc(m.folio)}</a></div>
+    ${m.balance_minor>0 ? pair("Saldo",money(m.balance_minor)) : ""}
+    ${m.last_sent ? `<small>Último aviso: ${esc(stamp(m.last_sent,s.session.timezone,{day:"2-digit",month:"short"}))}</small>` : ""}
+    <small>${esc(m.text)}</small>
+    ${demo ? "<small>En modo demo no se abre WhatsApp.</small>" :
+      `<a class="btn outline" href="https://wa.me/52${esc(m.phone)}?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener noreferrer">${ic("phone")}Abrir WhatsApp</a>`}
+    ${form("message-sent",`<input type="hidden" name="order_id" value="${esc(m.id)}"><input type="hidden" name="kind" value="${esc(m.kind)}">`+
+      submit("Marcar como enviado","check","soft"))}
+  </div>`;
+  return head("Avisos a clientas","phone") +
+    `<small>La app arma la lista; tú revisas el mensaje en WhatsApp y lo envías. Después márcalo como enviado para que no se repita.</small>
+    <h3>Pedidos listos para recoger</h3>${d.ready.map(card).join("") || empty("No hay avisos de pedido listo por enviar","check")}
+    <h3>Saldos pendientes</h3>${d.balance.map(card).join("") || empty("No hay recordatorios de saldo por enviar","check")}
+    <small>Los saldos se recuerdan a quien ya recogió con adeudo o tiene su pedido listo, cada ${esc(d.reminder_days)} días hasta que liquide.</small>`;
 }
 
 export function readyOrders(orders) {
@@ -206,7 +226,8 @@ function whatsappTemplates(s, o) {
     ${o.state==="ready" ? messageLink("Pedido listo",`Ya puedes recoger ${order}. La entrega está programada para el ${date}.`) : ""}
     ${messageLink("Recordar entrega",`Te recordamos que la entrega de ${order} está programada ${when}.`)}
     ${o.balance_minor>0 ? messageLink("Recordar saldo",`El saldo de ${order} es de ${money(o.balance_minor)} MXN. La entrega está programada para el ${date}.`) : ""}
-    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small></div>`);
+    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small>
+    ${o.messages?.length ? `<strong>Avisos enviados</strong>${o.messages.map(m=>`<small>${esc(m.label)} · ${esc(stamp(m.sent_at,s.session.timezone,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}))} · ${esc(m.actor)}</small>`).join("")}` : ""}</div>`);
 }
 
 export function detail(s) {

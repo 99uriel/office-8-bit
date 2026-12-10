@@ -208,3 +208,16 @@ CREATE TABLE IF NOT EXISTS cash_attempts (
     sent_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS cash_attempts_day ON cash_attempts(business_day,id);
+
+-- Avisos por WhatsApp que una persona envió a la clienta (pedido listo o saldo pendiente).
+CREATE TABLE IF NOT EXISTS client_messages (
+    id INTEGER PRIMARY KEY,
+    order_id INTEGER NOT NULL REFERENCES orders(id),
+    kind TEXT NOT NULL CHECK(kind IN ('ready','balance')),
+    balance_minor INTEGER NOT NULL CHECK(balance_minor>=0),
+    sent_at TEXT NOT NULL,
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    request_key TEXT NOT NULL UNIQUE,
+    request_hash TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS client_messages_order ON client_messages(order_id,sent_at);

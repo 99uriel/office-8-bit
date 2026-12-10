@@ -156,6 +156,11 @@ def read_order(db, actor, order_id):
         order["balance_minor"] = order["total_minor"] - order["paid_minor"]
         order["payments"] = rows(db, """SELECT id,amount_minor,method,kind,received_at,reference,reversed_at
                              FROM payments WHERE order_id=? ORDER BY id""", (order_id,))
+    if "messages.send" in permissions:
+        order["messages"] = [dict(row, label={"ready": "Pedido listo", "balance": "Saldo pendiente"}[row["kind"]])
+                             for row in rows(db, """SELECT m.kind,m.sent_at,u.name AS actor FROM client_messages m
+                                 JOIN users u ON u.id=m.actor_id WHERE m.order_id=? ORDER BY m.sent_at,m.id""",
+                                             (order_id,))]
     else:
         del order["total_minor"]
     if "clients.search" in permissions:

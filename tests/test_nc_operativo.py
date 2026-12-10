@@ -685,6 +685,79 @@ class OperativoTests(unittest.TestCase):
         with store.database() as db:
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
 
+    def test_los_avisos_por_whatsapp_se_arman_y_se_registran_una_vez(self):
+        self.bootstrap()
+        due = datetime.combine(store.local_now().date() + timedelta(days=1), datetime.min.time()).replace(hour=16)
+        base = {"garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 10000}],
+                "due_local": due.isoformat(timespec="minutes"), "schedule_reason": "Horario de prueba"}
+        order = self.success(self.admin, "orders", {
+            **base, "client": {"name": "Clienta de Prueba", "phone": "8120000099"},
+            "payment": {"kind": "advance", "amount_minor": 4000, "method": "cash"}, "request_key": "aviso-pedido-001"})
+        empty = {"ready": [], "balance": [], "reminder_days": 7}
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        def set_state(order_id, state):
+            with store.database(write=True) as db:
+                db.execute("UPDATE orders SET state=? WHERE id=?", (state, order_id))
+
+        set_state(order["id"], "ready")
+        queue = self.success(self.admin, "messages")
+        self.assertEqual([(m["id"], m["kind"], m["phone"], m["balance_minor"]) for m in queue["ready"]],
+                         [(order["id"], "ready", "8120000099", 6000)])
+        self.assertEqual(queue["ready"][0]["text"],
+                         f"Hola, Clienta de Prueba. Tu pedido {order['folio']} de Nancy Couture ya está listo para "
+                         "recoger. Saldo por liquidar: $60.00 MXN. Te esperamos en el taller.")
+        self.assertEqual(self.success(self.admin, "home")["metrics"]["messages"], 1)
+
+        self.success(self.admin, "users", {"name": "Planchado de prueba", "username": "planchado",
+                                           "password": "Clave ficticia taller 123", "role": "planchado",
+                                           "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": "planchado", "password": "Clave ficticia taller 123"})
+        self.assertEqual(operator.request("messages")[0], 403)
+        self.assertNotIn("messages", self.success(operator, "home")["metrics"])
+
+        sent = {"order_id": order["id"], "kind": "ready", "request_key": "aviso-listo-0001"}
+        self.assertEqual(operator.request("messages", sent)[0], 403)
+        first = self.success(self.admin, "messages", sent)
+        self.assertEqual(self.success(self.admin, "messages", sent)["id"], first["id"])
+        self.assertEqual(self.admin.request("messages", {**sent, "request_key": "aviso-listo-0002"})[0], 409)
+        self.assertEqual(self.admin.request("messages", {**sent, "kind": "balance",
+                                                         "request_key": "aviso-saldo-0001"})[0], 409)
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+        detail = self.success(self.admin, f"orders/{order['id']}")
+        self.assertEqual([(m["label"], m["actor"]) for m in detail["messages"]], [("Pedido listo", "Uriel")])
+
+        # Entregado con saldo: el recordatorio llega cuando pasan 7 días desde el último aviso.
+        set_state(order["id"], "delivered")
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+        with store.database(write=True) as db:
+            db.execute("UPDATE client_messages SET sent_at=?",
+                       (store.utc_stamp(datetime.now(store.UTC) - timedelta(days=8)),))
+        queue = self.success(self.admin, "messages")
+        self.assertEqual([(m["id"], m["kind"]) for m in queue["balance"]], [(order["id"], "balance")])
+        self.assertIn("tiene un saldo pendiente de $60.00 MXN", queue["balance"][0]["text"])
+        self.success(self.admin, "messages", {"order_id": order["id"], "kind": "balance",
+                                              "request_key": "aviso-saldo-0002"})
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        # Un pedido entregado con adeudo que nunca recibió aviso aparece de inmediato; uno liquidado no.
+        second = self.success(self.admin, "orders", {
+            **base, "client": {"id": order["client_id"]}, "payment": {"kind": "pending", "amount_minor": 0},
+            "request_key": "aviso-pedido-002"})
+        set_state(second["id"], "delivered")
+        self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [second["id"]])
+        with store.database(write=True) as db:
+            db.execute("""INSERT INTO payments(order_id,amount_minor,method,kind,received_at,received_by,
+                          request_key,request_hash) VALUES(?,10000,'cash','settlement',?,1,'pago-aviso-0001','x')""",
+                       (second["id"], store.utc_stamp()))
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        # Una base de datos anterior, sin el cajón de avisos, lo recibe sin perder los pedidos.
+        with store.database(write=True) as db:
+            db.execute("DROP TABLE client_messages")
+        self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [order["id"]])
+
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))
         self.assertFalse(store.verify_password("lo que sea", "zz:zz"))
