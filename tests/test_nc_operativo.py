@@ -246,6 +246,53 @@ class OperativoTests(unittest.TestCase):
         self.assertNotIn("total_minor", seen)
         self.assertIn("messages", seen)
 
+    def test_la_encuesta_se_ofrece_una_vez_a_clientas_nuevas_y_se_puede_declinar(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        base = {"garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 20000}],
+                "due_local": due, "schedule_reason": "Horario de prueba", "payment": {"kind": "pending", "amount_minor": 0}}
+        first = self.success(self.admin, "orders", {**base, "client": {"name": "Clienta Uno", "phone": "8120000031"},
+                                                    "request_key": "encuesta-pedido-0001"})
+        self.assertTrue(first["survey_due"])
+        second = self.success(self.admin, "orders", {**base, "client": {"id": first["client_id"]},
+                                                     "request_key": "encuesta-pedido-0002"})
+        self.assertFalse(second["survey_due"])  # Solo en el primer pedido.
+        answers = {"order_id": first["id"], "status": "answered", "channel": "facebook", "reason": "price",
+                   "promotions": True, "request_key": "encuesta-respuesta-01"}
+        self.assertEqual(self.admin.request("surveys", {**answers, "reason": None, "request_key": "encuesta-incompleta-1"})[0], 400)
+        self.assertEqual(self.admin.request("surveys", {**answers, "order_id": second["id"], "request_key": "encuesta-segundo-01"})[0], 409)
+        self.success(self.admin, "surveys", answers)
+        self.success(self.admin, "surveys", answers)  # Repetir la misma operación no duplica.
+        self.assertEqual(self.admin.request("surveys", {**answers, "request_key": "encuesta-respuesta-02"})[0], 409)
+        self.assertFalse(self.success(self.admin, f"orders/{first['id']}")["survey_due"])
+
+        other = self.success(self.admin, "orders", {**base, "client": {"name": "Clienta Dos", "phone": "8120000032"},
+                                                    "request_key": "encuesta-pedido-0003"})
+        self.success(self.admin, "surveys", {"order_id": other["id"], "status": "declined", "request_key": "encuesta-declina-01"})
+        self.assertFalse(self.success(self.admin, f"orders/{other['id']}")["survey_due"])
+        self.success(self.admin, "orders", {**base, "client": {"name": "Clienta Tres", "phone": "8120000033"},
+                                            "request_key": "encuesta-pedido-0004"})
+
+        day = store.local_now().date().isoformat()
+        report = self.success(self.admin, f"finance?from={day}&date={day}")["channels"]
+        self.assertEqual({row["label"]: (row["clients"], row["orders"], row["sales_minor"]) for row in report["channels"]},
+                         {"Facebook": (1, 2, 40000), "Prefirió no contestar": (1, 1, 20000), "Sin encuesta": (1, 1, 20000)})
+        self.assertEqual(report["reasons"], [{"reason": "price", "clients": 1, "label": "Precio"}])
+        self.assertEqual(report["promotions_yes"], 1)
+        with store.database() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='survey'").fetchone()[0], 2)
+
+    def test_los_cajones_nuevos_llegan_a_una_base_existente(self):
+        path = Path(self.temp.name) / "base-anterior.sqlite3"
+        with store.database(write=True, path=path) as db:
+            for table in store.ADDED_TABLES:
+                db.execute(f"DROP TABLE {table}")
+            db.execute("INSERT INTO catalog(name,created_at,updated_at) VALUES('Servicio propio','x','x')")
+        with store.database(path=path) as db:
+            tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertTrue(tables.issuperset(store.ADDED_TABLES))
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog WHERE name='Servicio propio'").fetchone()[0], 1)
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()

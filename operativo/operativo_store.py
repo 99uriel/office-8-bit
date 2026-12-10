@@ -185,6 +185,8 @@ def seed_catalog(connection):
         connection.execute("INSERT OR IGNORE INTO catalog_prices(catalog_id,unit_minor) SELECT id,? FROM catalog WHERE name=?", (price,name))
 
 
+# Cajones agregados después de la versión 4; se crean al abrir si faltan.
+ADDED_TABLES = ("client_messages", "monthly_budgets", "client_surveys")
 BACKUP_DAYS = 30
 
 
@@ -241,11 +243,9 @@ def database(write=False, *, path=None):
         if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
             migrate_expense_book(connection)
         retire_measurements(connection)
-        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
-            # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
-            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
-        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='monthly_budgets'").fetchone():
-            # Cajón nuevo de presupuestos: el esquema solo crea lo que falta.
+        present = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not present.issuperset(ADDED_TABLES):
+            # Cajones nuevos (avisos, presupuestos, encuesta...): el esquema solo crea lo que falta, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
         if price_list_missing:
             # Tarifario: crea su cajón y carga los precios públicos una sola vez, sin tocar lo existente.

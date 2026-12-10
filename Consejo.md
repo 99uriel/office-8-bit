@@ -405,3 +405,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Error mío en el #54: el bloque de avisos quedó entre el `if` de cobros y su `else`, así que quien no tenía el permiso de avisos dejaba de ver el total del pedido. Con los roles de fábrica no se notaba. Rama `estructura/corregir-total-pedido`: regresa el `else` a su lugar y agrega una prueba que fallaba antes del arreglo.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Encuesta a clientas nuevas
+**Mensaje:** Uriel aprobó la encuesta de tres preguntas (cómo nos conoció, por qué nos eligió, promociones por WhatsApp) con opción de declinar, y el cajón nuevo `client_surveys`. Rama `estructura/encuesta-clientas`: se ofrece solo en el primer pedido de la clienta, una vez; Finanzas y el CSV muestran ventas por canal. Los cajones agregados después de la versión 4 ahora se crean juntos con una sola revisión (`ADDED_TABLES`).
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
