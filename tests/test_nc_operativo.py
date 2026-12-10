@@ -196,6 +196,35 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
         self.assertEqual(self.success(self.admin, "home")["backup"], today)
 
+    def test_inicio_recuerda_el_corte_y_el_presupuesto(self):
+        at = lambda day, hour, minute: mock.patch.object(
+            store, "local_now", return_value=datetime(2026, 12, day, hour, minute, tzinfo=store.business_zone()))
+        with at(9, 18, 0):  # Miércoles antes de las 6:30 p. m.
+            self.bootstrap()
+            self.assertEqual(self.success(self.admin, "home")["alerts"], [])
+        with at(9, 18, 30):
+            alerts = self.success(self.admin, "home")["alerts"]
+            self.assertEqual([a["kind"] for a in alerts], ["cash"])
+            categories = {k: 0 for k in store.EXPENSE_CATEGORIES}
+            categories["rent"] = 10000
+            self.success(self.admin, "finance/budget", {"month": "2026-12", "version": 0, "sales_minor": 0,
+                                                        "cash_expenses_minor": 0, "book_categories": categories})
+            self.success(self.admin, "sales/expenses", {"category": "rent", "concept": "Renta", "method": "transfer",
+                                                        "date": "2026-12-09", "amount_minor": 7900, "request_key": "alerta-presupuesto-079"})
+            self.assertEqual([a["kind"] for a in self.success(self.admin, "home")["alerts"]], ["cash"])
+            self.success(self.admin, "sales/expenses", {"category": "rent", "concept": "Renta, complemento", "method": "card",
+                                                        "date": "2026-12-09", "amount_minor": 600, "request_key": "alerta-presupuesto-085"})
+            budget = [a for a in self.success(self.admin, "home")["alerts"] if a["kind"] == "budget"]
+            self.assertEqual([(a["text"], a["actual_minor"]) for a in budget],
+                             [("Renta lleva el 85 % de su presupuesto del mes.", 8500)])
+            self.success(self.admin, "users", {"name": "Operadora ficticia", "username": "operadora",
+                                               "password": "Clave ficticia taller 123", "role": "nancy", "overrides": {}})
+            operator = Session(self.origin)
+            self.success(operator, "login", {"username": "operadora", "password": "Clave ficticia taller 123"})
+            self.assertEqual([a["kind"] for a in self.success(operator, "home")["alerts"]], ["cash"])
+        with at(13, 19, 0):  # Domingo: el taller no abre.
+            self.assertEqual([a["kind"] for a in self.success(self.admin, "home")["alerts"]], ["budget"])
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()

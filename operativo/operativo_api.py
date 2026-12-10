@@ -170,6 +170,26 @@ def route(handler, write, path, query):
         handler.send_json(400, {"error": "La solicitud no contiene datos válidos."})
 
 
+CASH_REMINDER = (18, 30)  # 6:30 p. m., hora del taller.
+
+
+def home_alerts(db, actor):
+    """Recordatorios de Inicio: corte de caja pendiente y presupuesto por agotarse."""
+    alerts = []
+    now = store.local_now()
+    admin = cash_control.is_admin(actor)
+    if ((admin or "cash.close" in store.user_access(actor)) and now.weekday() != 6
+            and (now.hour, now.minute) >= CASH_REMINDER
+            and cash_control.state(db, actor, now.date())["status"] == "new"):
+        alerts.append({"kind": "cash", "text": "Ya son más de las 6:30 p. m. y falta el corte de caja de hoy."})
+    if admin:
+        for line in finance.budget_alerts(db, actor, now.date()):
+            word = "ya pasó" if line["percent"] > 100 else "lleva el " + str(line["percent"]) + " % de"
+            alerts.append({"kind": "budget", "text": f"{line['label']} {word} su presupuesto del mes.",
+                           "planned_minor": line["planned_minor"], "actual_minor": line["actual_minor"]})
+    return alerts
+
+
 def operate(db, actor, write, endpoint, data, args):
     day = lambda: store.business_day(args.get("date", store.local_now().date().isoformat()))
     if not write and endpoint == "home":
@@ -178,6 +198,7 @@ def operate(db, actor, write, endpoint, data, args):
             result["metrics"]["messages"] = messages.pending_count(db, actor)
         if cash_control.is_admin(actor):
             result["backup"] = store.latest_backup()
+        result["alerts"] = home_alerts(db, actor)
         return result
     if endpoint == "messages":
         return messages.record(db, actor, data) if write else messages.queue(db, actor)

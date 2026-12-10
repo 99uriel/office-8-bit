@@ -87,6 +87,8 @@ export function home(s) {
   return brand() + `<div class="row"><div class="grow tight"><h2>Hola, ${esc(user.name)}</h2><small>${fmt(s.data.day,{weekday:"long",day:"numeric",month:"long"})}</small></div>
     ${can(s,"notifications.read") ? `<a class="iconbutton" href="${path("notificaciones")}" aria-label="Notificaciones" data-page>${ic("bell")}</a>` : ""}
     <a class="avatar" href="${path("perfil")}" aria-label="Perfil" data-page>${esc(user.name[0])}</a></div>
+    ${(s.data.alerts??[]).map(a=>`<a class="card order-link" href="${path(a.kind==="cash"?"ventas":"finanzas")}" data-page>
+      <strong class="${a.kind==="cash"?"red":""}">${esc(a.text)}</strong>${a.kind==="budget"?`<small>${money(a.actual_minor)} de ${money(a.planned_minor)}</small>`:"<small>Ir al corte de caja</small>"}</a>`).join("")}
     ${can(s,"orders.read") ? `<nav class="delivery-reminders" aria-label="Entregas">${deliveryFilters.map(([key,label])=>
       `<a class="card order-link" href="${path("pedidos")}?state=${key}" data-page>
         <strong class="kpi ${key==="overdue" && data[key]>0?"red":""}">${esc(data[key])}</strong><small>${label}</small>

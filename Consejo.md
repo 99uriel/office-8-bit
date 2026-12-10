@@ -391,3 +391,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó automatizar el respaldo. Rama `estructura/respaldo-diario`: mientras el servidor está abierto, cada media hora revisa que exista la copia del día en `Datos NC/respaldos/`; la crea con la copia en caliente de SQLite, revisa su integridad y conserva 30 días. Inicio muestra a administración la fecha del último respaldo. No cambia el esquema.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Recordatorio de corte y aviso de presupuesto
+**Mensaje:** Uriel pidió el recordatorio de corte a las 6:30 p. m. y el aviso de presupuesto. Rama `estructura/avisos-inicio`: de lunes a sábado desde las 18:30, Inicio avisa si falta el corte del día; administración ve los rubros del presupuesto mensual que llegan al 80 % o lo rebasan. Se calculan al abrir Inicio; no cambia el esquema.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
