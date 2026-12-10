@@ -98,6 +98,24 @@ def indicators(db, report, start, end):
             "days_without_cut":sum(d["status"]=="new" for d in days)}
 
 
+BUDGET_ALERT_PERCENT = 80
+
+
+def budget_alerts(db, actor, day):
+    """Rubros del mes que ya llevan el 80 % o más de su presupuesto. Solo administración."""
+    month = day.strftime("%Y-%m")
+    if not store.one(db, "SELECT 1 FROM monthly_budgets WHERE month=?", (month,)):
+        return []
+    budget = summary(db, actor, day.replace(day=1), day)["budget"]
+    alerts = []
+    for line in budget["lines"][1:]:  # La primera es la meta de ventas: no es un gasto.
+        planned, actual = line["planned_minor"], line["actual_minor"]
+        if planned > 0 and actual * 100 >= planned * BUDGET_ALERT_PERCENT:
+            alerts.append({"label": line["label"], "planned_minor": planned, "actual_minor": actual,
+                           "percent": actual * 100 // planned})
+    return alerts
+
+
 def save_budget(db, actor, data):
     """Presupuesto mensual: metas administrativas, separadas de los movimientos reales."""
     cash.require_admin(actor)

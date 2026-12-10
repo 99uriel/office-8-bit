@@ -98,6 +98,8 @@ Las vistas están bajo `/operativo`. Sus rutas son `ventas/nueva`, `pedidos`, `p
 
 ## Respaldo y restauración
 
+**Recordatorios en Inicio.** De lunes a sábado, a partir de las 6:30 p. m., Inicio avisa en rojo si todavía falta el corte de caja del día (lo ven quienes registran cortes y administración). Además, administración ve un aviso cuando un rubro del presupuesto del mes llega al 80 % o lo rebasa; al tocarlo abre Finanzas. Los avisos aparecen al abrir o actualizar Inicio.
+
 **Respaldo automático diario.** Mientras el servidor de la oficina esté abierto, cada media hora revisa que exista la copia del día y, si falta, la crea en `Datos NC/respaldos/` (por ejemplo, `nancy-2026-12-10.sqlite3`). Cada copia se revisa con la prueba de integridad de SQLite antes de guardarse, y se conservan los últimos 30 días. En **Inicio**, la cuenta administradora ve la fecha del último respaldo; aparece en rojo si no es de hoy. Estas copias están en el mismo disco que la base: para protegerte de que falle la PC, copia de vez en cuando la carpeta `respaldos` a una USB o a tu nube.
 
 Para respaldar la instalación completa, cierra el ejecutable y cualquier servidor de la oficina. Copia el código, `Datos NC/` y los archivos y carpetas de datos locales enumerados en `.gitignore` a una carpeta privada fuera del repositorio. Conserva la copia anterior hasta comprobar la nueva.
