@@ -1,12 +1,14 @@
 """Agenda, summaries and daily cash journal from the operational records."""
+import json
 import sqlite3
+from datetime import datetime, timedelta
+
 from . import operativo_cash as cash_control
-from datetime import timedelta
 
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
-    OperativoError, audit, business_day, clean_name, clean_phone, day_bounds, local_now, number, one,
-    require, rows, text, user_access, utc_stamp,
+    EXPENSE_CATEGORIES, EXPENSE_METHODS, OperativoError, audit, business_day, business_zone, clean_name, clean_phone,
+    day_bounds, local_now, number, one, request_data, require, rows, text, user_access, utc_stamp,
 )
 
 
@@ -67,15 +69,20 @@ def read_notice(db, actor, notice_id):
 
 
 def home(db, actor):
-    stats = {"pending": 0, "today": 0, "ready": 0, "late": 0}
+    stats = {"pending": 0, "today": 0, "tomorrow": 0, "overdue": 0, "ready": 0, "late": 0}
     permissions = user_access(actor)
     local = local_now()
     if "orders.read" in permissions:
+        today = local.date().isoformat()
+        tomorrow = (local.date() + timedelta(days=1)).isoformat()
         condition, args = assigned_scope(actor)
         stats.update(one(db, f"""SELECT COALESCE(SUM(o.state<>'ready'),0) AS pending,
-            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,COALESCE(SUM(o.state='ready'),0) AS ready,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS tomorrow,
+            COALESCE(SUM(o.due_local<?),0) AS overdue,
+            COALESCE(SUM(o.state='ready'),0) AS ready,
             COALESCE(SUM(o.due_at<?),0) AS late FROM orders o WHERE {condition} AND {OPEN}""",
-            (local.date().isoformat(), utc_stamp(), *args)))
+            (today, tomorrow, today, utc_stamp(), *args)))
     if "notifications.read" in permissions:
         all_notices = notifications(db, actor)
         stats["unread"] = sum(not row["resolved_at"] and not row["read_at"] for row in all_notices)
@@ -116,6 +123,124 @@ def daily(db, actor, day):
     }
 
 
+def sales_period(db, actor, query):
+    require(actor, "sales.read")
+    period = query.get("period", "day")
+    anchor = business_day(query.get("date", local_now().date().isoformat()))
+    if period == "day":
+        start_day = end_day = anchor
+    elif period == "week":
+        start_day = anchor - timedelta(days=anchor.weekday())
+        end_day = start_day + timedelta(days=6)
+    elif period == "month":
+        start_day = anchor.replace(day=1)
+        next_month = (start_day.replace(day=28) + timedelta(days=4)).replace(day=1)
+        end_day = next_month - timedelta(days=1)
+    elif period == "custom":
+        start_day = business_day(query.get("from"))
+        end_day = business_day(query.get("to"))
+        if end_day < start_day:
+            raise OperativoError(400, "La fecha final debe ser igual o posterior a la fecha inicial.")
+    else:
+        raise OperativoError(400, "Selecciona un periodo válido.")
+    start, end = day_bounds(start_day, end_day + timedelta(days=1))
+    zone = business_zone()
+    totals = {}
+
+    def day_totals(day):
+        return totals.setdefault(day, {"day": day, "new_orders": 0, "contracted_minor": 0, "expense_minor": 0})
+
+    for row in db.execute("""SELECT created_at,total_minor FROM orders
+                           WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (start, end)):
+        day = datetime.fromisoformat(row["created_at"]).astimezone(zone).date().isoformat()
+        item = day_totals(day)
+        item["new_orders"] += 1
+        item["contracted_minor"] += row["total_minor"]
+
+    categories = {}
+    book = 0
+    for row in book_expenses(db, start_day, end_day):
+        day, amount = row["date"], row["amount_minor"]
+        item = categories.setdefault(row["category"], {"category": row["category_label"], "amount_minor": 0,
+                                                      "entries": []})
+        item["amount_minor"] += amount
+        item["entries"].append(row)
+        day_totals(day)["expense_minor"] += amount
+        book += amount
+
+    # Los gastos pagados con el efectivo de la caja viven solo en el corte autorizado de cada día.
+    cash_spent = 0
+    for row in db.execute("""SELECT d.business_day,a.expenses_minor FROM cash_days d
+                           JOIN cash_attempts a ON a.id=d.approved_attempt
+                           WHERE d.business_day BETWEEN ? AND ? AND a.expenses_minor>0""",
+                          (start_day.isoformat(), end_day.isoformat())):
+        day_totals(row["business_day"])["expense_minor"] += row["expenses_minor"]
+        cash_spent += row["expenses_minor"]
+
+    days = [totals[day] for day in sorted(totals)]
+    for day in days:
+        day["profit_minor"] = day["contracted_minor"] - day["expense_minor"]
+    sales = sum(day["contracted_minor"] for day in days)
+    expenses = book + cash_spent
+    return {
+        "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
+        "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales,
+        "expense_minor": expenses, "book_expense_minor": book, "cash_expense_minor": cash_spent,
+        "profit_minor": sales - expenses, "days": days,
+        "expenses": sorted(categories.values(), key=lambda group: group["category"]),
+        "expense_categories": EXPENSE_CATEGORIES, "expense_methods": EXPENSE_METHODS,
+    }
+
+
+def book_expenses(db, start_day, end_day, include_reversed=False):
+    """Libro de egresos: todo lo que no se pagó con el efectivo de la caja."""
+    condition = "" if include_reversed else " AND e.reversed_at IS NULL"
+    return [{"id": row["id"], "date": row["expense_date"], "amount_minor": row["amount_minor"],
+             "category": row["category"], "category_label": EXPENSE_CATEGORIES.get(row["category"], "Otros"),
+             "concept": row["concept"], "method": row["method"],
+             "method_label": EXPENSE_METHODS.get(row["method"], "Sin forma de pago"),
+             "reversed": row["reversed_at"] is not None, "reverse_reason": row["reverse_reason"] or ""}
+            for row in db.execute(f"""SELECT e.* FROM expenses e WHERE e.expense_date BETWEEN ? AND ?{condition}
+                                    ORDER BY e.expense_date,e.id""", (start_day.isoformat(), end_day.isoformat()))]
+
+
+def record_expense(db, actor, data):
+    require(actor, "expenses.manage")
+    key, digest = request_data(data)
+    prior = one(db, "SELECT id,created_by,request_hash FROM expenses WHERE request_key=?", (key,))
+    if prior:
+        if (prior["created_by"], prior["request_hash"]) != (actor["id"], digest):
+            raise OperativoError(409, "Ese intento ya corresponde a otro gasto.")
+        return {"id": prior["id"]}
+    category, method = data.get("category"), data.get("method")
+    if category not in EXPENSE_CATEGORIES:
+        raise OperativoError(400, "Elige una categoría del catálogo.")
+    if method not in EXPENSE_METHODS:
+        raise OperativoError(400, "Elige la forma de pago. Lo pagado con el efectivo de la caja se anota en el corte.")
+    concept = " ".join(text(data.get("concept") or "", "concepto", 150, required=False).split())
+    day = business_day(data.get("date")).isoformat()
+    amount = number(data.get("amount_minor"), "monto")
+    expense_id = db.execute("""INSERT INTO expenses(category,expense_date,amount_minor,created_by,created_at,
+                              request_key,request_hash,method,concept) VALUES(?,?,?,?,?,?,?,?,?)""",
+                            (category, day, amount, actor["id"], utc_stamp(), key, digest, method,
+                             concept)).lastrowid
+    audit(db, actor, "expense", expense_id, "create")
+    return {"id": expense_id}
+
+
+def reverse_expense(db, actor, data):
+    """Un gasto no se borra: se anula con motivo y queda en la bitácora."""
+    cash_control.require_admin(actor)
+    expense_id = number(data.get("id"), "gasto")
+    reason = text(data.get("reason"), "motivo", 500)
+    if not db.execute("""UPDATE expenses SET reversed_at=?,reversed_by=?,reverse_reason=?
+                         WHERE id=? AND reversed_at IS NULL""",
+                      (utc_stamp(), actor["id"], reason, expense_id)).rowcount:
+        raise OperativoError(409, "El gasto no existe o ya fue anulado.")
+    audit(db, actor, "expense", expense_id, "reverse", {"reason": reason})
+    return {"id": expense_id}
+
+
 def production(db, actor, day, worker=None):
     require(actor, "services.complete")
     start, end = day_bounds(day)
@@ -153,12 +278,19 @@ def close_cash(db, actor, data):
     return cash_control.submit(db, actor, data)
 
 
+def client_profile(db, client_id):
+    client = one(db, """SELECT c.id,c.name,c.phone,c.created_at,c.updated_at,c.active FROM clients c
+                 WHERE c.id=?""", (client_id,))
+    if not client:
+        raise OperativoError(404, "El cliente no está disponible.")
+    return client
+
+
 def client_account(db, actor, client_id):
     require(actor, "reports.read")
     require(actor, "clients.search")
-    client = one(db, "SELECT id,name,phone,created_at,updated_at FROM clients WHERE id=?", (client_id,))
-    if not client:
-        raise OperativoError(404, "El cliente no está disponible.")
+    client = client_profile(db, client_id)
+    del client["active"]
     client["orders"] = rows(db, """SELECT o.id,o.state,o.total_minor,o.created_at,o.due_local,
                  COALESCE(SUM(p.amount_minor),0) AS paid_minor
                  FROM orders o LEFT JOIN payments p ON p.order_id=o.id AND p.reversed_at IS NULL
@@ -167,6 +299,52 @@ def client_account(db, actor, client_id):
         item["folio"] = folio(item["id"])
         item["balance_minor"] = item["total_minor"] - item["paid_minor"]
     return client
+
+
+def client_balances(db, actor):
+    require(actor, "sales.read")
+    balances = rows(db, """SELECT c.id AS client_id,c.name,o.id,
+                  o.total_minor-COALESCE(SUM(p.amount_minor),0) AS balance_minor
+                  FROM orders o JOIN clients c ON c.id=o.client_id
+                  LEFT JOIN payments p ON p.order_id=o.id AND p.reversed_at IS NULL
+                  WHERE o.state<>'cancelled' GROUP BY o.id HAVING balance_minor>0
+                  ORDER BY c.name_normalized,c.id,o.id""")
+    clients = {}
+    for order in balances:
+        client = clients.setdefault(order["client_id"], {
+            "id": order["client_id"], "name": order["name"], "balance_minor": 0, "orders": [],
+        })
+        client["balance_minor"] += order["balance_minor"]
+        client["orders"].append({
+            "id": order["id"], "folio": folio(order["id"]), "balance_minor": order["balance_minor"],
+        })
+    return {"balance_minor": sum(client["balance_minor"] for client in clients.values()),
+            "clients": list(clients.values())}
+
+
+def order_audit(db, actor, page):
+    require(actor, "reports.read")
+    page = number(int(page), "página", maximum=100000)
+    records = rows(db, """SELECT a.id,a.occurred_at,u.name AS actor,a.action,a.detail,
+                         CASE WHEN a.entity='payment' THEN p.order_id ELSE a.entity_id END AS order_id
+                         FROM audit a JOIN users u ON u.id=a.actor_id
+                         LEFT JOIN payments p ON a.entity='payment' AND a.entity_id=p.id
+                         WHERE (a.entity='order' AND a.action IN ('create','status','delivery'))
+                            OR (a.entity='payment' AND a.action='receive' AND p.order_id IS NOT NULL)
+                         ORDER BY a.id DESC LIMIT 51 OFFSET ?""", ((page - 1) * 50,))
+    actions = {"create": "created", "status": "stage", "delivery": "stage", "receive": "paid"}
+    for item in records[:50]:
+        state = None
+        detail = item.pop("detail")
+        action = actions[item["action"]]
+        if action == "stage":
+            try:
+                payload = json.loads(detail)
+                state = payload.get("state") if isinstance(payload, dict) else None
+            except ValueError:
+                pass
+        item.update(folio=folio(item["order_id"]), action=action, state=state)
+    return {"entries": records[:50], "more": len(records) > 50}
 
 
 def overview(db, actor):

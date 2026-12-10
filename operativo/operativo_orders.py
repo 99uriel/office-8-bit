@@ -2,9 +2,10 @@
 import json
 import re
 import secrets
+from datetime import timedelta
 
 from .operativo_store import (
-    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, number,
+    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, local_now, number,
     one, request_data, require, rows, text, user_access, utc_stamp,
 )
 
@@ -14,6 +15,13 @@ ORDER_LIST = """SELECT o.id, o.state, o.due_local, o.due_at, o.created_at, c.nam
     (SELECT group_concat(DISTINCT l.code) FROM garments g JOIN locations l ON g.location_id=l.id
         WHERE g.order_id=o.id AND g.delivered_at IS NULL) AS locations
     FROM orders o JOIN clients c ON c.id=o.client_id"""
+PRODUCTION_STATES = {
+    "received": ("pending",),
+    "sewing": ("work", "ironing", "review"),
+    "ready": ("ready",),
+    "delivered": ("delivered",),
+}
+PRODUCTION_STAGE = {state: stage for stage, states in PRODUCTION_STATES.items() for state in states}
 ORDER_VERSION = "El pedido cambió. Abre su versión actual antes de continuar."
 
 
@@ -32,7 +40,7 @@ def search_orders(db, user, query):
     require(user, "orders.read")
     search = text(query.get("q", ""), "búsqueda", 100, required=False)
     state = query.get("state", "all")
-    if state not in {"all", "pending", "ready", "late", "today"}:
+    if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today", "tomorrow", "overdue"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
     scope_clause, scope_args = assigned_scope(user)
     conditions = [scope_clause]
@@ -51,14 +59,22 @@ def search_orders(db, user, query):
         conditions.append("(" + " OR ".join(search_terms) + ")")
     if state == "pending":
         conditions.append(f"{OPEN} AND o.state<>'ready'")
-    elif state == "ready":
-        conditions.append("o.state='ready'")
+    elif state in PRODUCTION_STATES:
+        matching = PRODUCTION_STATES[state]
+        placeholders = ",".join("?" for _ in matching)
+        conditions.append(f"o.state IN ({placeholders})")
+        params.extend(matching)
     elif state == "late":
         conditions.append(f"{OPEN} AND o.due_at<?")
         params.append(utc_stamp())
-    elif state == "today":
-        from operativo_store import local_now
+    elif state in ("today", "tomorrow"):
+        day = local_now().date()
+        if state == "tomorrow":
+            day += timedelta(days=1)
         conditions.append(f"{OPEN} AND substr(o.due_local,1,10)=?")
+        params.append(day.isoformat())
+    elif state == "overdue":
+        conditions.append(f"{OPEN} AND o.due_local<?")
         params.append(local_now().date().isoformat())
     page = query.get("page", "1")
     if not re.fullmatch(r"[0-9]{1,5}", page) or int(page) < 1:
@@ -70,8 +86,17 @@ def search_orders(db, user, query):
     return {"orders": [summarize(row) for row in found[:50]], "more": len(found) > 50}
 
 
+def ready_orders(db, actor):
+    require(actor, "orders.read")
+    condition, args = assigned_scope(actor)
+    ready = rows(db, f"""SELECT o.id,c.name FROM orders o JOIN clients c ON c.id=o.client_id
+                       WHERE o.state='ready' AND {condition} ORDER BY o.due_at,o.id""", args)
+    return {"orders": [dict(order, folio=folio(order["id"])) for order in ready]}
+
+
 def summarize(order):
     order["folio"] = folio(order["id"])
+    order["production_stage"] = PRODUCTION_STAGE.get(order["state"])
     order["late"] = order["state"] not in ("cancelled", "delivered") and order["due_at"] < utc_stamp()
     return order
 
@@ -131,6 +156,11 @@ def read_order(db, actor, order_id):
         order["balance_minor"] = order["total_minor"] - order["paid_minor"]
         order["payments"] = rows(db, """SELECT id,amount_minor,method,kind,received_at,reference,reversed_at
                              FROM payments WHERE order_id=? ORDER BY id""", (order_id,))
+    if "messages.send" in permissions:
+        order["messages"] = [dict(row, label={"ready": "Pedido listo", "balance": "Saldo pendiente"}[row["kind"]])
+                             for row in rows(db, """SELECT m.kind,m.sent_at,u.name AS actor FROM client_messages m
+                                 JOIN users u ON u.id=m.actor_id WHERE m.order_id=? ORDER BY m.sent_at,m.id""",
+                                             (order_id,))]
     else:
         del order["total_minor"]
     if "clients.search" not in permissions:
@@ -338,6 +368,8 @@ def change_unit(db, actor, order, unit_id, data):
                    WHERE id=?""", (now, now if complete else None, actor["id"] if complete else None, now, unit_id))
         stage = "work" if order["state"] == "pending" or not complete else order["state"]
         bump(db, order["id"], stage)
+        if stage != order["state"]:
+            audit(db, actor, "order", order["id"], "status", {"previous_state": order["state"], "state": stage})
         audit(db, actor, "unit", unit_id, action, {"order": order["id"]})
         return
     else:
@@ -457,7 +489,8 @@ def issue_ticket(db, actor, order, data):
     kind = data.get("kind", "order")
     if kind not in ("order", "payment"):
         raise OperativoError(400, "El tipo de ticket no es válido.")
-    items = rows(db, "SELECT description,quantity,unit_minor FROM order_items WHERE order_id=? ORDER BY id", (order_id,))
+    items = rows(db, "SELECT description,quantity,unit_minor,notes FROM order_items WHERE order_id=? ORDER BY id",
+                 (order_id,))
     payments = rows(db, "SELECT amount_minor,method,received_at FROM payments WHERE order_id=? AND reversed_at IS NULL ORDER BY id", (order_id,))
     paid = sum(item["amount_minor"] for item in payments)
     snapshot = {
