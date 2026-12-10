@@ -398,3 +398,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pidió el recordatorio de corte a las 6:30 p. m. y el aviso de presupuesto. Rama `estructura/avisos-inicio`: de lunes a sábado desde las 18:30, Inicio avisa si falta el corte del día; administración ve los rubros del presupuesto mensual que llegan al 80 % o lo rebasan. Se calculan al abrir Inicio; no cambia el esquema.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Corregir el total del pedido según permisos
+**Mensaje:** Error mío en el #54: el bloque de avisos quedó entre el `if` de cobros y su `else`, así que quien no tenía el permiso de avisos dejaba de ver el total del pedido. Con los roles de fábrica no se notaba. Rama `estructura/corregir-total-pedido`: regresa el `else` a su lugar y agrega una prueba que fallaba antes del arreglo.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
