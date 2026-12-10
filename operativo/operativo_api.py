@@ -176,6 +176,8 @@ def operate(db, actor, write, endpoint, data, args):
         result = reports.home(db, actor)
         if "messages.send" in store.user_access(actor):
             result["metrics"]["messages"] = messages.pending_count(db, actor)
+        if cash_control.is_admin(actor):
+            result["backup"] = store.latest_backup()
         return result
     if endpoint == "messages":
         return messages.record(db, actor, data) if write else messages.queue(db, actor)

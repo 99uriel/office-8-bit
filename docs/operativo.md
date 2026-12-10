@@ -98,6 +98,8 @@ Las vistas están bajo `/operativo`. Sus rutas son `ventas/nueva`, `pedidos`, `p
 
 ## Respaldo y restauración
 
+**Respaldo automático diario.** Mientras el servidor de la oficina esté abierto, cada media hora revisa que exista la copia del día y, si falta, la crea en `Datos NC/respaldos/` (por ejemplo, `nancy-2026-12-10.sqlite3`). Cada copia se revisa con la prueba de integridad de SQLite antes de guardarse, y se conservan los últimos 30 días. En **Inicio**, la cuenta administradora ve la fecha del último respaldo; aparece en rojo si no es de hoy. Estas copias están en el mismo disco que la base: para protegerte de que falle la PC, copia de vez en cuando la carpeta `respaldos` a una USB o a tu nube.
+
 Para respaldar la instalación completa, cierra el ejecutable y cualquier servidor de la oficina. Copia el código, `Datos NC/` y los archivos y carpetas de datos locales enumerados en `.gitignore` a una carpeta privada fuera del repositorio. Conserva la copia anterior hasta comprobar la nueva.
 
 Restaura primero a otra carpeta y prueba inicio de sesión, consulta de un folio y totales del día. Confirma la integridad de SQLite antes de usar la copia en producción. La prueba automatizada crea y valida un respaldo SQLite de un pedido ficticio.
