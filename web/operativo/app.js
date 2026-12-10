@@ -1,13 +1,15 @@
 import * as view from "./views.js";
 import { drawQR, readImage, startScanner, stopScanner, ticketFile, toggleTorch } from "./ticket.js";
 
-const base = "/operativo";
+const { base, apiBase, demo, operativoBase } = view;
 const screen = document.querySelector("#screen");
 const banner = document.querySelector("#app-message");
 const outer = document.querySelector("#operativo");
+document.querySelector("#demo-banner").hidden = !demo;
 const state = {session:null,data:null,config:null,query:{},draft:null,people:null,ticket:null,account:null};
 let loadCycle = 0, suggestionTimer, lookupCycle=0, searchTimer, searchCycle=0, saving=false;
 let clientHits = [];
+let pollingReady = false;
 const requestKeys = new Map();
 
 function tell(message = "", bad = false) {
@@ -19,6 +21,7 @@ function tell(message = "", bad = false) {
 }
 const can = permission=>view.can(state,permission);
 const params = values => new URLSearchParams(Object.entries(values).filter(([,value])=>value!==undefined && value!=="")).toString();
+const requestSalesPeriod = ({period,date,from,to}) => api("sales/period?"+params({period,date,from,to}));
 
 async function api(endpoint, body) {
   const options = {cache:"no-store"};
@@ -28,7 +31,7 @@ async function api(endpoint, body) {
     options.body=JSON.stringify(body);
   }
   let response;
-  try { response=await fetch("/api/operativo/"+endpoint,options); }
+  try { response=await fetch(apiBase+endpoint,options); }
   catch { throw new Error("No hay conexión con la oficina. Conservé los datos que capturaste en esta pantalla."); }
   const data=await response.json().catch(()=>({}));
   if (!response.ok) {
@@ -51,7 +54,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin",finanzas:"finance"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",finanzas:"finance"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -67,7 +70,8 @@ function nav(path, replace = false, preserve = false) {
 }
 
 function initDraft() {
-  return {client_id:null,client_name:"",client_phone:"",confirm_new:false,lines:[{d:"",q:"1",p:""}],
+  return {client_id:null,client_name:"",client_phone:"",client_updated_at:null,measurements:"",saved_measurements:"",
+          confirm_new:false,lines:[{d:"",q:"1",p:""}],
           kind:"advance",method:"cash",advance:"",due_date:state.session.day,due_time:"",
           location_id:"",garment_count:"1",garments:"",notes:"",schedule_reason:""};
 }
@@ -77,7 +81,9 @@ function monday(day) {
 }
 
 function render() {
-  outer.classList.toggle("wide", route().page==="sale" || Boolean(state.ticket));
+  const {page}=route();
+  outer.classList.toggle("wide", page==="sale" || Boolean(state.ticket));
+  outer.classList.toggle("pickup-screen", page==="ready" && Boolean(state.session?.user));
   if (!state.session?.user) {
     const old=screen.querySelector("form");
     if (old && !state.session) return;
@@ -89,8 +95,12 @@ function render() {
     drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5);
     return;
   }
-  const {page}=route();
   screen.innerHTML=view[page](state);
+}
+
+function showLoadError(error) {
+  screen.innerHTML=`<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="${base}" data-page>Volver al inicio</a>`;
+  tell(error.message,true);
 }
 
 async function load() {
@@ -108,6 +118,7 @@ async function load() {
   try {
     const queries = {
       home:()=>api("home"),
+      ready:()=>api("ready"),
       sale:()=>api("config"),
       orderList:()=>api("orders?"+params(state.query)),
       detail:()=>Promise.all([api("orders/"+orderId),api("config")]),
@@ -119,8 +130,11 @@ async function load() {
         return api("agenda?"+params({from:state.week,to:view.calendarDay(state.week,7)}));
       },
       sales:()=>api("sales?"+params({date})),
+      salesReports:()=>requestSalesPeriod(state.query),
+      salesBalances:()=>api("sales/balances"),
       services:()=>Promise.all([api("services?"+params({date,worker:state.query.worker})),api("config")]),
       notices:()=>api("notifications"),
+      audit:()=>api("audit?"+params({page:state.query.page??"1"})),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
       finance:()=>api("finance?"+params({date,from:state.query.from})),
       admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
@@ -144,8 +158,7 @@ async function load() {
     window.scrollTo(0,0);
   } catch (error) {
     if (id!==loadCycle || !state.session.user) return;
-    screen.innerHTML='<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="/operativo" data-page>Volver al inicio</a>';
-    tell(error.message,true);
+    showLoadError(error);
   } finally {
     if (id===loadCycle) screen.removeAttribute("aria-busy");
   }
@@ -166,10 +179,15 @@ function preserveDraft(input) {
     draft[name]=input.type==="checkbox"?input.checked:value;
   }
   if ((name==="client_name" || name==="client_phone") && draft.client_id!==null) {
-    draft.client_id=null;
-    draft.confirm_new=false;
+    Object.assign(draft,{client_id:null,client_updated_at:null,measurements:"",saved_measurements:"",confirm_new:false});
     document.querySelector('[name="confirm_new"]').checked=false;
     document.querySelector("#client-selection").hidden=true;
+    const measurements=screen.querySelector('[name="measurements"]');
+    measurements.value="";
+    measurements.readOnly=false;
+    measurements.placeholder="Ej. Cintura 72 cm";
+    const saveMeasurements=screen.querySelector('[data-do="save-measurements"]');
+    if (saveMeasurements) saveMeasurements.hidden=true;
   }
 }
 
@@ -224,8 +242,11 @@ async function searchOrders(change) {
     state.data=found;
     const results=document.querySelector("#order-results");
     if (results) results.innerHTML=view.orderCards(state);
-    for (const button of screen.querySelectorAll('[data-do="orders-filter"]'))
-      button.classList.toggle("active",button.dataset.filter===(query.state??"all"));
+    for (const button of screen.querySelectorAll('[data-do="orders-filter"]')) {
+      const selected=button.dataset.filter===(query.state??"all");
+      button.classList.toggle("active",selected);
+      button.setAttribute("aria-pressed",String(selected));
+    }
   } catch(error) { if(run===searchCycle) tell(error.message,true); }
 }
 
@@ -257,6 +278,8 @@ function positiveAmount(value, label) {
 
 async function register() {
   const d=state.draft, count=Number(d.garment_count);
+  if (d.client_id!==null && d.measurements!==d.saved_measurements)
+    throw new Error("Guarda las medidas en la ficha antes de registrar el pedido.");
   const labels=d.garments.split("\n").map(label=>label.trim()).filter(Boolean);
   if (!Number.isInteger(count) || count<1 || count>100 || labels.length>count)
     throw new Error("Verifica el número de prendas y las descripciones.");
@@ -269,7 +292,8 @@ async function register() {
   const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);
   const paid=d.kind==="complete"?total:d.kind==="advance"?positiveAmount(d.advance,"el anticipo"):0;
   const payload=withKey("new-order",{
-    client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new},
+    client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new,
+            ...(d.client_id===null ? {measurements:d.measurements} : {})},
     items,garments:Array.from({length:count},(_,i)=>labels[i]??"Prenda "+(i+1)),
     due_local:d.due_date+"T"+d.due_time,notes:d.notes,schedule_reason:d.schedule_reason,
     location_id:d.location_id?Number(d.location_id):null,
@@ -350,6 +374,12 @@ screen.addEventListener("input",event=>{
 
 screen.addEventListener("change",event=>{
   const input=event.target;
+  if (input.name==="period" && input.form?.dataset.action==="filter-sales") {
+    const active=input.value==="custom"?"custom":"anchor";
+    for (const fields of input.form.querySelectorAll("[data-report-period]"))
+      fields.hidden=fields.disabled=fields.dataset.reportPeriod!==active;
+    return;
+  }
   if (input.id==="qr-image") {
     const file=input.files[0];
     if (!file) return;
@@ -391,6 +421,7 @@ screen.addEventListener("submit",event=>{
   const tasks={
     setup: async()=>{state.session=await api("setup",fields); await afterSignIn();},
     login: async()=>{state.session=await api("login",fields); await afterSignIn();},
+    "start-demo":async()=>{state.session=await api("start",{}); await load();},
     sale:register,
     stage:()=>updateOrder("status",{state:fields.state}),
     ready:()=>updateOrder("status",{state:"ready",location_id:fields.location_id?Number(fields.location_id):null,confirm_location:Boolean(fields.confirm_location)}),
@@ -415,11 +446,47 @@ screen.addEventListener("submit",event=>{
       await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,expenses});
       await load();tell("Corte recibido.");
     },
+    "filter-sales":async()=>{
+      if (fields.period==="custom" && fields.to<fields.from)
+        throw new Error("La fecha final debe coincidir con la inicial o ser posterior.");
+      const cycle=loadCycle, report=await requestSalesPeriod(fields);
+      if (cycle!==loadCycle) return;
+      setQuery(fields,true);
+      state.data=report;
+      render();
+      screen.querySelector('[name="period"]').focus();
+    },
+    "register-expense":async()=>{
+      const category=fields.category.trim();
+      if (!category) throw new Error("Indica la categoría del gasto.");
+      const cycle=loadCycle;
+      const payload=withKey("register-expense",{
+        category,date:fields.date,amount_minor:positiveAmount(fields.amount,"el monto del gasto")
+      });
+      await api("sales/expenses",payload);
+      requestKeys.delete("register-expense");
+      if (cycle!==loadCycle) return;
+      form.reset();
+      let report;
+      try { report=await requestSalesPeriod(state.query); }
+      catch {
+        if (cycle===loadCycle) tell("Gasto registrado. Aplica los filtros para actualizar el reporte.",true);
+        return;
+      }
+      if (cycle!==loadCycle) return;
+      state.data=report;
+      render();
+      screen.querySelector("#expense-entry summary")?.focus();
+      tell(fields.date<report.from || fields.date>report.to?"Gasto registrado fuera del periodo mostrado.":"Gasto registrado.");
+    },
     "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
     "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
     "finance-range":()=>{setQuery({from:fields.from,date:fields.date});return load();},
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
-    "edit-client":async()=>{await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at});await load();tell("Cliente actualizado.");},
+    "edit-client":async()=>{
+      await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at,measurements:fields.measurements});
+      await load();tell("Cliente actualizado.");
+    },
     preferences:async()=>{state.session.user=await api("preferences",{notices:Boolean(fields.notices)}); render();tell("Preferencia guardada.");},
     password:async()=>{await api("password",fields); render();tell("Contraseña actualizada.");},
     config:async()=>{await api(fields.group+(fields.id?"/"+fields.id:""),{...fields,active:Boolean(fields.active)});await load();tell("Configuración guardada.");},
@@ -451,11 +518,28 @@ screen.addEventListener("click",event=>{
       const sum=state.draft.lines.reduce((value,line)=>value+(Number(line.q)||0)*(view.cents(line.p)??0),0);
       state.draft.advance=(Math.floor(sum/2)/100).toFixed(2); render();
     },
-    "pick-client":()=>{
-      const client=clientHits[Number(element.dataset.id)];
-      if(!client)return;
-      Object.assign(state.draft,{client_id:client.id,client_name:client.name,client_phone:client.phone,confirm_new:false,duplicate:false});
-      lookupCycle++;render();
+    "pick-client":async()=>{
+      const client=clientHits[Number(element.dataset.id)], draft=state.draft;
+      if (!client) return;
+      const lookup=++lookupCycle;
+      const profile=await api("clients/"+client.id+"/measurements");
+      if (lookup!==lookupCycle || draft!==state.draft || route().page!=="sale") return;
+      Object.assign(draft,{client_id:profile.id,client_name:profile.name,client_phone:profile.phone,
+        client_updated_at:profile.updated_at,measurements:profile.measurements,saved_measurements:profile.measurements,
+        confirm_new:false,duplicate:false});
+      render();
+    },
+    "save-measurements":async()=>{
+      const draft=state.draft, id=draft.client_id, measurements=draft.measurements;
+      const profile=await api("clients/"+id+"/measurements",{updated_at:draft.client_updated_at,measurements});
+      if (draft!==state.draft || id!==draft.client_id || route().page!=="sale") return;
+      draft.client_updated_at=profile.updated_at;
+      draft.saved_measurements=profile.measurements;
+      if (draft.measurements===measurements) {
+        draft.measurements=profile.measurements;
+        screen.querySelector('[name="measurements"]').value=profile.measurements;
+      }
+      tell("Medidas guardadas en la ficha.");
     },
     "orders-filter":()=>{clearTimeout(searchTimer);return searchOrders({state:element.dataset.filter,page:"1",q:screen.querySelector("[name=q]").value});},
     "orders-page":()=>searchOrders({page:element.dataset.pageNumber}),
@@ -467,6 +551,7 @@ screen.addEventListener("click",event=>{
     "payment-ticket":()=>showTicket(state.data.id,"payment"),
     "download-ticket":async()=>download(await ticketFile(state.ticket,state.session.timezone)),
     "share-ticket":async()=>{
+      if (demo) return;
       const ticket=state.ticket;
       if (!window.confirm("¿Preparar el ticket para el celular "+ticket.phone+"?")) return;
       const file=await ticketFile(ticket,state.session.timezone);
@@ -497,7 +582,7 @@ screen.addEventListener("click",event=>{
 });
 
 async function afterSignIn() {
-  if (new URLSearchParams(location.search).get("panel")==="oficina" && can("office.admin")) {
+  if (!demo && new URLSearchParams(location.search).get("panel")==="oficina" && can("office.admin")) {
     location.replace("/");
     return;
   }
@@ -510,6 +595,7 @@ window.addEventListener("offline",()=>tell("Sin conexión. Las operaciones se co
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden) stopScanner();
   else if(!saving && state.session?.user && route().page==="home") load();
+  else refreshReady();
 });
 setInterval(async()=>{
   if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;
@@ -523,12 +609,37 @@ setInterval(async()=>{
   catch(error){if(cycle===loadCycle)tell(error.message,true);}
 },45000);
 
+async function refreshReady() {
+  if (document.hidden || !state.session?.user || route().page!=="ready"
+      || screen.hasAttribute("aria-busy") || pollingReady) return;
+  const cycle=loadCycle;
+  pollingReady=true;
+  try {
+    const fresh=await api("ready");
+    if (cycle!==loadCycle || !state.session?.user) return;
+    const list=screen.querySelector("#ready-orders");
+    const changed=JSON.stringify(fresh.orders)!==JSON.stringify(state.data?.orders);
+    state.data=fresh;
+    if (!list) render();
+    else if (changed) list.innerHTML=view.readyOrders(fresh.orders);
+    tell();
+  } catch(error) {
+    if (cycle===loadCycle && state.session?.user) {
+      if (error.status===403) showLoadError(error);
+      else tell("No se pudo actualizar. "+error.message,true);
+    }
+  } finally {
+    pollingReady=false;
+  }
+}
+setInterval(refreshReady,5000);
+
 try {
   state.session=await api("me");
   if (state.session.user) await afterSignIn();
   else render();
   if (window.isSecureContext && "serviceWorker" in navigator) {
-    navigator.serviceWorker.register(base+"/service-worker.js",{scope:base}).catch(()=>{});
+    navigator.serviceWorker.register(operativoBase+"/service-worker.js",{scope:operativoBase}).catch(()=>{});
   }
 } catch(error) {
   state.session={};

@@ -1,10 +1,12 @@
 # Datos de la instalación local
 /project_state.json
 /project_state.json.bak
+/project_state.json.manual.bak
 /Datos NC/
 /LAFRA/
 /office_config.json
 /office_config.json.bak
+/office_config.json.manual.bak
 /office-assets/
 /Marketing/
 /Propuestas/

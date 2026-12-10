@@ -7,8 +7,10 @@ import shutil
 import subprocess
 import sys
 import time
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -95,8 +97,50 @@ def check_office(origin):
         page.get_by_role("link", name="NC Operativo", exact=True).click()
         expect(page).to_have_url(f"{origin}/operativo")
         expect(dashboard).to_be_visible()
+        check_whatsapp(page, origin)
         browser.close()
-    print("Mapa, showroom, tablero de Taller y NC Operativo verificados.")
+    print("Mapa, showroom, tablero de Taller, NC Operativo y plantillas de WhatsApp verificados.")
+
+
+def check_whatsapp(page, origin):
+    today = date.fromisoformat(page.request.get(f"{origin}/api/operativo/me").json()["day"])
+    tomorrow = today + timedelta(days=1)
+    order = {
+        "id": 1, "folio": "NC-000001", "name": "Camila Álvarez & Ana", "phone": "5500000000",
+        "due_local": f"{tomorrow.isoformat()}T16:30", "created_at": f"{today.isoformat()}T16:00:00Z",
+        "state": "ready", "garments": [{"id": 1, "label": "Vestido", "location": "Mostrador"}],
+        "units": [], "total_minor": 90050, "paid_minor": 25000, "balance_minor": 65050,
+    }
+    page.route(f"{origin}/api/operativo/orders/1", lambda route: route.fulfill(json=order))
+    page.context.route("https://wa.me/**", lambda route: route.fulfill(
+        status=200, content_type="text/plain", body="WhatsApp simulado"
+    ))
+    page.goto(f"{origin}/operativo/pedidos/1")
+    whatsapp = page.get_by_text("WhatsApp", exact=True)
+    whatsapp.click()
+    for label in ("Pedido listo", "Recordar entrega", "Recordar saldo"):
+        link = page.get_by_role("link", name=label, exact=True)
+        href = link.get_attribute("href")
+        url = urlsplit(href)
+        assert (url.scheme, url.netloc, url.path) == ("https", "wa.me", "/525500000000"), href
+        message, = parse_qs(url.query)["text"]
+        assert order["name"] in message and order["folio"] in message, message
+        assert f"{tomorrow:%d/%m/%Y} a las 16:30" in message, message
+        if label == "Recordar entrega":
+            assert "para mañana" in message, message
+        if label == "Recordar saldo":
+            assert "$650.50 MXN" in message, message
+        with page.expect_popup() as popup_info:
+            link.click()
+        popup = popup_info.value
+        expect(popup.locator("body")).to_have_text("WhatsApp simulado")
+        popup.close()
+
+    order["phone"] = ""
+    page.reload()
+    whatsapp.click()
+    expect(page.get_by_text("Falta un celular válido en la ficha de la clienta.", exact=True)).to_be_visible()
+    expect(page.locator('a[href^="https://wa.me/"]')).to_have_count(0)
 
 
 def main():

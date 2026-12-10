@@ -65,6 +65,12 @@ const stationTitleEl = document.getElementById("station-title");
 const stationSummaryEl = document.getElementById("station-summary");
 const drawerStatusEl = document.getElementById("drawer-status");
 const boardEl = document.getElementById("board");
+const boardFilters = document.getElementById("board-filters");
+const boardSearch = document.getElementById("board-search");
+const boardLaneFilter = document.getElementById("board-lane-filter");
+const boardAssigneeFilter = document.getElementById("board-assignee-filter");
+const boardPriorityFilter = document.getElementById("board-priority-filter");
+const boardNoResults = document.getElementById("board-no-results");
 const statusBarEl = document.getElementById("status-bar");
 const deptTabsEl = document.getElementById("dept-tabs");
 const newCardButton = document.getElementById("btn-new-card");
@@ -81,6 +87,12 @@ const clientFields = {
 };
 const cardSwimlaneSelect = document.getElementById("card-swimlane-select");
 const formErrorEl = document.getElementById("form-error");
+const planningFields = {
+  assignee: document.getElementById("card-assignee-input"),
+  due_date: document.getElementById("card-due-date-input"),
+  priority: document.getElementById("card-priority-select")
+};
+const planningDefaults = { assignee: "", due_date: "", priority: "normal" };
 
 function boardIsBusy() {
   return savingProjects.has(activeBusiness) || !projectStates.has(activeBusiness);
@@ -89,6 +101,7 @@ function boardIsBusy() {
 function syncBoardControls() {
   const blocked = boardIsBusy();
   boardEl.inert = blocked;
+  boardFilters.inert = blocked;
   deptTabsEl.inert = blocked;
   newCardButton.disabled = blocked;
   for (const control of cardFormEl.elements) control.disabled = blocked;
@@ -243,6 +256,9 @@ function openStation(location) {
 
 function selectDepartment(dept) {
   currentDept = dept;
+  for (const field of boardFilters.querySelectorAll("input, select")) field.value = "";
+  boardLaneFilter.parentElement.hidden = Boolean(currentStation.swimlane);
+  boardNoResults.hidden = true;
   for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
     const active = tab.dataset.dept === dept;
     tab.classList.toggle("active", active);
@@ -297,17 +313,54 @@ function setStatus(message, business = activeBusiness) {
   drawerStatusEl.textContent = message;
 }
 
+function normalizeSearch(value) {
+  return value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es");
+}
+
+function setFilterOptions(select, options) {
+  const selection = select.value;
+  select.replaceChildren(select.options[0], ...options);
+  select.value = options.some((option) => option.value === selection) ? selection : "";
+}
+
+function compareCards(first, second) {
+  const urgentOrder = Number(second.priority === "urgent") - Number(first.priority === "urgent");
+  return urgentOrder || (first.due_date || "9999-99-99").localeCompare(second.due_date || "9999-99-99");
+}
+
 function renderBoard() {
   const projectState = projectStates.get(activeBusiness);
   boardEl.replaceChildren();
   const swimlanes = projectState.swimlanes;
-  const visibleLanes = currentStation.swimlane ? [currentStation.swimlane] : swimlanes;
-  const deptData = projectState.departments[currentDept];
+  const stationLanes = currentStation.swimlane ? [currentStation.swimlane] : swimlanes;
+  const stationCards = projectState.departments[currentDept].cards.filter((card) => stationLanes.includes(card.swimlane));
+  const people = new Map();
+  for (const card of stationCards) {
+    const name = card.assignee?.trim();
+    if (name) people.set(normalizeSearch(name), name);
+  }
+  setFilterOptions(boardLaneFilter, stationLanes.map((lane) => new Option(lane, lane)));
+  setFilterOptions(boardAssigneeFilter, [...people]
+    .sort((first, second) => first[1].localeCompare(second[1], "es"))
+    .map(([key, name]) => new Option(name, key)));
+
+  const lane = boardLaneFilter.value;
+  const assignee = boardAssigneeFilter.value;
+  const priority = boardPriorityFilter.value;
+  const query = normalizeSearch(boardSearch.value);
+  const visibleLanes = lane ? [lane] : stationLanes;
+  const visibleCards = stationCards.filter((card) =>
+    (!lane || card.swimlane === lane) &&
+    (!assignee || normalizeSearch(card.assignee ?? "") === assignee) &&
+    (!priority || (card.priority ?? "normal") === priority) &&
+    (!query || normalizeSearch(card.title).includes(query) || normalizeSearch(card.id).includes(query))
+  ).sort(compareCards);
+  boardNoResults.hidden = visibleCards.length > 0 || !(lane || assignee || priority || query);
   boardEl.classList.toggle("board--single", visibleLanes.length === 1);
 
   visibleLanes.forEach((laneName) => {
     const laneIndex = swimlanes.indexOf(laneName);
-    const laneCards = deptData.cards.filter((card) => card.swimlane === laneName);
+    const laneCards = visibleCards.filter((card) => card.swimlane === laneName);
     const laneEl = document.createElement("section");
     laneEl.className = "swimlane";
 
@@ -357,9 +410,14 @@ function renderBoard() {
       const nextDisabled = laneIndex === swimlanes.length - 1 ? "disabled" : "";
       const contacts = currentStation.clients ? [card.phone, card.email, card.notes].filter(Boolean) : [];
 
+      const metadata = [card.priority === "urgent" ? "Urgente" : "Normal"];
+      if (card.due_date) metadata.push("Fecha límite " + card.due_date);
+      if (card.assignee) metadata.push("Responsable " + card.assignee);
+
       cardEl.innerHTML = `
         <div class="card-id">${escapeHtml(card.id)}</div>
         <div class="card-title">${escapeHtml(card.title)}</div>
+        <p class="card-planning">${escapeHtml(metadata.join(" · "))}</p>
         ${contacts.map((value) => `<p class="card-contact">${escapeHtml(value)}</p>`).join("")}
         <div class="card-actions">
           <div>
@@ -404,6 +462,7 @@ function moveCardToLane(card, targetLane) {
 function deleteCard(card) {
   if (!window.confirm(`¿Eliminar la tarjeta «${card.title}»?`)) return;
   const expected = { title: card.title, swimlane: card.swimlane };
+  for (const field of Object.keys(planningFields)) expected[field] = card[field] ?? null;
   if (activeBusiness === "lafra" && currentDept === "Ventas") {
     for (const name of Object.keys(clientFields)) expected[name] = card[name] ?? null;
   }
@@ -425,6 +484,7 @@ function openModal(card = null) {
   cardTitleLabel.textContent = isClient ? "Nombre del cliente o empresa" : "Título de la tarjeta";
   cardTitleInput.placeholder = isClient ? "" : "Ej. Catálogo Primavera-Verano";
   cardTitleInput.value = card?.title ?? "";
+  for (const [field, input] of Object.entries(planningFields)) input.value = card?.[field] ?? planningDefaults[field];
   clientFieldsEl.hidden = !isClient;
   for (const [name, input] of Object.entries(clientFields)) input.value = isClient ? card?.[name] ?? "" : "";
   const lanes = !card && currentStation.swimlane ? [currentStation.swimlane] : projectState.swimlanes;
@@ -446,6 +506,10 @@ cardFormEl.addEventListener("submit", async (event) => {
   }
 
   const fields = { title, swimlane: cardSwimlaneSelect.value };
+  for (const [field, input] of Object.entries(planningFields)) {
+    const value = input.value.trim();
+    if (value !== planningDefaults[field] || editingCard?.[field] !== undefined) fields[field] = value;
+  }
   if (currentStation.clients) {
     for (const [name, input] of Object.entries(clientFields)) {
       const value = input.value.trim();
@@ -522,6 +586,7 @@ deptTabsEl.addEventListener("click", (event) => {
   selectDepartment(button.dataset.dept);
 });
 
+boardFilters.addEventListener("input", renderBoard);
 newCardButton.addEventListener("click", () => openModal());
 document.getElementById("btn-cancel-modal").addEventListener("click", () => modalEl.close());
 modalEl.addEventListener("cancel", (event) => {
