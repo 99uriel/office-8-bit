@@ -201,6 +201,8 @@ def operate(db, actor, write, endpoint, data, args):
             result["backup"] = store.latest_backup()
         result["alerts"] = home_alerts(db, actor)
         return result
+    if write and endpoint == "settings/review":
+        return messages.save_review_url(db, actor, data)
     if write and endpoint == "surveys":
         return surveys.record(db, actor, data)
     if endpoint == "messages":

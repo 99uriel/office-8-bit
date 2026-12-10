@@ -128,7 +128,11 @@ export function messages(s) {
     `<small>La app arma la lista; tú revisas el mensaje en WhatsApp y lo envías. Después márcalo como enviado para que no se repita.</small>
     <h3>Pedidos listos para recoger</h3>${d.ready.map(card).join("") || empty("No hay avisos de pedido listo por enviar","check")}
     <h3>Saldos pendientes</h3>${d.balance.map(card).join("") || empty("No hay recordatorios de saldo por enviar","check")}
-    <small>Los saldos se recuerdan a quien ya recogió con adeudo o tiene su pedido listo, cada ${esc(d.reminder_days)} días hasta que liquide.</small>`;
+    <small>Los saldos se recuerdan a quien ya recogió con adeudo o tiene su pedido listo, cada ${esc(d.reminder_days)} días hasta que liquide.</small>
+    <h3>Pedir reseña en Google</h3>${d.review_url
+      ? (d.review.map(card).join("") || empty("No hay reseñas por pedir","check")) +
+        `<small>Se pide una sola vez a cada clienta, después de una entrega de los últimos ${esc(d.review_days)} días.</small>`
+      : `<small>Para pedir reseñas, el administrador debe pegar el enlace de Google en Perfil → Ubicaciones y servicios → Reseñas de Google.</small>`}`;
 }
 
 export function readyOrders(orders) {
@@ -512,7 +516,12 @@ function settings(s) {
     field("Servicio","name",value?.name??"","required maxlength=160")+
     (can(s,"prices.authorize")?field("Precio sugerido MXN","unit_price",value?.unit_minor==null?"":(value.unit_minor/100).toFixed(2),"inputmode=decimal"):"")+
     `<label class="choice"><input type="checkbox" name="active"${plus(!value||value.active)}>Activo</label>${submit("Guardar servicio","","soft")}`);
+  const review = form("review-url",field("Enlace para reseñas de Google","url",s.config.review_url??"",
+    'type=url maxlength=300 placeholder="https://g.page/r/..."')+
+    "<small>Cópialo en tu Perfil de Empresa de Google → Pedir reseñas. Déjalo vacío para dejar de pedirlas.</small>"+
+    submit("Guardar enlace","","soft"));
   return slot("Ubicaciones y servicios",`<div class="stack">
+    ${slot("Reseñas de Google",review)}
     ${slot("Agregar ubicación",location())}${s.config.locations.map(v=>slot(esc(v.label),location(v))).join("")}
     ${slot("Agregar servicio",catalog())}${s.config.catalog.map(v=>slot(esc(v.name),catalog(v))).join("")}</div>`);
 }

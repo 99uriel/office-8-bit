@@ -1,11 +1,20 @@
 """Avisos por WhatsApp a las clientas: la app arma la lista y una persona los envía."""
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 from .operativo_orders import folio
 from .operativo_store import OperativoError, audit, number, one, request_data, require, rows, utc_stamp
 
 REMINDER_DAYS = 7  # Días entre recordatorios de saldo.
-KINDS = {"ready": "Pedido listo", "balance": "Saldo pendiente"}
+REVIEW_DAYS = 30  # Durante cuántos días después de la entrega se sugiere pedir la reseña.
+KINDS = {"ready": "Pedido listo", "balance": "Saldo pendiente", "review": "Reseña en Google"}
+REVIEW_HOSTS = {"g.page", "maps.app.goo.gl", "goo.gl", "google.com", "www.google.com", "maps.google.com",
+                "search.google.com", "google.com.mx", "www.google.com.mx"}
+# Una sola vez por clienta: su entrega más reciente, si nunca se le pidió reseña.
+REVIEWS = """SELECT o.id,c.name,c.phone,d.delivered_at FROM orders o JOIN clients c ON c.id=o.client_id
+    JOIN deliveries d ON d.order_id=o.id WHERE o.state='delivered' AND d.delivered_at>=?
+    AND o.id=(SELECT MAX(y.id) FROM orders y JOIN deliveries z ON z.order_id=y.id WHERE y.client_id=o.client_id)
+    AND NOT EXISTS (SELECT 1 FROM review_requests r JOIN orders x ON x.id=r.order_id WHERE x.client_id=o.client_id)"""
 PENDING = """SELECT o.id,o.state,o.total_minor,c.name,c.phone,
     o.total_minor-COALESCE((SELECT SUM(p.amount_minor) FROM payments p
                             WHERE p.order_id=o.id AND p.reversed_at IS NULL),0) AS balance_minor,
@@ -24,6 +33,9 @@ def text_for(kind, order):
         owed = f" Saldo por liquidar: {money(order['balance_minor'])} MXN." if order["balance_minor"] > 0 else ""
         return (greeting + f"Tu pedido {order['folio']} de Nancy Couture ya está listo para recoger.{owed} "
                 "Te esperamos en el taller.")
+    if kind == "review":
+        return (greeting + "Gracias por confiar en Nancy Couture. Si te gustó tu arreglo, ¿nos ayudas con una reseña "
+                f"en Google? Nos toma un minuto y ayuda mucho al taller: {order['url']}")
     return (greeting + f"Te recordamos que tu pedido {order['folio']} de Nancy Couture tiene un saldo pendiente de "
             f"{money(order['balance_minor'])} MXN. Si ya lo liquidaste, por favor ignora este mensaje. ¡Gracias!")
 
@@ -42,10 +54,48 @@ def kind_due(order, cutoff):
     return None
 
 
+def review_url(db):
+    found = one(db, "SELECT value FROM app_settings WHERE key='google_review_url'")
+    return found["value"] if found else None
+
+
+def review_cutoff():
+    return utc_stamp(datetime.now(UTC) - timedelta(days=REVIEW_DAYS))
+
+
+def save_review_url(db, actor, data):
+    """Guarda el enlace de reseñas del perfil de Google del taller. Vacío lo quita."""
+    require(actor, "settings.manage")
+    value = data.get("url")
+    if not isinstance(value, str) or len(value) > 300:
+        raise OperativoError(400, "Pega el enlace de reseñas de Google.")
+    value = value.strip()
+    if not value:
+        db.execute("DELETE FROM app_settings WHERE key='google_review_url'")
+    else:
+        parts = urlsplit(value)
+        if parts.scheme != "https" or (parts.hostname or "") not in REVIEW_HOSTS or any(ch.isspace() for ch in value):
+            raise OperativoError(400, "Usa el enlace https que da Google para pedir reseñas (g.page o google.com).")
+        db.execute("""INSERT INTO app_settings(key,value,updated_at,actor_id) VALUES('google_review_url',?,?,?)
+                      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,
+                      actor_id=excluded.actor_id""", (value, utc_stamp(), actor["id"]))
+    audit(db, actor, "settings", 1, "review_url", {"configured": bool(value)})
+    return {"review_url": value or None}
+
+
 def queue(db, actor):
     require(actor, "messages.send")
     cutoff = reminder_cutoff()
-    result = {"ready": [], "balance": [], "reminder_days": REMINDER_DAYS}
+    url = review_url(db)
+    result = {"ready": [], "balance": [], "review": [], "reminder_days": REMINDER_DAYS,
+              "review_days": REVIEW_DAYS, "review_url": url}
+    if url:
+        for order in rows(db, REVIEWS + " ORDER BY d.delivered_at,o.id", (review_cutoff(),)):
+            item = {"id": order["id"], "name": order["name"], "phone": order["phone"], "balance_minor": 0,
+                    "last_sent": None, "folio": folio(order["id"]), "kind": "review", "url": url}
+            item["text"] = text_for("review", item)
+            del item["url"]
+            result["review"].append(item)
     for order in rows(db, PENDING + " ORDER BY o.due_at,o.id"):
         kind = kind_due(order, cutoff)
         if kind:
@@ -58,7 +108,7 @@ def queue(db, actor):
 
 def pending_count(db, actor):
     found = queue(db, actor)
-    return len(found["ready"]) + len(found["balance"])
+    return len(found["ready"]) + len(found["balance"]) + len(found["review"])
 
 
 def record(db, actor, data):
@@ -74,6 +124,18 @@ def record(db, actor, data):
     if kind not in KINDS:
         raise OperativoError(400, "Indica el tipo de aviso.")
     order_id = number(data.get("order_id"), "pedido")
+    if kind == "review":
+        earlier = one(db, "SELECT order_id,actor_id,request_hash FROM review_requests WHERE request_key=?", (key,))
+        if earlier:
+            if (earlier["actor_id"], earlier["request_hash"]) != (actor["id"], digest):
+                raise OperativoError(409, "Ese intento ya corresponde a otro aviso.")
+            return {"id": earlier["order_id"]}
+        if not review_url(db) or not one(db, REVIEWS + " AND o.id=?", (review_cutoff(), order_id)):
+            raise OperativoError(409, "Ese aviso ya se registró o ya no corresponde. Vuelve a cargar la lista.")
+        db.execute("INSERT INTO review_requests(order_id,sent_at,actor_id,request_key,request_hash) VALUES(?,?,?,?,?)",
+                   (order_id, utc_stamp(), actor["id"], key, digest))
+        audit(db, actor, "order", order_id, "message", {"kind": kind})
+        return {"id": order_id}
     order = one(db, PENDING + " AND o.id=?", (order_id,))
     cutoff = reminder_cutoff()
     if not order or kind_due(order, cutoff) != kind:

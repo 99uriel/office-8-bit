@@ -412,3 +412,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó la encuesta de tres preguntas (cómo nos conoció, por qué nos eligió, promociones por WhatsApp) con opción de declinar, y el cajón nuevo `client_surveys`. Rama `estructura/encuesta-clientas`: se ofrece solo en el primer pedido de la clienta, una vez; Finanzas y el CSV muestran ventas por canal. Los cajones agregados después de la versión 4 ahora se crean juntos con una sola revisión (`ADDED_TABLES`).
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Reseñas de Google
+**Mensaje:** Uriel aprobó pedir reseñas en Google y los cajones nuevos `app_settings` (enlace de reseñas) y `review_requests`. Rama `estructura/resenas-google`: en **Avisos a clientas** aparece «Pedir reseña en Google», una sola vez por clienta, con su entrega más reciente de los últimos 30 días. El enlace lo pega el administrador en Perfil; solo se aceptan enlaces https de Google. La app no envía nada sola: la persona abre WhatsApp y marca el aviso como enviado.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí, pegar el enlace «Pedir reseñas» de su Perfil de Empresa de Google.
