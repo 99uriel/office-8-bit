@@ -20,6 +20,10 @@ python server.py
 
 Si Python para Windows carece de la zona configurada, instala el paquete gratuito `tzdata` con `python -m pip install tzdata` en el mismo Python que inicia la oficina.
 
+## Practicar en modo demo
+
+Pulsa **Modo demo** desde Inicio o al entrar a NC Operativo. El aviso **DEMO** permanece visible. Puedes usar los pedidos, clientas y medidas de ejemplo y registrar movimientos de práctica. **Salir de demo** vuelve a tus datos de trabajo y conserva tu sesión habitual si sigue vigente. Los cambios de práctica viven en una base temporal y se descartan al cerrar el servidor de la oficina.
+
 ## Acceso desde el celular
 
 Primero crea la cuenta administradora en la PC. Para usar la cámara en un celular, el equipo debe poder llegar a la PC por una red privada y confiar en el certificado HTTPS. El servidor necesita un certificado para el nombre o la IP que se usará en el navegador y su clave privada. Conserva la clave fuera del repositorio.
@@ -32,12 +36,49 @@ python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' 
 
 En el celular, abre la ruta `/operativo` de ese origen. La cámara y la linterna necesitan permisos y hardware compatibles. La galería y la búsqueda por folio también llevan al pedido. La app incluye un manifiesto y un aviso de desconexión sin guardar fichas en caché. Los avisos internos se generan al consultar Inicio o Notificaciones. La PC y el servidor deben estar encendidos.
 
+## Medidas de la clienta
+
+En **Nuevo pedido**, puedes capturar las medidas al registrar una clienta nueva. Escribe el nombre de cada medida y la unidad que usa el taller, por ejemplo, «Cintura 72 cm». Si la clienta ya existe, selecciónala en las sugerencias por nombre o teléfono para traer las medidas de su ficha. Si necesitas actualizarlas, usa **Guardar medidas en la ficha** antes de registrar el pedido.
+
+Cada pedido guarda una copia de las medidas vigentes al crearlo. Los cambios posteriores en la ficha se aplican a pedidos futuros. Desde **Ventas y clientes** también puedes consultar y editar la ficha con los permisos correspondientes.
+
+## Entregas al abrir
+
+Al iniciar NC Operativo, **Inicio** muestra las entregas de hoy, de mañana y las atrasadas. Pulsa un conteo para abrir sus pedidos. Las atrasadas son las pendientes de entrega cuya fecha ya pasó, según el día del taller. Los pedidos entregados o cancelados quedan fuera del recordatorio.
+
+## Etapas de producción
+
+En **Pedidos**, filtra por **Recibido**, **En costura**, **Listo** o **Entregado**. El detalle del pedido y la agenda muestran la etapa vigente. **En costura** también agrupa los pasos de planchado y revisión. Los atrasos se señalan junto a la etapa.
+
+Desde el detalle de un pedido recibido, pulsa **Empezar costura**. Para marcarlo listo, termina los servicios, confirma la revisión y valida la ubicación física. Desde **Entrega y cobro**, registra la salida cuando se cumplan los requisitos de entrega.
+
+## Pantalla del mostrador
+
+Desde **Inicio**, abre **Listos para recoger** para mostrar los folios y nombres de los pedidos listos. La pantalla se actualiza mientras está abierta. Un pedido desaparece al registrar su entrega. Puedes dejarla abierta en una pantalla del mostrador con una cuenta autorizada para consultar esos pedidos.
+
 ## Uso de cobros y tickets
 
 - **Corte de cobros.** Registra el efectivo contado y separa las transferencias. Los egresos y el fondo de caja requieren su propio registro para calcular un arqueo completo.
 - **Entrega.** La salida ordinaria requiere revisión, ubicación de las prendas y saldo liquidado. Una excepción exige permiso y motivo. La entrega abarca el folio completo.
 - **Ticket.** Se descarga como PNG. El QR contiene un identificador opaco y requiere iniciar sesión para consultar el pedido. Confirma el destinatario antes de compartir. En equipos compatibles puedes compartir el archivo. En los demás, descárgalo y adjúntalo en la conversación de WhatsApp.
+- **WhatsApp.** En el detalle de un pedido abierto, despliega **WhatsApp**. Puedes recordar la entrega, avisar cuando el pedido esté listo o recordar el saldo pendiente. WhatsApp abre el mensaje preparado para que puedas revisarlo y enviarlo. [Ayuda de WhatsApp](https://faq.whatsapp.com/5913398998672934/?locale=es_LA)
 - **Historial.** El ticket conserva su importe al momento de emitirlo. El detalle del pedido muestra los movimientos y el saldo vigentes. Los cobros se revierten mediante movimientos auditados.
+
+## Reportes de ventas
+
+Desde **Ventas del día**, abre **Reportes por periodo**. Puedes consultar el día, la semana de lunes a domingo, el mes o dos fechas a elegir. El reporte cuenta los pedidos registrados en el periodo y suma sus importes en MXN. Los cancelados quedan fuera. La gráfica carga con el servidor local y **Descargar Excel** descarga el mismo rango con los totales y el desglose diario.
+
+## Gastos del taller
+
+En **Reportes por periodo**, abre **Registrar gasto** y captura su categoría, fecha y monto. En el mismo reporte se muestran los gastos agrupados por categoría. La ganancia del periodo se calcula con las ventas contratadas menos los gastos registrados en esas fechas. El Excel incluye los importes del reporte.
+
+## Saldos por clienta
+
+Desde **Ventas del día**, abre **Saldos pendientes**. Cada ficha agrupa los pedidos con saldo y permite consultar el folio y el importe pendiente de cada uno. Un pedido entregado con saldo sigue apareciendo hasta que se liquide. Los pedidos cancelados quedan fuera y los cobros revertidos dejan de descontarse del saldo.
+
+## Bitácora de pedidos
+
+En **Ventas y clientes**, abre **Bitácora** con una cuenta autorizada para consultar reportes administrativos. El registro muestra cuándo y quién dio de alta un pedido, cambió su etapa o registró un cobro, junto con el folio. Los movimientos más recientes aparecen primero.
 
 ## Datos y rutas
 
