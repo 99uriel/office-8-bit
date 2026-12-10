@@ -117,6 +117,40 @@ def due_date(value, exception=False):
     return utc_stamp(moment.astimezone(UTC)), value
 
 
+EXPENSE_CATEGORIES = {"materials": "Materiales", "rent": "Renta", "utilities": "Servicios", "payroll": "Personal",
+                      "maintenance": "Mantenimiento", "marketing": "Publicidad", "transport": "Transporte",
+                      "other": "Otros"}
+EXPENSE_METHODS = {"transfer": "Transferencia", "card": "Tarjeta", "external_cash": "Efectivo que no salió de la caja"}
+EXPENSE_COLUMNS = (
+    ("method", "TEXT NOT NULL DEFAULT 'unspecified' "
+               "CHECK(method IN ('transfer','card','external_cash','unspecified'))"),
+    ("concept", "TEXT NOT NULL DEFAULT ''"),
+    ("reversed_at", "TEXT"),
+    ("reversed_by", "INTEGER REFERENCES users(id)"),
+    ("reverse_reason", "TEXT"),
+)
+
+
+def migrate_expense_book(connection):
+    """Versión 5: amplía la tabla de gastos sin borrar ni renombrar nada."""
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        present = {row[1] for row in connection.execute("PRAGMA table_info(expenses)")}
+        for name, definition in EXPENSE_COLUMNS:
+            if name not in present:
+                connection.execute(f"ALTER TABLE expenses ADD COLUMN {name} {definition}")
+        # Las categorías anteriores eran texto libre: pasan a «Otros» y el texto se conserva como concepto.
+        keys = tuple(EXPENSE_CATEGORIES)
+        marks = ",".join("?" * len(keys))
+        connection.execute(f"""UPDATE expenses SET concept=CASE WHEN concept='' THEN category ELSE concept END,
+                               category='other' WHERE category NOT IN ({marks})""", keys)
+        connection.execute("PRAGMA user_version=5")
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+
+
 def retire_measurements(connection):
     """El taller hace arreglos, no confección: las medidas se retiraron el 2026-12-10.
 
@@ -139,6 +173,8 @@ def database(write=False, *, path=None):
         connection.execute("PRAGMA foreign_keys=ON")
         if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
+            migrate_expense_book(connection)
         retire_measurements(connection)
         if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
             # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.

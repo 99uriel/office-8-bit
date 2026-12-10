@@ -7,8 +7,8 @@ from . import operativo_cash as cash_control
 
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
-    OperativoError, audit, business_day, business_zone, clean_name, clean_phone, day_bounds, local_now, number, one,
-    request_data, require, rows, text, user_access, utc_stamp,
+    EXPENSE_CATEGORIES, EXPENSE_METHODS, OperativoError, audit, business_day, business_zone, clean_name, clean_phone,
+    day_bounds, local_now, number, one, request_data, require, rows, text, user_access, utc_stamp,
 )
 
 
@@ -158,26 +158,50 @@ def sales_period(db, actor, query):
         item["contracted_minor"] += row["total_minor"]
 
     categories = {}
-    for row in db.execute("""SELECT id,category,expense_date,amount_minor FROM expenses
-                           WHERE expense_date BETWEEN ? AND ? ORDER BY category COLLATE NOCASE,expense_date,id""",
-                          (start_day.isoformat(), end_day.isoformat())):
-        category, day, amount = row["category"], row["expense_date"], row["amount_minor"]
-        item = categories.setdefault(clean_name(category), {"category": category, "amount_minor": 0, "entries": []})
+    book = 0
+    for row in book_expenses(db, start_day, end_day):
+        day, amount = row["date"], row["amount_minor"]
+        item = categories.setdefault(row["category"], {"category": row["category_label"], "amount_minor": 0,
+                                                      "entries": []})
         item["amount_minor"] += amount
-        item["entries"].append({"id": row["id"], "date": day, "amount_minor": amount})
+        item["entries"].append(row)
         day_totals(day)["expense_minor"] += amount
+        book += amount
+
+    # Los gastos pagados con el efectivo de la caja viven solo en el corte autorizado de cada día.
+    cash_spent = 0
+    for row in db.execute("""SELECT d.business_day,a.expenses_minor FROM cash_days d
+                           JOIN cash_attempts a ON a.id=d.approved_attempt
+                           WHERE d.business_day BETWEEN ? AND ? AND a.expenses_minor>0""",
+                          (start_day.isoformat(), end_day.isoformat())):
+        day_totals(row["business_day"])["expense_minor"] += row["expenses_minor"]
+        cash_spent += row["expenses_minor"]
 
     days = [totals[day] for day in sorted(totals)]
     for day in days:
         day["profit_minor"] = day["contracted_minor"] - day["expense_minor"]
     sales = sum(day["contracted_minor"] for day in days)
-    expenses = sum(day["expense_minor"] for day in days)
+    expenses = book + cash_spent
     return {
         "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
         "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales,
-        "expense_minor": expenses, "profit_minor": sales - expenses,
-        "days": days, "expenses": list(categories.values()),
+        "expense_minor": expenses, "book_expense_minor": book, "cash_expense_minor": cash_spent,
+        "profit_minor": sales - expenses, "days": days,
+        "expenses": sorted(categories.values(), key=lambda group: group["category"]),
+        "expense_categories": EXPENSE_CATEGORIES, "expense_methods": EXPENSE_METHODS,
     }
+
+
+def book_expenses(db, start_day, end_day, include_reversed=False):
+    """Libro de egresos: todo lo que no se pagó con el efectivo de la caja."""
+    condition = "" if include_reversed else " AND e.reversed_at IS NULL"
+    return [{"id": row["id"], "date": row["expense_date"], "amount_minor": row["amount_minor"],
+             "category": row["category"], "category_label": EXPENSE_CATEGORIES.get(row["category"], "Otros"),
+             "concept": row["concept"], "method": row["method"],
+             "method_label": EXPENSE_METHODS.get(row["method"], "Sin forma de pago"),
+             "reversed": row["reversed_at"] is not None, "reverse_reason": row["reverse_reason"] or ""}
+            for row in db.execute(f"""SELECT e.* FROM expenses e WHERE e.expense_date BETWEEN ? AND ?{condition}
+                                    ORDER BY e.expense_date,e.id""", (start_day.isoformat(), end_day.isoformat()))]
 
 
 def record_expense(db, actor, data):
@@ -188,13 +212,32 @@ def record_expense(db, actor, data):
         if (prior["created_by"], prior["request_hash"]) != (actor["id"], digest):
             raise OperativoError(409, "Ese intento ya corresponde a otro gasto.")
         return {"id": prior["id"]}
-    category = " ".join(text(data.get("category"), "categoría", 80).split())
+    category, method = data.get("category"), data.get("method")
+    if category not in EXPENSE_CATEGORIES:
+        raise OperativoError(400, "Elige una categoría del catálogo.")
+    if method not in EXPENSE_METHODS:
+        raise OperativoError(400, "Elige la forma de pago. Lo pagado con el efectivo de la caja se anota en el corte.")
+    concept = " ".join(text(data.get("concept") or "", "concepto", 150, required=False).split())
     day = business_day(data.get("date")).isoformat()
     amount = number(data.get("amount_minor"), "monto")
     expense_id = db.execute("""INSERT INTO expenses(category,expense_date,amount_minor,created_by,created_at,
-                              request_key,request_hash) VALUES(?,?,?,?,?,?,?)""",
-                            (category, day, amount, actor["id"], utc_stamp(), key, digest)).lastrowid
+                              request_key,request_hash,method,concept) VALUES(?,?,?,?,?,?,?,?,?)""",
+                            (category, day, amount, actor["id"], utc_stamp(), key, digest, method,
+                             concept)).lastrowid
     audit(db, actor, "expense", expense_id, "create")
+    return {"id": expense_id}
+
+
+def reverse_expense(db, actor, data):
+    """Un gasto no se borra: se anula con motivo y queda en la bitácora."""
+    cash_control.require_admin(actor)
+    expense_id = number(data.get("id"), "gasto")
+    reason = text(data.get("reason"), "motivo", 500)
+    if not db.execute("""UPDATE expenses SET reversed_at=?,reversed_by=?,reverse_reason=?
+                         WHERE id=? AND reversed_at IS NULL""",
+                      (utc_stamp(), actor["id"], reason, expense_id)).rowcount:
+        raise OperativoError(409, "El gasto no existe o ya fue anulado.")
+    audit(db, actor, "expense", expense_id, "reverse", {"reason": reason})
     return {"id": expense_id}
 
 

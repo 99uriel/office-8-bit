@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -530,8 +531,8 @@ class OperativoTests(unittest.TestCase):
                                  (start, end, count, amount))
 
         self.success(self.admin, "sales/expenses", {
-            "category": "Hilos", "date": "2026-12-10", "amount_minor": 1010,
-            "request_key": "gasto-reporte-excel",
+            "category": "materials", "concept": "Hilos", "method": "card", "date": "2026-12-10",
+            "amount_minor": 1010, "request_key": "gasto-reporte-excel",
         })
         report = self.success(self.admin, "sales/period" + query)
         self.assertEqual((report["expense_minor"], report["profit_minor"]), (1010, 16341))
@@ -593,8 +594,8 @@ class OperativoTests(unittest.TestCase):
         operator = Session(self.origin)
         self.success(operator, "login", {"username": username, "password": password})
         endpoint = "sales/expenses"
-        data = {"category": "Tela", "date": "2026-12-10", "amount_minor": 12345,
-                "request_key": "gasto-tela-primero"}
+        data = {"category": "materials", "concept": "Tela", "method": "transfer", "date": "2026-12-10",
+                "amount_minor": 12345, "request_key": "gasto-tela-primero"}
         with store.database(write=True) as db:
             db.execute("DROP TABLE expenses")
             db.execute("PRAGMA user_version=2")
@@ -602,27 +603,29 @@ class OperativoTests(unittest.TestCase):
         first = self.success(operator, endpoint, data)
         self.assertEqual(self.success(operator, endpoint, data)["id"], first["id"])
         self.assertEqual(operator.request(endpoint, {**data, "amount_minor": 12346})[0], 409)
-        for fields in ({"amount_minor": 0}, {"date": "2026-02-29"}, {"category": " "}):
+        for fields in ({"amount_minor": 0}, {"date": "2026-02-29"}, {"category": " "}, {"category": "Tela"},
+                       {"method": "cash"}, {"method": "unspecified"}, {"concept": "x" * 151}):
             self.assertEqual(operator.request(endpoint, {
                 **data, "request_key": "gasto-datos-invalidos", **fields,
             })[0], 400)
 
         for index, (category, day, amount) in enumerate((
-            ("tela", "2026-12-11", 200), ("Hilos", "2026-12-11", 1500),
-            ("Tela", "2026-12-09", 9000), ("Tela", "2026-12-12", 9500),
+            ("materials", "2026-12-11", 200), ("transport", "2026-12-11", 1500),
+            ("materials", "2026-12-09", 9000), ("materials", "2026-12-12", 9500),
         )):
-            self.success(operator, endpoint, {"category": category, "date": day, "amount_minor": amount,
-                                              "request_key": f"gasto-periodo-{index:03}"})
+            self.success(operator, endpoint, {"category": category, "method": "card", "date": day,
+                                              "amount_minor": amount, "request_key": f"gasto-periodo-{index:03}"})
 
         report = self.success(operator, "sales/period?period=custom&from=2026-12-10&to=2026-12-11")
         self.assertEqual((report["contracted_minor"], report["expense_minor"], report["profit_minor"]),
                          (0, 14045, -14045))
         expenses = {group["category"]: group for group in report["expenses"]}
         self.assertEqual({category: group["amount_minor"] for category, group in expenses.items()},
-                         {"Tela": 12545, "Hilos": 1500})
-        self.assertEqual(sorted((entry["date"], entry["amount_minor"]) for entry in expenses["Tela"]["entries"]),
+                         {"Materiales": 12545, "Transporte": 1500})
+        self.assertEqual(sorted((entry["date"], entry["amount_minor"])
+                                for entry in expenses["Materiales"]["entries"]),
                          [("2026-12-10", 12345), ("2026-12-11", 200)])
-        self.assertIn(first["id"], {entry["id"] for entry in expenses["Tela"]["entries"]})
+        self.assertIn(first["id"], {entry["id"] for entry in expenses["Materiales"]["entries"]})
 
         self.success(self.admin, f"users/{user_id}",
                      {"name": "Operadora de prueba", "username": username, "password": "", "role": "nancy",
@@ -735,6 +738,76 @@ class OperativoTests(unittest.TestCase):
         with store.database(write=True) as db:
             db.execute("DROP TABLE client_messages")
         self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [order["id"]])
+
+    def test_el_libro_de_egresos_no_cuenta_dos_veces_y_se_anula_con_motivo(self):
+        self.bootstrap()
+        day = store.local_now().date().isoformat()
+        self.success(self.admin, "cash/configure", {"day": day, "opening_minor": 10000, "withdrawals_minor": 0})
+        cut = self.success(self.admin, "cash", {"day": day, "counted_minor": 7500,
+                                                "expenses": [{"concept": "Hilos", "amount_minor": 2500}]})
+        self.success(self.admin, "cash/approve", {"day": day, "attempt_id": cut["history"][-1]["id"],
+                                                  "expected_minor": 7500})
+        expense = self.success(self.admin, "sales/expenses", {
+            "category": "rent", "concept": "Renta del local", "method": "transfer", "date": day,
+            "amount_minor": 30000, "request_key": "libro-egresos-renta"})
+
+        # La ganancia resta una sola vez cada gasto: el de caja desde el corte y la renta desde el libro.
+        report = self.success(self.admin, f"sales/period?period=day&date={day}")
+        self.assertEqual((report["cash_expense_minor"], report["book_expense_minor"], report["expense_minor"],
+                          report["profit_minor"]), (2500, 30000, 32500, -32500))
+        finance = self.success(self.admin, f"finance?from={day}&date={day}")
+        self.assertEqual((finance["confirmed_expenses_minor"], finance["book_expenses_minor"],
+                          finance["net_recorded_minor"]), (2500, 30000, -32500))
+        self.assertEqual(finance["category_totals"], [{"category": "Renta", "amount_minor": 30000}])
+        self.assertIn([day, "Renta", "Renta del local", "300.00", "Transferencia", "Vigente"],
+                      list(csv.reader(io.StringIO(finance["csv"]))))
+
+        self.success(self.admin, "users", {"name": "Operadora ficticia", "username": "operadora",
+                                           "password": "Clave ficticia taller 123", "role": "nancy",
+                                           "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": "operadora", "password": "Clave ficticia taller 123"})
+        endpoint = "sales/expenses/reverse"
+        self.assertEqual(operator.request(endpoint, {"id": expense["id"], "reason": "Prueba"})[0], 403)
+        self.assertEqual(self.admin.request(endpoint, {"id": expense["id"], "reason": " "})[0], 400)
+        self.success(self.admin, endpoint, {"id": expense["id"], "reason": "Se capturó dos veces"})
+        self.assertEqual(self.admin.request(endpoint, {"id": expense["id"], "reason": "Otra vez"})[0], 409)
+
+        report = self.success(self.admin, f"sales/period?period=day&date={day}")
+        self.assertEqual((report["book_expense_minor"], report["expense_minor"]), (0, 2500))
+        finance = self.success(self.admin, f"finance?from={day}&date={day}")
+        self.assertEqual((finance["book_expenses_minor"], finance["net_recorded_minor"]), (0, -2500))
+        self.assertIn([day, "Renta", "Renta del local", "300.00", "Transferencia", "Anulado"],
+                      list(csv.reader(io.StringIO(finance["csv"]))))
+        with store.database() as db:
+            saved = db.execute("SELECT amount_minor,reverse_reason FROM expenses WHERE id=?",
+                               (expense["id"],)).fetchone()
+            self.assertEqual(tuple(saved), (30000, "Se capturó dos veces"))
+            self.assertEqual(db.execute("""SELECT COUNT(*) FROM audit WHERE entity='expense' AND entity_id=?
+                                           AND action='reverse'""", (expense["id"],)).fetchone()[0], 1)
+
+    def test_la_migracion_del_libro_de_egresos_conserva_los_gastos_anteriores(self):
+        schema = store.SCHEMA.read_text(encoding="utf-8")
+        start = schema.index(",\n    -- Libro único de egresos")
+        end = schema.index("reverse_reason TEXT", start) + len("reverse_reason TEXT")
+        previous = schema[:start] + schema[end:]
+        path = Path(self.temp.name) / "version-4.sqlite3"
+        with closing(sqlite3.connect(path)) as db:
+            db.executescript(previous)
+            db.execute("""INSERT INTO users(id,username,name,password,role,created_at,updated_at)
+                          VALUES(1,'prueba','Cuenta de prueba','x','admin','2026-12-01T00:00:00Z','2026-12-01T00:00:00Z')""")
+            db.execute("""INSERT INTO expenses(category,expense_date,amount_minor,created_by,created_at,request_key,
+                          request_hash) VALUES('Tela fina','2026-12-05',4500,1,'2026-12-05T18:00:00Z',
+                          'gasto-anterior-0001','x')""")
+            db.execute("PRAGMA user_version=4")
+            db.commit()
+        for _ in range(2):  # La migración se puede repetir sin cambiar el resultado.
+            with store.database(path=path) as db:
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
+                row = db.execute("""SELECT category,concept,method,amount_minor,expense_date,reversed_at
+                                    FROM expenses""").fetchall()
+                self.assertEqual([tuple(item) for item in row],
+                                 [("other", "Tela fina", "unspecified", 4500, "2026-12-05", None)])
 
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))

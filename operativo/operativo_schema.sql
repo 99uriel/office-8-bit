@@ -162,7 +162,13 @@ CREATE TABLE IF NOT EXISTS expenses (
     created_by INTEGER NOT NULL REFERENCES users(id),
     created_at TEXT NOT NULL,
     request_key TEXT NOT NULL UNIQUE,
-    request_hash TEXT NOT NULL
+    request_hash TEXT NOT NULL,
+    -- Libro único de egresos (versión 5). Lo pagado con efectivo de la caja va solo en el corte.
+    method TEXT NOT NULL DEFAULT 'unspecified' CHECK(method IN ('transfer','card','external_cash','unspecified')),
+    concept TEXT NOT NULL DEFAULT '',
+    reversed_at TEXT,
+    reversed_by INTEGER REFERENCES users(id),
+    reverse_reason TEXT
 );
 CREATE INDEX IF NOT EXISTS expenses_date ON expenses(expense_date);
 CREATE TABLE IF NOT EXISTS audit (

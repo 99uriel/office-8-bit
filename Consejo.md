@@ -328,3 +328,17 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pidió un comando para mantener al día los diagramas. Nuevo `.claude/skills/flowchart/SKILL.md`: al escribir `/flowchart` (o `/flowchart conexiones|recorrido|prs`), Claude lee el código de `main` y los PR abiertos, actualiza los diagramas «Conexiones de la información», «Recorrido de un pedido» y «Embotellamiento de PRs» y los vuelve a publicar en los mismos enlaces. El artifact publicado es la fuente: no se suben HTML al repositorio. No cambia código.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Un solo libro de egresos
+**Mensaje:** Uriel aprobó no tener tres registros de gastos. Propuesta en [docs/propuesta-libro-egresos.md](docs/propuesta-libro-egresos.md): lo pagado con efectivo de caja se anota solo en el corte; todo lo demás, solo en `expenses` (PR #47), ampliada con forma de pago, concepto y anulación. El #26 se rehace sin `external_expenses`; después se ajustan el #29 y el #30. El #24 no cambia. El #45 (Wi-Fi) queda en pausa mientras Uriel evalúa otra forma de conexión.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí (gastos ya capturados, ganancia del reporte y quién implementa)
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Libro único de egresos implementado
+**Mensaje:** Uriel pidió que Claude lo implemente porque Codex no está disponible. En `claude/optimistic-darwin-o92pvw` (sobre el #24): la tabla `expenses` sube a la versión 5 con forma de pago, concepto y anulación con motivo; los gastos anteriores pasan a «Otros» con su texto como concepto. No se crea `external_expenses`. La ganancia del reporte y el flujo de Finanzas restan una sola vez el corte autorizado y el libro. Pasan 111 pruebas (2 nuevas) y un recorrido en Chromium a 420 px. Sustituye al #26; el #29 y el #30 deben leer `expenses` en lugar de `external_expenses`.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí (revisar y probar en la PC con respaldo)

@@ -454,11 +454,12 @@ screen.addEventListener("submit",event=>{
       screen.querySelector('[name="period"]').focus();
     },
     "register-expense":async()=>{
-      const category=fields.category.trim();
-      if (!category) throw new Error("Indica la categoría del gasto.");
+      if (!fields.category) throw new Error("Elige la categoría del gasto.");
+      if (!fields.method) throw new Error("Elige la forma de pago del gasto.");
       const cycle=loadCycle;
       const payload=withKey("register-expense",{
-        category,date:fields.date,amount_minor:positiveAmount(fields.amount,"el monto del gasto")
+        category:fields.category,method:fields.method,concept:fields.concept.trim(),date:fields.date,
+        amount_minor:positiveAmount(fields.amount,"el monto del gasto")
       });
       await api("sales/expenses",payload);
       requestKeys.delete("register-expense");
@@ -475,6 +476,12 @@ screen.addEventListener("submit",event=>{
       render();
       screen.querySelector("#expense-entry summary")?.focus();
       tell(fields.date<report.from || fields.date>report.to?"Gasto registrado fuera del periodo mostrado.":"Gasto registrado.");
+    },
+    "reverse-expense":async()=>{
+      await api("sales/expenses/reverse",{id:Number(fields.expense_id),reason:fields.reason});
+      state.data=await requestSalesPeriod(state.query);
+      render();
+      tell("Gasto anulado. Queda en la bitácora con su motivo.");
     },
     "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
     "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
@@ -496,6 +503,7 @@ screen.addEventListener("submit",event=>{
   if (tasks[action]) {
     if (action==="cancel" && !window.confirm("¿Confirmar la cancelación de este pedido?")) return;
     if (action==="reverse" && !window.confirm("¿Confirmar la reversión de este cobro?")) return;
+    if (action==="reverse-expense" && !window.confirm("¿Confirmar la anulación de este gasto?")) return;
     save(tasks[action],event.submitter);
   }
 });
