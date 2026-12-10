@@ -9,6 +9,7 @@ from urllib.parse import parse_qs
 
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
+from . import operativo_finance as finance
 from . import operativo_reports as reports
 from . import operativo_store as store
 from .operativo_demo import demo_user
@@ -18,7 +19,7 @@ API = "/api/operativo/"
 DEMO_API = "/api/operativo-demo/"
 DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|servicios|notificaciones|perfil|admin(?:/bitacora)?))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|servicios|notificaciones|perfil|admin(?:/bitacora)?|finanzas))?")
 FILES = {
     "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
@@ -185,6 +186,11 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.schedule(db, actor, args)
     if not write and endpoint == "sales":
         return reports.daily(db, actor, day())
+    if not write and endpoint == "finance":
+        cash_control.require_admin(actor)
+        end = day()
+        start = store.business_day(args.get("from", end.replace(day=1).isoformat()))
+        return finance.summary(db, actor, start, end)
     if not write and endpoint == "sales/balances":
         return reports.client_balances(db, actor)
     if write and endpoint == "sales/expenses":

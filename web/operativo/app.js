@@ -54,7 +54,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",finanzas:"finance"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -136,6 +136,7 @@ async function load() {
       notices:()=>api("notifications"),
       audit:()=>api("audit?"+params({page:state.query.page??"1"})),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
+      finance:()=>api("finance?"+params({date,from:state.query.from})),
       admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
         state.query.q?api("clients/search?"+params({q:state.query.q})):[],state.account?api("clients/"+state.account):null])
     };
@@ -480,6 +481,7 @@ screen.addEventListener("submit",event=>{
     },
     "cash-configure":async()=>{await api("cash/configure",{day:state.data.day,opening_minor:view.cents(fields.opening),withdrawals_minor:view.cents(fields.withdrawals)});await load();},
     "cash-approve":async()=>{await api("cash/approve",{day:state.data.day,attempt_id:Number(fields.attempt_id),expected_minor:Number(fields.expected_minor),reason:fields.reason});await load();tell("Corte autorizado.");},
+    "finance-range":()=>{setQuery({from:fields.from,date:fields.date});return load();},
     "admin-search":()=>{state.account=null;setQuery({...state.query,q:fields.client_term}); return load();},
     "edit-client":async()=>{
       await api("clients/"+fields.id,{name:fields.name,phone:fields.phone,updated_at:fields.updated_at,measurements:fields.measurements});
