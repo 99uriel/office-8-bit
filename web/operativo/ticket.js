@@ -52,7 +52,8 @@ export async function ticketFile(ticket, timezone) {
   }
   const client = wrap("Cliente: " + ticket.name, 392, "14px system-ui");
   const entries = ticket.items.map(item => ({
-    ...item, lines: wrap(item.description, 154, "13px system-ui"),
+    ...item, lines: [...wrap(item.description, 154, "13px system-ui"),
+                     ...(item.notes ? wrap("· "+item.notes, 154, "13px system-ui") : [])],
   }));
   const modes = wrap(ticket.payments.map(p=> (p.method==="cash"?"Efectivo ":"Transferencia ")+money(p.amount_minor)).join(" · "),392,"12px system-ui");
   const height = 505 + qr.height + client.length*18 + entries.reduce((sum, line)=>sum+line.lines.length*18+7,0) + (ticket.payments.length?modes.length*16:0);

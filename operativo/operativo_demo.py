@@ -32,15 +32,15 @@ def demo_user(db):
 
     today = local_now().date()
     examples = (
-        ("Clienta de práctica A", "0000000001", "Cintura: 70 cm", "Vestido", "Ajuste de cintura", 45000),
-        ("Clienta de práctica B", "0000000002", "Largo: 96 cm", "Pantalón", "Ajuste de bastilla", 26000),
+        ("Clienta de práctica A", "0000000001", "Ajustar ancho 2 dedos", "Vestido", "Ajuste de cintura", 45000),
+        ("Clienta de práctica B", "0000000002", "Subir 3 cm", "Pantalón", "Ajuste de bastilla", 26000),
     )
-    for index, (name, phone, measurements, garment, description, price) in enumerate(examples, start=1):
+    for index, (name, phone, specification, garment, description, price) in enumerate(examples, start=1):
         due = today + timedelta(days=index)
         create_order(db, user, {
-            "client": {"name": name, "phone": phone, "measurements": measurements},
+            "client": {"name": name, "phone": phone},
             "garments": [garment],
-            "items": [{"description": description, "quantity": 1, "unit_minor": price}],
+            "items": [{"description": description, "quantity": 1, "unit_minor": price, "notes": specification}],
             "location_id": location_id,
             "due_local": f"{due.isoformat()}T12:00",
             "schedule_reason": "Pedido ficticio de práctica.",

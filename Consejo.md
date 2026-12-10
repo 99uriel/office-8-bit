@@ -307,3 +307,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel eligió la opción semiautomática ($0) para avisar de pedido listo y saldo pendiente. Rama `estructura/avisos-whatsapp`: la pantalla «Avisos a clientas» arma la lista, abre WhatsApp con el mensaje escrito y registra quién avisó y cuándo en el cajón nuevo `client_messages` (se crea solo en bases existentes, sin tocar lo demás). Saldos: a quien recogió con adeudo o tiene su pedido listo, cada 7 días. Permiso nuevo `messages.send`. Pasan 112 pruebas y un recorrido en Chromium a 420 px. Quedó preparado para cambiar después a la API oficial de WhatsApp si Uriel lo autoriza.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí (revisar los textos de los mensajes)
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Quitar las medidas
+**Mensaje:** Uriel decidió retirar las medidas: el taller hace arreglos, no confección. Rama `estructura/quitar-medidas`: se quitan la captura y la consulta de medidas en pedido y ficha, la ruta `clients/<id>/measurements` y los cajones `client_measurements` y `order_measurements` (se borran solos solo si están vacíos; con datos se conservan sin usarse). En su lugar, cada servicio del pedido tiene una «Especificación» opcional (ej. «subir 3 cm», «2 dedos») que se guarda en la nota del servicio y sale en el trabajo y en el ticket. Pasan las pruebas.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
