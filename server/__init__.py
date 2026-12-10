@@ -8,15 +8,21 @@ import ssl
 import subprocess
 import sys
 import tempfile
-import time
-from contextlib import contextmanager
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
 
 from operativo import operativo_api
+from operativo.operativo_store import OperativoError
 
+from .boards import PROJECT_NAMES, apply_mutation, validate_state
+from .config_store import (
+    RequestError, backup_config, exclusive_lock, read_config, read_recoverable_config, reject_json_constant,
+    restore_config, write_atomic, write_config,
+)
+from .config_store import acquire_lock as acquire_lock
 from .marketing_reports import (
     empty_marketing, parse_report_submission, put_report, sort_reports, validate_historical_reports, validate_marketing
 )
@@ -27,7 +33,6 @@ from .office_layout import ASSET_DIGEST, BUSINESSES, MAX_OFFICE_PAYLOAD, empty_o
 
 BASE_DIR = str(Path(__file__).resolve().parents[1])
 WEB_DIR = os.path.join(BASE_DIR, "web")
-PROJECT_NAMES = {"nancy": "Nancy Couture", "lafra": "LAFRA"}
 STATE_FILES = {
     "nancy": os.path.join(BASE_DIR, "project_state.json"),
     "lafra": os.path.join(BASE_DIR, "LAFRA", "project_state.json"),
@@ -42,113 +47,13 @@ MARKETING_FILES = {
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
 STATIC_FILES = {
-    "/", "/index.html", "/board.css", "/styles.css", "/app.js", "/office.js",
+    "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
+    "/office-editor.js",
     "/marketing.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/interior-motion.css", "/interior-motion.js", "/showroom-estatico.png", "/showroom-limpio.png",
     "/lafra-interior.jpg", "/interior-sprites/posiciones.json",
 }
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
-DEPARTMENTS = {"Ventas", "Marketing", "Propuestas"}
-SWIMLANES = [
-    "Infraestructura Actual",
-    "Proyectos Pendientes",
-    "Cosas por Modificar",
-    "Cosas por Añadir",
-]
-CARD_FIELDS = {"title", "swimlane"}
-CONTACT_FIELDS = {"phone": ("teléfono", 64), "email": ("correo electrónico", 254), "notes": ("notas", 1000)}
-CONTACT_EMAIL = re.compile(r"[^@\s,<>]+@[^@\s.,<>]+(?:\.[^@\s.,<>]+)+")
-PALETTE = {
-    "primary_background": "#F7F3EB",
-    "secondary_background": "#EAE0CE",
-    "text_and_accents": "#392B24",
-    "highlights": "#C5AC81",
-}
-AGENTS = {"Codex", "Gemini", "Claude"}
-
-
-class RequestError(Exception):
-    def __init__(self, status, message):
-        super().__init__(message)
-        self.status = status
-
-
-def nonempty_text(value):
-    return isinstance(value, str) and bool(value.strip())
-
-
-def validate_state(state, business="nancy"):
-    project = PROJECT_NAMES[business]
-    if not isinstance(state, dict) or state.get("project") != project:
-        raise ValueError(f"El estado debe corresponder a {project}.")
-    theme = state.get("theme")
-    if not isinstance(theme, dict) or theme.get("palette") != PALETTE:
-        raise ValueError("El estado debe conservar la paleta Couture Luxury.")
-    agents = state.get("agent_orquestation")
-    if not isinstance(agents, dict) or not all(nonempty_text(agents.get(name)) for name in AGENTS):
-        raise ValueError("El estado debe conservar los roles de Codex, Gemini y Claude.")
-    if state.get("swimlanes") != SWIMLANES:
-        raise ValueError("El estado debe conservar los cuatro carriles en su orden.")
-
-    departments = state.get("departments")
-    if not isinstance(departments, dict) or set(departments) != DEPARTMENTS:
-        raise ValueError("El estado debe conservar Ventas, Marketing y Propuestas.")
-
-    seen_ids = set()
-    for name, department in departments.items():
-        if not isinstance(department, dict) or not isinstance(department.get("cards"), list):
-            raise ValueError(f"Las tarjetas de {name} deben estar en una lista.")
-        for card in department["cards"]:
-            if not isinstance(card, dict):
-                raise ValueError(f"Cada tarjeta de {name} debe ser un objeto.")
-            card_id = card.get("id")
-            if not nonempty_text(card_id) or card_id in seen_ids:
-                raise ValueError(f"ID inválido o duplicado en {name}.")
-            if not nonempty_text(card.get("title")) or card.get("swimlane") not in SWIMLANES:
-                raise ValueError(f"Título o carril inválido en la tarjeta {card_id}.")
-            if business == "lafra" and name == "Ventas":
-                validate_contact(card)
-            seen_ids.add(card_id)
-
-
-def validate_contact(card):
-    for field, (label, limit) in CONTACT_FIELDS.items():
-        if field in card and (not isinstance(card[field], str) or len(card[field]) > limit):
-            raise ValueError(f"El campo «{label}» debe contener texto de hasta {limit} caracteres.")
-    if card.get("email") and not CONTACT_EMAIL.fullmatch(card["email"]):
-        raise ValueError("Escribe un correo electrónico válido.")
-
-
-def reject_json_constant(value):
-    raise ValueError(f"Constante JSON inválida: {value}.")
-
-
-def read_config_snapshot(path, validate):
-    for attempt in range(5):
-        try:
-            with open(path, "rb") as source:
-                data = source.read()
-            config = json.loads(data.decode("utf-8-sig"), parse_constant=reject_json_constant)
-            validate(config)
-            return config, data
-        except PermissionError:
-            if attempt == 4:
-                raise RequestError(503, "El archivo está ocupado temporalmente.")
-            time.sleep(0.05)
-
-
-def read_config(path, validate):
-    return read_config_snapshot(path, validate)[0]
-
-
-def read_recoverable_config(path, validate):
-    try:
-        return read_config(path, validate)
-    except (FileNotFoundError, ValueError) as error:
-        try:
-            return read_config(f"{path}.bak", validate)
-        except FileNotFoundError:
-            raise error from None
 
 
 def read_state(business="nancy"):
@@ -178,88 +83,6 @@ def read_marketing(business="nancy"):
         return empty_marketing()
     config["reports"] = sort_reports(config["reports"])
     return config
-
-
-@contextmanager
-def exclusive_lock(path):
-    fd = acquire_lock(path)
-    try:
-        yield
-    finally:
-        try:
-            os.close(fd)
-        finally:
-            try:
-                os.remove(path)
-            except FileNotFoundError:
-                pass
-
-
-def acquire_lock(path, timeout=5.0):
-    deadline = time.monotonic() + timeout
-    while True:
-        try:
-            return os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR)
-        except FileExistsError:
-            if time.monotonic() >= deadline:
-                raise RequestError(423, "El estado está bloqueado por otra actualización.")
-            time.sleep(0.05)
-
-
-def replace_file(temp_path, destination):
-    if os.name != "nt" or not os.path.exists(destination):
-        os.replace(temp_path, destination)
-        return
-
-    # Usa la misma operación de Windows que el protocolo del README.
-    powershell = os.path.join(
-        os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
-    )
-    paths = {
-        **os.environ,
-        "NANCY_STATE_TEMP": temp_path,
-        "NANCY_STATE_MASTER": destination,
-    }
-    subprocess.run(
-        [
-            powershell,
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "$ErrorActionPreference = 'Stop'; "
-            "[System.IO.File]::Replace($env:NANCY_STATE_TEMP, "
-            "$env:NANCY_STATE_MASTER, [NullString]::Value)",
-        ],
-        env=paths,
-        capture_output=True,
-        check=True,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-
-
-def write_atomic(data, destination):
-    folder = os.path.dirname(destination)
-    fd, temp_path = tempfile.mkstemp(dir=folder, prefix="state_", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as output:
-            output.write(data)
-            output.flush()
-            os.fsync(output.fileno())
-        replace_file(temp_path, destination)
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-
-
-def write_config(config, path, validate):
-    data = (json.dumps(config, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
-    try:
-        _, previous = read_config_snapshot(path, validate)
-    except (FileNotFoundError, ValueError):
-        pass
-    else:
-        write_atomic(previous, f"{path}.bak")
-    write_atomic(data, path)
 
 
 def save_office(office, images):
@@ -304,50 +127,6 @@ def is_office_asset(path):
         and path.endswith(".png")
         and ASSET_DIGEST.fullmatch(path[len(prefix):-4]) is not None
     )
-
-
-def apply_mutation(state, payload, business="nancy"):
-    action = payload.get("action")
-    department = payload.get("department")
-    card_id = payload.get("id")
-    if action not in ("create", "update", "delete"):
-        raise RequestError(400, "Acción no soportada.")
-    if not isinstance(department, str) or department not in DEPARTMENTS:
-        raise RequestError(400, "Departamento inválido.")
-    if not nonempty_text(card_id):
-        raise RequestError(400, "ID de tarjeta inválido.")
-
-    allowed_fields = CARD_FIELDS
-    if business == "lafra" and department == "Ventas":
-        allowed_fields = CARD_FIELDS | CONTACT_FIELDS.keys()
-    contact_fields = CONTACT_FIELDS.keys() & payload.keys()
-    if contact_fields - allowed_fields:
-        raise RequestError(400, "Los datos de contacto pertenecen al CRM de LAFRA.")
-
-    cards = state["departments"][department]["cards"]
-    if action == "create":
-        cards.append({
-            "id": card_id,
-            "title": payload.get("title"),
-            "swimlane": payload.get("swimlane"),
-            **{field: payload[field] for field in contact_fields},
-        })
-        return
-
-    target = next((card for card in cards if card["id"] == card_id), None)
-    if target is None:
-        raise RequestError(404, "Tarjeta no encontrada.")
-
-    expected = payload.get("expected", {})
-    if not isinstance(expected, dict) or expected.keys() - allowed_fields:
-        raise RequestError(400, "Los campos de comparación de la tarjeta son inválidos.")
-    if any(target.get(key) != value for key, value in expected.items()):
-        raise RequestError(409, "La tarjeta cambió desde la última consulta. Revisa su estado actual.")
-
-    if action == "delete":
-        cards.remove(target)
-    else:
-        target.update({key: payload[key] for key in allowed_fields if key in payload})
 
 
 class CoutureHandler(SimpleHTTPRequestHandler):
@@ -395,7 +174,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_json(500, {"error": "No se pudo completar la operación."})
 
     def log_request(self, code="-", size="-"):
-        if self.path.startswith(operativo_api.API):
+        if self.path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.log_message('"%s /api/operativo" %s %s', self.command, code, size)
         else:
             super().log_request(code, size)
@@ -438,7 +217,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if not self.allowed_host():
             self.send_json(403, {"error": "Usa la dirección local del tablero."})
-        elif path.startswith(operativo_api.API):
+        elif path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.operativo_request(False, path, query)
         elif operativo_api.SHELL.fullmatch(path):
             self.path = "/operativo/index.html"
@@ -469,7 +248,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         path, _, query = self.path.partition("?")
         if not self.allowed_host():
             self.send_json(403, {"error": "Usa la dirección local del tablero."})
-        elif path.startswith(operativo_api.API):
+        elif path.startswith((operativo_api.API, operativo_api.DEMO_API)):
             self.operativo_request(True, path, query)
         elif self.protect_office(path):
             return
@@ -481,8 +260,54 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.handle_business_request(query, self.handle_save_marketing)
         elif path == "/api/office/connections":
             self.handle_office_connection()
+        elif path == "/api/backups":
+            self.handle_backup()
         else:
             self.send_json(404, {"error": "Ruta no encontrada."})
+
+    def handle_backup(self):
+        try:
+            operativo_api.require_same_origin(self)
+            payload = self.read_payload()
+            action, target = payload.get("action"), payload.get("target")
+            if action not in ("backup", "restore") or not isinstance(target, str):
+                raise RequestError(400, "Selecciona un respaldo y una acción válidos.")
+            if action == "restore" and payload.get("confirmed") is not True:
+                raise RequestError(400, "Confirma la restauración antes de continuar.")
+            if target == "office":
+                path, validate, lock = OFFICE_FILE, validate_office, OFFICE_LOCK_FILE
+                versioned = True
+            else:
+                business, _, kind = target.partition("-")
+                if business not in STATE_FILES or kind not in ("board", "marketing"):
+                    raise RequestError(400, "Selecciona un respaldo válido.")
+                versioned = kind == "marketing"
+                if versioned:
+                    path, validate = MARKETING_FILES[business], validate_marketing
+                else:
+                    path = STATE_FILES[business]
+                    validate = partial(validate_state, business=business)
+                lock = path + ".lock"
+
+            with exclusive_lock(lock):
+                if action == "backup":
+                    backup_config(path, validate)
+                    message = "Respaldo guardado en esta computadora."
+                else:
+                    restore_config(path, validate, versioned=versioned)
+                    message = "Respaldo restaurado."
+        except (RequestError, OperativoError) as error:
+            self.send_json(error.status, {"error": str(error)})
+        except FileNotFoundError:
+            message = "Todavía no hay datos para respaldar." if action == "backup" else "Todavía no hay un respaldo."
+            self.send_json(404, {"error": message})
+        except ValueError:
+            self.send_json(409, {"error": "El archivo no es válido. No se pudo completar la operación."})
+        except (OSError, subprocess.SubprocessError) as error:
+            self.log_error("Error en el respaldo: %s", type(error).__name__)
+            self.send_json(500, {"error": "No se pudo completar la operación de respaldo."})
+        else:
+            self.send_json(200, {"message": message})
 
     def handle_business_request(self, query, handle):
         if query in ("", "business=nancy"):
@@ -698,8 +523,10 @@ def main():
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(args.nc_cert, args.nc_clave)
-    with ThreadingHTTPServer((bind, port), CoutureHandler) as server:
+    with (tempfile.TemporaryDirectory(prefix="nc-demo-") as demo_dir,
+          ThreadingHTTPServer((bind, port), CoutureHandler) as server):
         server.operativo_origin = args.nc_origen
+        server.demo_db_path = Path(demo_dir) / "demo.sqlite3"
         if tls:
             server.socket = tls.wrap_socket(server.socket, server_side=True)
         url = args.nc_origen or f"http://127.0.0.1:{server.server_port}"

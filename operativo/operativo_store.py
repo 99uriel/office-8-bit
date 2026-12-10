@@ -46,7 +46,9 @@ PERMISSIONS = {
     "agenda.read": "Consultar agenda",
     "sales.read": "Consultar ventas y cobros",
     "cash.close": "Registrar cortes de caja",
+    "expenses.manage": "Registrar gastos del taller",
     "notifications.read": "Consultar notificaciones",
+    "messages.send": "Enviar avisos por WhatsApp",
     "reports.read": "Consultar reportes administrativos",
 }
 BASE_PERMISSIONS = {
@@ -115,6 +117,52 @@ def due_date(value, exception=False):
     return utc_stamp(moment.astimezone(UTC)), value
 
 
+EXPENSE_CATEGORIES = {"materials": "Materiales", "rent": "Renta", "utilities": "Servicios", "payroll": "Personal",
+                      "maintenance": "Mantenimiento", "marketing": "Publicidad", "transport": "Transporte",
+                      "other": "Otros"}
+EXPENSE_METHODS = {"transfer": "Transferencia", "card": "Tarjeta", "external_cash": "Efectivo que no salió de la caja"}
+EXPENSE_COLUMNS = (
+    ("method", "TEXT NOT NULL DEFAULT 'unspecified' "
+               "CHECK(method IN ('transfer','card','external_cash','unspecified'))"),
+    ("concept", "TEXT NOT NULL DEFAULT ''"),
+    ("reversed_at", "TEXT"),
+    ("reversed_by", "INTEGER REFERENCES users(id)"),
+    ("reverse_reason", "TEXT"),
+)
+
+
+def migrate_expense_book(connection):
+    """Versión 5: amplía la tabla de gastos sin borrar ni renombrar nada."""
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        present = {row[1] for row in connection.execute("PRAGMA table_info(expenses)")}
+        for name, definition in EXPENSE_COLUMNS:
+            if name not in present:
+                connection.execute(f"ALTER TABLE expenses ADD COLUMN {name} {definition}")
+        # Las categorías anteriores eran texto libre: pasan a «Otros» y el texto se conserva como concepto.
+        keys = tuple(EXPENSE_CATEGORIES)
+        marks = ",".join("?" * len(keys))
+        connection.execute(f"""UPDATE expenses SET concept=CASE WHEN concept='' THEN category ELSE concept END,
+                               category='other' WHERE category NOT IN ({marks})""", keys)
+        connection.execute("PRAGMA user_version=5")
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+
+
+def retire_measurements(connection):
+    """El taller hace arreglos, no confección: las medidas se retiraron el 2026-12-10.
+
+    Los cajones de medidas se borran solo si están vacíos; si tienen datos, se conservan sin usarse.
+    """
+    for table in ("order_measurements", "client_measurements"):
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() \
+                and not connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+            connection.execute(f"DROP TABLE {table}")
+            connection.commit()
+
+
 # Tarifario público de NC confirmado el 2026-12-08, en centavos MXN.
 INITIAL_CATALOG = (
     ("Bastillas",10000),
@@ -138,16 +186,27 @@ def seed_catalog(connection):
 
 
 @contextmanager
-def database(write=False):
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DB_PATH, timeout=5)
+def database(write=False, *, path=None):
+    path = DB_PATH if path is None else path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path, timeout=5)
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
+        price_list_missing = not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='catalog_prices'").fetchone()
         if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
+            migrate_expense_book(connection)
+        retire_measurements(connection)
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
+            # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
+        if price_list_missing:
+            # Tarifario: crea su cajón y carga los precios públicos una sola vez, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))
             seed_catalog(connection)
-            connection.execute("PRAGMA user_version=4")
             connection.commit()
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:

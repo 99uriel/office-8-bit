@@ -6,54 +6,20 @@ from . import operativo_store as store
 from . import operativo_cash as cash
 from . import operativo_reports as reports
 
-CATEGORIES = {"materials":"Materiales", "rent":"Renta", "utilities":"Servicios", "payroll":"Personal", "maintenance":"Mantenimiento", "marketing":"Publicidad", "transport":"Transporte", "other":"Otros"}
-METHODS = {"transfer":"Transferencia", "card":"Tarjeta", "external_cash":"Efectivo externo al taller"}
-
-
-def add_expense(db, actor, data):
-    cash.require_admin(actor)
-    key, digest = store.request_data(data)
-    existing = store.one(db,"SELECT id,request_hash FROM external_expenses WHERE request_key=?", (key,))
-    if existing:
-        if existing["request_hash"] != digest:
-            raise store.OperativoError(409,"La operación ya existe con otros datos.")
-        return {"id":existing["id"]}
-    day = cash.day_value(data)
-    category, method = data.get("category"), data.get("method")
-    if category not in CATEGORIES or method not in METHODS or data.get("outside_cash") is not True:
-        raise store.OperativoError(400,"Confirma que el gasto se pagó fuera de la caja del taller y revisa la clasificación.")
-    concept = store.text(data.get("concept"),"concepto",150)
-    amount = store.number(data.get("amount_minor"),"importe")
-    identifier = db.execute("INSERT INTO external_expenses(business_day,category,concept,amount_minor,method,actor_id,created_at,request_key,request_hash) VALUES(?,?,?,?,?,?,?,?,?)", (day.isoformat(),category,concept,amount,method,actor["id"],store.utc_stamp(),key,digest)).lastrowid
-    store.audit(db,actor,"external_expense",identifier,"create")
-    return {"id":identifier}
-
-
-def reverse_expense(db, actor, data):
-    cash.require_admin(actor)
-    identifier = store.number(data.get("id"),"egreso")
-    reason = store.text(data.get("reason"),"motivo",500)
-    if not db.execute("UPDATE external_expenses SET reversed_at=?,reversed_by=?,reverse_reason=? WHERE id=? AND reversed_at IS NULL",(store.utc_stamp(),actor["id"],reason,identifier)).rowcount:
-        raise store.OperativoError(409,"El egreso no existe o ya fue anulado.")
-    store.audit(db,actor,"external_expense",identifier,"reverse",{"reason":reason})
-    return {"id":identifier}
-
-
 def summary(db, actor, start, end):
     cash.require_admin(actor)
     if not 0 <= (end-start).days <= 92 or end > store.local_now().date():
         raise store.OperativoError(400,"Selecciona hasta 93 días transcurridos.")
-    expenses=store.rows(db,"SELECT id,business_day,category,concept,amount_minor,method,reversed_at,reverse_reason FROM external_expenses WHERE business_day BETWEEN ? AND ? ORDER BY business_day DESC,id DESC",(start.isoformat(),end.isoformat()))
-    by_day={}
-    by_category={}
-    for item in expenses:
-        if not item["reversed_at"]:
-            day_key=item["business_day"]
-            category=item["category"]
-            by_day[day_key]=by_day.get(day_key,0)+item["amount_minor"]
-            by_category[category]=by_category.get(category,0)+item["amount_minor"]
     days=[]
     concepts={}
+    # Libro de egresos: pagos que no salieron de la caja (transferencia, tarjeta, efectivo externo).
+    book=reports.book_expenses(db,start,end,include_reversed=True)
+    book_by_day={}
+    by_category={}
+    for item in book:
+        if not item["reversed"]:
+            book_by_day[item["date"]]=book_by_day.get(item["date"],0)+item["amount_minor"]
+            by_category[item["category_label"]]=by_category.get(item["category_label"],0)+item["amount_minor"]
     day=start
     while day<=end:
         sale=reports.daily(db,actor,day)
@@ -78,17 +44,15 @@ def summary(db, actor, start, end):
             "pending_expenses_minor":pending,"withdrawals_minor":control["withdrawals_minor"],
             "difference_minor":closure["counted_minor"]-closure["expected_minor"] if closure else None,
             "status":control["status"],"expense_detail_available":approved is not None,
-            "external_expenses_minor":by_day.get(day.isoformat(),0)})
+            "book_expenses_minor":book_by_day.get(day.isoformat(),0)})
         day+=timedelta(days=1)
     keys=("sales_minor","cash_minor","transfer_minor","received_minor","confirmed_expenses_minor",
           "pending_expenses_minor","withdrawals_minor")
     result={k:sum(d[k] for d in days) for k in keys}
-    result["external_expenses_minor"]=sum(by_day.values())
-    result["net_recorded_minor"]=result["received_minor"]-result["confirmed_expenses_minor"]-result["external_expenses_minor"]
-    result["external_expenses"]=expenses
-    result["expense_categories"]=CATEGORIES
-    result["expense_methods"]=METHODS
-    result["category_totals"]=[{"category":CATEGORIES[k],"amount_minor":v} for k,v in sorted(by_category.items())]
+    result["book_expenses_minor"]=sum(book_by_day.values())
+    result["net_recorded_minor"]=result["received_minor"]-result["confirmed_expenses_minor"]-result["book_expenses_minor"]
+    result["book_expenses"]=book
+    result["category_totals"]=[{"category":k,"amount_minor":v} for k,v in sorted(by_category.items())]
     result["days"]=days
     result["concepts"]=sorted(concepts.values(),key=lambda c:(-c["amount_minor"],c["concept"]))
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
@@ -117,7 +81,7 @@ def export_csv(report):
                ("confirmed_expenses_minor", "Gastos autorizados con detalle"),
                ("pending_expenses_minor", "Gastos pendientes"), ("withdrawals_minor", "Retiros")]
     writer.writerow(["Concepto", "MXN"])
-    for key, label in columns + [("net_recorded_minor", "Flujo parcial"), ("balance_minor", "Cartera actual (no histórica)")]:
+    for key, label in columns + [("book_expenses_minor", "Libro de egresos (fuera de caja)"), ("net_recorded_minor", "Flujo parcial"), ("balance_minor", "Cartera actual (no histórica)")]:
         writer.writerow([label, amount(report[key])])
     writer.writerow([])
     writer.writerow(["Fecha", "Estado"] + [label for _, label in columns] + ["Diferencia de corte", "Detalle autorizado disponible"])
@@ -129,8 +93,9 @@ def export_csv(report):
     for item in report["concepts"]:
         writer.writerow([safe_text(item["concept"]), amount(item["amount_minor"]), item["count"]])
     writer.writerow([])
-    writer.writerow(["Egresos externos registrados", amount(report["external_expenses_minor"])])
-    writer.writerow(["Fecha","Categoría","Concepto","MXN","Medio","Estado"])
-    for item in report["external_expenses"]:
-        writer.writerow([item["business_day"],CATEGORIES[item["category"]],safe_text(item["concept"]),amount(item["amount_minor"]),METHODS[item["method"]],"Anulado" if item["reversed_at"] else "Vigente"])
+    writer.writerow(["Libro de egresos (fuera de caja)", amount(report["book_expenses_minor"])])
+    writer.writerow(["Fecha", "Categoría", "Concepto", "MXN", "Forma de pago", "Estado"])
+    for item in report["book_expenses"]:
+        writer.writerow([item["date"], item["category_label"], safe_text(item["concept"]), amount(item["amount_minor"]),
+                         item["method_label"], "Anulado" if item["reversed"] else "Vigente"])
     return output.getvalue()
