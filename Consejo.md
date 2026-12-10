@@ -314,3 +314,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel decidió retirar las medidas: el taller hace arreglos, no confección. Rama `estructura/quitar-medidas`: se quitan la captura y la consulta de medidas en pedido y ficha, la ruta `clients/<id>/measurements` y los cajones `client_measurements` y `order_measurements` (se borran solos solo si están vacíos; con datos se conservan sin usarse). En su lugar, cada servicio del pedido tiene una «Especificación» opcional (ej. «subir 3 cm», «2 dedos») que se guarda en la nota del servicio y sale en el trabajo y en el ticket. Pasan las pruebas.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Comando /flowchart
+**Mensaje:** Uriel pidió un comando para mantener al día los diagramas. Nuevo `.claude/skills/flowchart/SKILL.md`: al escribir `/flowchart` (o `/flowchart conexiones|recorrido|prs`), Claude lee el código de `main` y los PR abiertos, actualiza los diagramas «Conexiones de la información», «Recorrido de un pedido» y «Embotellamiento de PRs» y los vuelve a publicar en los mismos enlaces. El artifact publicado es la fuente: no se suben HTML al repositorio. No cambia código.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
