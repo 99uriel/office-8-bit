@@ -417,3 +417,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó pedir reseñas en Google y los cajones nuevos `app_settings` (enlace de reseñas) y `review_requests`. Rama `estructura/resenas-google`: en **Avisos a clientas** aparece «Pedir reseña en Google», una sola vez por clienta, con su entrega más reciente de los últimos 30 días. El enlace lo pega el administrador en Perfil; solo se aceptan enlaces https de Google. La app no envía nada sola: la persona abre WhatsApp y marca el aviso como enviado.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí, pegar el enlace «Pedir reseñas» de su Perfil de Empresa de Google.
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Enlace de reseñas de Nancy Couture
+**Mensaje:** Uriel pasó el enlace «Pedir reseñas» de Google (`https://g.page/r/CZTbO_M88IY5EBE/review`) y pidió dejarlo puesto. Rama `estructura/enlace-resenas`: queda como enlace de fábrica mientras nadie lo cambie en Perfil; si se deja vacío se guarda así y no regresa solo. Es un enlace público hecho para compartirse, no una credencial. No cambia el esquema.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

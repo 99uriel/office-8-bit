@@ -8,6 +8,8 @@ from .operativo_store import OperativoError, audit, number, one, request_data, r
 REMINDER_DAYS = 7  # Días entre recordatorios de saldo.
 REVIEW_DAYS = 30  # Durante cuántos días después de la entrega se sugiere pedir la reseña.
 KINDS = {"ready": "Pedido listo", "balance": "Saldo pendiente", "review": "Reseña en Google"}
+# Enlace «Pedir reseñas» del Perfil de Empresa de Nancy Couture. Es público: Google lo da para compartirlo.
+DEFAULT_REVIEW_URL = "https://g.page/r/CZTbO_M88IY5EBE/review"
 REVIEW_HOSTS = {"g.page", "maps.app.goo.gl", "goo.gl", "google.com", "www.google.com", "maps.google.com",
                 "search.google.com", "google.com.mx", "www.google.com.mx"}
 # Una sola vez por clienta: su entrega más reciente, si nunca se le pidió reseña.
@@ -55,8 +57,9 @@ def kind_due(order, cutoff):
 
 
 def review_url(db):
+    """El enlace guardado en Perfil; si nadie lo ha cambiado, el del taller. Vacío significa no pedir reseñas."""
     found = one(db, "SELECT value FROM app_settings WHERE key='google_review_url'")
-    return found["value"] if found else None
+    return (found["value"] or None) if found else DEFAULT_REVIEW_URL
 
 
 def review_cutoff():
@@ -70,15 +73,14 @@ def save_review_url(db, actor, data):
     if not isinstance(value, str) or len(value) > 300:
         raise OperativoError(400, "Pega el enlace de reseñas de Google.")
     value = value.strip()
-    if not value:
-        db.execute("DELETE FROM app_settings WHERE key='google_review_url'")
-    else:
+    if value:
         parts = urlsplit(value)
         if parts.scheme != "https" or (parts.hostname or "") not in REVIEW_HOSTS or any(ch.isspace() for ch in value):
             raise OperativoError(400, "Usa el enlace https que da Google para pedir reseñas (g.page o google.com).")
-        db.execute("""INSERT INTO app_settings(key,value,updated_at,actor_id) VALUES('google_review_url',?,?,?)
-                      ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,
-                      actor_id=excluded.actor_id""", (value, utc_stamp(), actor["id"]))
+    # Se guarda también vacío, para que el enlace del taller no regrese solo.
+    db.execute("""INSERT INTO app_settings(key,value,updated_at,actor_id) VALUES('google_review_url',?,?,?)
+                  ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,
+                  actor_id=excluded.actor_id""", (value, utc_stamp(), actor["id"]))
     audit(db, actor, "settings", 1, "review_url", {"configured": bool(value)})
     return {"review_url": value or None}
 

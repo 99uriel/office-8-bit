@@ -44,7 +44,7 @@ En **Finanzas**, la sección **Cómo nos conocieron** suma los pedidos del perio
 
 ## Reseñas en Google
 
-En **Perfil → Ubicaciones y servicios → Reseñas de Google**, el administrador pega el enlace que da Google en el Perfil de Empresa (**Pedir reseñas**). Solo se aceptan enlaces https de Google, como `g.page`. Si se deja vacío, la app deja de sugerir reseñas.
+La app ya trae cargado el enlace **Pedir reseñas** del Perfil de Empresa de Nancy Couture. Para cambiarlo, el administrador pega otro en **Perfil → Ubicaciones y servicios → Reseñas de Google**. Solo se aceptan enlaces https de Google, como `g.page`. Si se deja vacío, la app deja de sugerir reseñas y el enlace no regresa solo.
 
 Con el enlace guardado, **Avisos a clientas** muestra **Pedir reseña en Google** para cada clienta con una entrega de los últimos 30 días, una sola vez por clienta. Igual que los demás avisos, la persona abre WhatsApp, revisa el mensaje, lo envía y pulsa **Marcar como enviado**.
 
