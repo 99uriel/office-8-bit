@@ -203,6 +203,9 @@ def database(write=False, *, path=None):
         if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
             # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='monthly_budgets'").fetchone():
+            # Cajón nuevo de presupuestos: el esquema solo crea lo que falta.
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
         if price_list_missing:
             # Tarifario: crea su cajón y carga los precios públicos una sola vez, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))

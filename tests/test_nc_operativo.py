@@ -127,6 +127,30 @@ class OperativoTests(unittest.TestCase):
                                             LEFT JOIN catalog_prices ON catalog_id=catalog.id""").fetchall())
             self.assertEqual(prices, {**dict(store.INITIAL_CATALOG), "Servicio propio": None})
 
+    def test_el_presupuesto_mensual_compara_contra_el_libro_de_egresos(self):
+        self.bootstrap()
+        day=store.local_now().date()
+        month=day.strftime("%Y-%m")
+        categories={k:0 for k in store.EXPENSE_CATEGORIES}
+        categories["rent"]=40000
+        payload={"month":month,"version":0,"sales_minor":500000,"cash_expenses_minor":20000,"book_categories":categories}
+        self.assertEqual(self.success(self.admin,"finance/budget",payload)["version"],1)
+        self.assertEqual(self.admin.request("finance/budget",payload)[0],409)
+        self.success(self.admin,"sales/expenses",{"category":"rent","concept":"Renta","method":"transfer",
+                                                  "date":day.isoformat(),"amount_minor":30000,"request_key":"presupuesto-renta"})
+        report=self.success(self.admin,"finance?from="+month+"-01&date="+day.isoformat())
+        lines={line["label"]:line for line in report["budget"]["lines"]}
+        self.assertEqual(lines["Ventas contratadas"]["variance_minor"],-500000)
+        self.assertEqual((lines["Renta"]["planned_minor"],lines["Renta"]["actual_minor"],lines["Renta"]["variance_minor"]),
+                         (40000,30000,-10000))
+        self.assertIn("Presupuesto mensual",report["csv"])
+        self.assertEqual(self.admin.request("finance/budget",{**payload,"version":1,"sales_minor":-1})[0],400)
+        self.assertEqual(self.admin.request("finance/budget",{**payload,"version":1,"book_categories":{"rent":1}})[0],400)
+        self.success(self.admin,"users",{"name":"Operadora ficticia","username":"operadora","password":"Clave ficticia taller 123","role":"nancy","overrides":{}})
+        operator=Session(self.origin)
+        self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
+        self.assertEqual(operator.request("finance/budget",payload)[0],403)
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()

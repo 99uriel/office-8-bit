@@ -363,3 +363,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Por solicitud de Uriel, el registro muestra precio de catálogo de solo lectura y un único botón Personalizar precio por servicio. Solo al abrirlo se habilitan precio final y motivo; volver a catálogo restaura tarifa y limpia motivo. Los servicios sin tarifa requieren abrir la opción. Sin migración ni cambio de precios. Pendiente CI y prueba visual local.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Presupuestos mensuales NC
+**Mensaje:** Meta de ventas, presupuesto separado de caja y categorías externas, comparación acumulada, variaciones, avance y exportación CSV. Solo administración, control de versión y auditoría de cambios. Migración aditiva v5 pendiente de respaldo y prueba local. No confunde ventas contratadas con cobros, no incluye gastos pendientes ni histórico todavía no importado. Depende de #28.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

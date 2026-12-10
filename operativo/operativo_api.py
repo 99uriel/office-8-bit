@@ -192,6 +192,8 @@ def operate(db, actor, write, endpoint, data, args):
         return reports.schedule(db, actor, args)
     if not write and endpoint == "sales":
         return reports.daily(db, actor, day())
+    if write and endpoint == "finance/budget":
+        return finance.save_budget(db, actor, data)
     if not write and endpoint == "finance":
         cash_control.require_admin(actor)
         end = day()
