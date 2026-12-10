@@ -39,7 +39,7 @@ def summary(db, actor, start, end):
                 entry["amount_minor"]+=item["amount_minor"]
                 entry["count"]+=1
         closure=sale["closure"]
-        days.append({"day":day.isoformat(),"sales_minor":sale["contracted_minor"],
+        days.append({"day":day.isoformat(),"orders_count":sale["new_orders"],"sales_minor":sale["contracted_minor"],
             "cash_minor":sale["cash_minor"],"transfer_minor":sale["transfer_minor"],
             "received_minor":sale["received_minor"],"confirmed_expenses_minor":confirmed,
             "pending_expenses_minor":pending,"withdrawals_minor":control["withdrawals_minor"],
@@ -57,10 +57,33 @@ def summary(db, actor, start, end):
     result["days"]=days
     result["concepts"]=sorted(concepts.values(),key=lambda c:(-c["amount_minor"],c["concept"]))
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
+    result["indicators"]=indicators(db,result,start,end)
     result["expense_categories"]=store.EXPENSE_CATEGORIES
     result["budget"]=budget_comparison(db,result,start,end)
     result["csv"] = export_csv(result)
     return result
+
+
+def indicators(db, report, start, end):
+    """Solo actividad registrada; sin costos imputados ni importaciones históricas."""
+    lower, upper = store.day_bounds(start,end+timedelta(days=1))
+    clients=store.rows(db,"""SELECT client_id,COUNT(*) AS n FROM orders WHERE created_at>=? AND created_at<?
+                             AND state<>'cancelled' GROUP BY client_id""",(lower,upper))
+    count=sum(v["n"] for v in clients)
+    days=report["days"]
+    sales=report["sales_minor"]
+    # Gastos registrados: los de caja autorizados más el libro de egresos (sin contar dos veces).
+    costs=report["confirmed_expenses_minor"]+report["book_expenses_minor"]
+    # Centavos enteros redondeados; si no hay pedidos, el promedio queda vacío, no en cero.
+    return {"orders_count":count,"clients_count":len(clients),
+            "repeat_clients_count":sum(v["n"]>1 for v in clients),
+            "average_ticket_minor":(sales+count//2)//count if count else None,
+            "average_daily_sales_minor":(sales+len(days)//2)//len(days),
+            "active_sales_days":sum(d["orders_count"]>0 for d in days),"calendar_days":len(days),
+            "recorded_expenses_minor":costs,
+            "approved_cuts":sum(d["status"]=="approved" for d in days),
+            "pending_cuts":sum(d["status"] in ("review","mismatch","locked") for d in days),
+            "days_without_cut":sum(d["status"]=="new" for d in days)}
 
 
 def save_budget(db, actor, data):
@@ -149,6 +172,19 @@ def export_csv(report):
     for item in report["book_expenses"]:
         writer.writerow([item["date"], item["category_label"], safe_text(item["concept"]), amount(item["amount_minor"]),
                          item["method_label"], "Anulado" if item["reversed"] else "Vigente"])
+    metrics=report.get("indicators")
+    if metrics:
+        writer.writerow([])
+        writer.writerow(["Indicadores de actividad registrada","Valor"])
+        for key,label in (("orders_count","Pedidos no cancelados"),("clients_count","Clientes únicos"),
+                          ("repeat_clients_count","Clientes con varios pedidos en el periodo"),("calendar_days","Días calendario"),
+                          ("active_sales_days","Días con pedidos"),("approved_cuts","Cortes autorizados"),
+                          ("pending_cuts","Cortes pendientes de revisión"),("days_without_cut","Días sin corte")):
+            writer.writerow([label,metrics[key]])
+        for key,label in (("average_ticket_minor","Ticket promedio MXN"),
+                          ("average_daily_sales_minor","Venta promedio por día calendario MXN"),
+                          ("recorded_expenses_minor","Gastos registrados MXN")):
+            writer.writerow([label,amount(metrics[key])])
     budget=report.get("budget")
     if budget and budget["configured"]:
         writer.writerow([])

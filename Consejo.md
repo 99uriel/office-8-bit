@@ -370,3 +370,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Meta de ventas, presupuesto separado de caja y categorías externas, comparación acumulada, variaciones, avance y exportación CSV. Solo administración, control de versión y auditoría de cambios. Migración aditiva v5 pendiente de respaldo y prueba local. No confunde ventas contratadas con cobros, no incluye gastos pendientes ni histórico todavía no importado. Depende de #28.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Indicadores financieros NC
+**Mensaje:** Indicadores de pedidos, clientes únicos y repetición dentro del periodo, ticket promedio, ventas por día calendario, gastos registrados y estado de cortes, en Finanzas y CSV. Sin migración ni datos privados. No calcula rentabilidad ni punto de equilibrio sin costos completos. Depende de #29; pruebas y validación local pendientes.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

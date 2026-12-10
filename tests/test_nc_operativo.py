@@ -151,6 +151,28 @@ class OperativoTests(unittest.TestCase):
         self.success(operator,"login",{"username":"operadora","password":"Clave ficticia taller 123"})
         self.assertEqual(operator.request("finance/budget",payload)[0],403)
 
+    def test_finance_indicators(self):
+        self.bootstrap()
+        day=store.local_now().date()
+        query="finance?from="+day.isoformat()+"&date="+day.isoformat()
+        empty=self.success(self.admin,query)["indicators"]
+        self.assertEqual(empty["orders_count"],0)
+        self.assertIsNone(empty["average_ticket_minor"])
+        tomorrow=datetime.combine(day+timedelta(days=1),datetime.min.time()).replace(hour=16)
+        payload={"client":{"name":"Cliente ficticio","phone":"8100000001"},"garments":["Prenda ficticia"],"items":[{"description":"Trabajo ficticio","quantity":1,"unit_minor":15000}],"due_local":tomorrow.isoformat(timespec="minutes"),"schedule_reason":"Prueba","payment":{"kind":"complete","method":"cash","amount_minor":15000},"request_key":"indicators-order-001"}
+        first=self.success(self.admin,"orders",payload)
+        self.success(self.admin,"orders",{**payload,"client":{"id":first["client_id"]},"request_key":"indicators-order-002"})
+        self.success(self.admin,"sales/expenses",{"category":"rent","concept":"Renta","method":"transfer",
+                                                  "date":day.isoformat(),"amount_minor":30000,"request_key":"indicadores-renta"})
+        report=self.success(self.admin,query)
+        metrics=report["indicators"]
+        self.assertEqual((metrics["orders_count"],metrics["clients_count"],metrics["repeat_clients_count"]),(2,1,1))
+        self.assertEqual(metrics["average_ticket_minor"],15000)
+        self.assertEqual(metrics["average_daily_sales_minor"],30000)
+        self.assertEqual(metrics["active_sales_days"],1)
+        self.assertEqual(metrics["recorded_expenses_minor"],30000)
+        self.assertIn("Ticket promedio MXN,150.00",report["csv"])
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()
