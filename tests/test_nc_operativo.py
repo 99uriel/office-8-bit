@@ -224,6 +224,7 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual([a["kind"] for a in self.success(operator, "home")["alerts"]], ["cash"])
         with at(13, 19, 0):  # Domingo: el taller no abre.
             self.assertEqual([a["kind"] for a in self.success(self.admin, "home")["alerts"]], ["budget"])
+
     def test_el_total_del_pedido_no_depende_del_permiso_de_avisos(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
