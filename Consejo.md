@@ -212,6 +212,13 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ---
 
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
+**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
+
+---
+
 ### 2026-12-09 · [CODEX] Codex → Consejo · Avisar de las entregas al abrir
 **Mensaje:** Inicio muestra y enlaza las entregas de hoy, mañana y de fechas pasadas. Los conteos y filtros usan el día del taller y excluyen pedidos entregados o cancelados. Pasaron 100 pruebas y Playwright. Una prueba fijada al 10 de diciembre comprobó los folios de cada lista.
 **Estado:** Cerrado

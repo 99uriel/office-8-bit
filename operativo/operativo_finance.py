@@ -1,4 +1,6 @@
 """Administrative cash-flow summary; not an accrual profit statement."""
+import csv
+import io
 from datetime import timedelta
 from . import operativo_store as store
 from . import operativo_cash as cash
@@ -42,4 +44,40 @@ def summary(db, actor, start, end):
     result["days"]=days
     result["concepts"]=sorted(concepts.values(),key=lambda c:(-c["amount_minor"],c["concept"]))
     result["balance_minor"]=reports.overview(db,actor)["balance_minor"]
+    result["csv"] = export_csv(result)
     return result
+
+
+def export_csv(report):
+    """Excel-compatible CSV; amounts in MXN, unknown values remain blank."""
+    def amount(value):
+        if value is None:
+            return ""
+        sign = "-" if value < 0 else ""
+        return f"{sign}{abs(value)//100}.{abs(value)%100:02d}"
+
+    def safe_text(value):
+        # Prevent formula evaluation of user-entered concepts in spreadsheets.
+        return "'" + value if value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n")) else value
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["Nancy Couture - flujo parcial (MXN), no utilidad"])
+    writer.writerow(["Desde", report["days"][0]["day"], "Hasta", report["days"][-1]["day"]])
+    columns = [("sales_minor", "Ventas contratadas"), ("cash_minor", "Efectivo"),
+               ("transfer_minor", "Transferencias"), ("received_minor", "Cobros netos"),
+               ("confirmed_expenses_minor", "Gastos autorizados con detalle"),
+               ("pending_expenses_minor", "Gastos pendientes"), ("withdrawals_minor", "Retiros")]
+    writer.writerow(["Concepto", "MXN"])
+    for key, label in columns + [("net_recorded_minor", "Flujo parcial"), ("balance_minor", "Cartera actual (no histórica)")]:
+        writer.writerow([label, amount(report[key])])
+    writer.writerow([])
+    writer.writerow(["Fecha", "Estado"] + [label for _, label in columns] + ["Diferencia de corte", "Detalle autorizado disponible"])
+    for day in report["days"]:
+        values = [amount(day[key]) if key != "confirmed_expenses_minor" or day["expense_detail_available"] else "" for key, _ in columns]
+        writer.writerow([day["day"], day["status"]] + values + [amount(day["difference_minor"]), "Sí" if day["expense_detail_available"] else "No"])
+    writer.writerow([])
+    writer.writerow(["Concepto de gasto autorizado", "MXN", "Registros"])
+    for item in report["concepts"]:
+        writer.writerow([safe_text(item["concept"]), amount(item["amount_minor"]), item["count"]])
+    return output.getvalue()

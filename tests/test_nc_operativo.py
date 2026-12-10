@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import tempfile
 import threading
@@ -95,8 +97,17 @@ class OperativoTests(unittest.TestCase):
         pending=self.success(self.admin,"finance?from="+day+"&date="+day)
         self.assertEqual(pending["pending_expenses_minor"],2500)
         self.assertEqual(pending["confirmed_expenses_minor"],0)
+        pending_rows=list(csv.reader(io.StringIO(pending["csv"])))
+        daily=next(row for row in pending_rows if len(row)>9 and row[0]==day)
+        self.assertEqual(daily[6],"")
+        self.assertEqual(daily[7],"25.00")
         self.success(self.admin,"cash/approve",{"day":day,"attempt_id":cut["history"][-1]["id"],"expected_minor":7500})
         report=self.success(self.admin,"finance?from="+day+"&date="+day)
+        rows=list(csv.reader(io.StringIO(report["csv"])))
+        self.assertIn(["Hilos","25.00","1"],rows)
+        from operativo import operativo_finance
+        malicious={**report,"concepts":[{"concept":"=1+1","amount_minor":1,"count":1}]}
+        self.assertIn(["'=1+1","0.01","1"],list(csv.reader(io.StringIO(operativo_finance.export_csv(malicious)))))
         self.assertEqual(report["confirmed_expenses_minor"],2500)
         self.assertEqual(report["pending_expenses_minor"],0)
         self.assertEqual(report["net_recorded_minor"],-2500)
