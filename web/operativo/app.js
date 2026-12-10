@@ -54,7 +54,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",finanzas:"finance"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -119,6 +119,7 @@ async function load() {
     const queries = {
       home:()=>api("home"),
       ready:()=>api("ready"),
+      messages:()=>api("messages"),
       sale:()=>api("config"),
       orderList:()=>api("orders?"+params(state.query)),
       detail:()=>Promise.all([api("orders/"+orderId),api("config")]),
@@ -445,6 +446,11 @@ screen.addEventListener("submit",event=>{
       });
       await api("cash",{day:state.data.day,counted_minor:counted,notes:fields.notes,expenses});
       await load();tell("Corte recibido.");
+    },
+    "message-sent":async()=>{
+      await api("messages",withKey("message-sent-"+fields.order_id+"-"+fields.kind,{order_id:Number(fields.order_id),kind:fields.kind}));
+      requestKeys.delete("message-sent-"+fields.order_id+"-"+fields.kind);
+      await load();tell("Aviso registrado.");
     },
     "filter-sales":async()=>{
       if (fields.period==="custom" && fields.to<fields.from)

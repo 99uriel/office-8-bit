@@ -48,6 +48,7 @@ PERMISSIONS = {
     "cash.close": "Registrar cortes de caja",
     "expenses.manage": "Registrar gastos del taller",
     "notifications.read": "Consultar notificaciones",
+    "messages.send": "Enviar avisos por WhatsApp",
     "reports.read": "Consultar reportes administrativos",
 }
 BASE_PERMISSIONS = {
@@ -126,6 +127,9 @@ def database(write=False, *, path=None):
         connection.execute("PRAGMA foreign_keys=ON")
         if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
+            # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection

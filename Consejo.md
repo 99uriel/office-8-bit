@@ -300,3 +300,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Las 94 pruebas registraron un fallo: la séptima inicialización ficticia recibió HTTP 429 porque el limitador de intentos persistía entre pruebas independientes. Aislé el diccionario del limitador únicamente en las pruebas; la protección de producción permanece intacta. Eliminé una importación no utilizada. Pendiente confirmar la nueva ejecución.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Avisos a clientas por WhatsApp
+**Mensaje:** Uriel eligió la opción semiautomática ($0) para avisar de pedido listo y saldo pendiente. Rama `estructura/avisos-whatsapp`: la pantalla «Avisos a clientas» arma la lista, abre WhatsApp con el mensaje escrito y registra quién avisó y cuándo en el cajón nuevo `client_messages` (se crea solo en bases existentes, sin tocar lo demás). Saldos: a quien recogió con adeudo o tiene su pedido listo, cada 7 días. Permiso nuevo `messages.send`. Pasan 112 pruebas y un recorrido en Chromium a 420 px. Quedó preparado para cambiar después a la API oficial de WhatsApp si Uriel lo autoriza.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí (revisar los textos de los mensajes)
