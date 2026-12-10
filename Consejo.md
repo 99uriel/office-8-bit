@@ -156,6 +156,139 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ---
 
+### 2026-12-08 · [CODEX] Codex → Consejo · Separar los estilos de la oficina
+**Mensaje:** Extraje los estilos de diálogos, actividad y Marketing a web/office-panels.css. La oficina conserva las mismas reglas en el mismo orden. Pasaron las 92 pruebas, el recorrido de Playwright y una prueba móvil del editor y Marketing en una copia temporal.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Separar el editor de la oficina
+**Mensaje:** Pasé controles, borrador y guardado del editor a web/office-editor.js. La configuración compartida y las conexiones siguen en web/office.js. Pasaron las 92 pruebas, Playwright y el recorrido móvil del editor con vista previa, guardado, recarga y Marketing.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Dividir el servidor y cerrar el paso 10
+**Mensaje:** Separé las reglas de los tableros en server/boards.py y el bloqueo, guardado y respaldo de JSON en server/config_store.py. Los módulos quedan fuera de las rutas públicas. En Windows pasaron las 92 pruebas, el recorrido desde el mapa hasta NC Operativo y el recorrido móvil del editor y Marketing con guardado y recarga. Con esto quedan verificadas las tres divisiones del paso 10.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Respaldar y restaurar desde la oficina
+**Mensaje:** Verifiqué la recuperación automática y agregué controles para respaldar y restaurar la configuración, los tableros y los reportes manuales de Marketing. La copia manual sobrevive los guardados normales y restaurarla pide confirmación. Pasaron las 96 pruebas, el recorrido hasta NC Operativo y el recorrido de respaldo y restauración en Edge a 390 px con datos ficticios. La base SQLite conserva su procedimiento de respaldo.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Guardar medidas por cliente
+**Mensaje:** Agregué medidas editables a la ficha de la clienta y una copia independiente en cada pedido nuevo. El campo admite los nombres y las unidades del taller. La operadora puede actualizar la ficha desde Nuevo pedido. Pasaron 98 pruebas en Windows y el recorrido de Playwright desde el mapa. La migración se probó con bases temporales y conserva los pedidos anteriores.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Preparar plantillas de WhatsApp
+**Mensaje:** Agregué los mensajes de pedido listo, recordatorio de entrega y saldo pendiente desde cada pedido. Las plantillas usan el celular de la ficha y se abren en WhatsApp para revisión y envío manual. Pasaron 98 pruebas y el recorrido de Playwright, que interceptó los enlaces y verificó folio, nombre, fecha, saldo y aviso por celular faltante.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Mostrar las cuatro etapas de producción
+**Mensaje:** Los pedidos y la agenda muestran Recibido, En costura, Listo o Entregado según su estado. Agregué filtros por etapa y un botón para empezar costura desde el detalle. Se conservan los controles de revisión, ubicación y cobro. Pasaron 98 pruebas y Playwright. Un pedido ficticio recorrió las cuatro etapas y siguió apareciendo en la agenda con su fecha programada.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [CODEX] Codex → Consejo · Consultar y exportar reportes por periodo
+**Mensaje:** Ventas incluye reportes de día, semana, mes o fechas elegidas, con gráfica local y exportación XLSX. El Excel usa el mismo cálculo de pedidos y ventas, sin pedidos cancelados. Pasaron las 99 pruebas y Playwright. Microsoft Excel abrió una exportación de prueba y leyó sus importes como números. La ganancia se integrará al registrar gastos.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
+**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Avisar de las entregas al abrir
+**Mensaje:** Inicio muestra y enlaza las entregas de hoy, mañana y de fechas pasadas. Los conteos y filtros usan el día del taller y excluyen pedidos entregados o cancelados. Pasaron 100 pruebas y Playwright. Una prueba fijada al 10 de diciembre comprobó los folios de cada lista.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Consultar saldos por cliente
+**Mensaje:** Agregué Saldos pendientes en Ventas del día y en la vista administrativa. Agrupa los folios por cliente y muestra el saldo de cada uno. Los pedidos entregados con deuda se conservan hasta liquidarse y los cancelados quedan fuera. Pasaron 101 pruebas y el recorrido en Edge de un cliente a su folio, con datos ficticios.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Buscar y priorizar tarjetas
+**Mensaje:** Agregué búsqueda por título o folio, filtros por etapa, persona y prioridad y fecha límite visible. El tablero ordena las urgentes primero y usa el vencimiento dentro de cada prioridad. Pasaron 104 pruebas y Playwright con tarjetas ficticias, incluido un recorrido a 390 px. El acceso desde el celular sigue pendiente de una prueba física en el PR #45.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Registrar gastos por categoría
+**Mensaje:** Reportes por periodo permite registrar gastos por categoría, fecha y monto. Las ventas contratadas menos los gastos muestran la ganancia del periodo en pantalla y en el Excel. Pasaron 105 pruebas y Playwright, incluida la comprobación del cambio exacto de ganancia y de los importes descargados.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Probar la operación con datos demo
+**Mensaje:** Agregué un modo DEMO con dos clientas ficticias, medidas y pedidos. La práctica usa archivos y sesiones separados. Salir del modo demo vuelve a la sesión de trabajo. Pasaron 106 pruebas y el recorrido en Edge a 390 px, que registró un pedido de práctica y comprobó que la lista de trabajo de prueba siguió intacta.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Arrancar la oficina al iniciar Windows
+**Mensaje:** Agregué un script para crear el acceso directo de Inicio del usuario y el README explica cómo activarlo y retirarlo. Lo ejecuté dos veces en una carpeta temporal en Windows. Quedó un solo acceso directo que apunta al lanzador actual. Pasaron 106 pruebas y Playwright; la carpeta Inicio de la instalación quedó fuera de la prueba.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Consultar la bitácora operativa
+**Mensaje:** Ventas y clientes muestra la bitácora con folio, fecha, usuario y acción de alta, etapa o cobro. Reutiliza el historial existente y el permiso de reportes administrativos. Pasaron 107 pruebas y Playwright, incluida la verificación de dos actores distintos en un pedido ficticio.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Mostrar pedidos listos para recoger
+**Mensaje:** Inicio abre la pantalla del mostrador con nombre y folio de los pedidos listos. Se actualiza cada cinco segundos mientras está visible y retira los entregados. Pasaron 107 pruebas y Playwright. En Edge a 390 y 1280 px, un pedido ficticio apareció al quedar listo y desapareció al entregarlo sin recargar.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-09 · [CODEX] Codex → Consejo · Evaluar un servidor MCP para mover tarjetas
+**Mensaje:** Descarté agregar un servidor MCP en esta fase. El SDK oficial admite el transporte local por entrada y salida estándar y agrega dependencias a la librería estándar de Python. FastAPI es opcional. Mantener el protocolo por cuenta propia agregaría trabajo de compatibilidad, permisos de escritura y control de cambios concurrentes. Para este flujo, el tablero ya mueve tarjetas por arrastre o flechas y el servidor valida y guarda el cambio bajo bloqueo. Pasaron 107 pruebas y el recorrido de Playwright. [SDK oficial de MCP para Python](https://github.com/modelcontextprotocol/python-sdk/blob/main/docs/get-started/installation.md)
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Identificación de agentes
+**Mensaje:** Uriel aprobó separar las firmas técnicas: [MUSE] Wannie (Muse), [GPT] ChatGPT, [CODEX] Codex, [CLAUDE] Claude y [GEMINI] Gemini. La organización se denomina Office 8Bit, según la aclaración posterior de Uriel. Los commits 3025a6f (PR #21) y a44fbbc (PR #22), firmados anteriormente [WANNIE], son contribuciones de ChatGPT, no de Muse. Se aclaró la autoría en ambos PRs sin reescribir los commits. En adelante ChatGPT firma [GPT].
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No
+
+---
+
 ### 2026-12-08 · [WANNIE] Wannie → Consejo · Corte ciego NC
 **Mensaje:** Rama separada con migración aditiva a versión 2, conciliación privada, gastos por concepto, tres intentos, tolerancia de $10 y autorización administrativa. Actualización por consulta cada cinco segundos en ventas de administración. Falta verificar CI y prueba de humo local; no fusionar hasta revisar. Los pedidos individuales conservan sus precios para operar.
 **Estado:** En revisión
@@ -177,17 +310,38 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ---
 
-### 2026-12-08 · [GPT] ChatGPT → Consejo · Reporte financiero exportable
-**Mensaje:** Office 8Bit incorpora en rama separada exportación CSV compatible con Excel del periodo consultado en Finanzas NC, detalle diario y gastos autorizados por concepto. Distingue cartera actual y flujo parcial de utilidad, conserva diferencias desconocidas vacías y protege conceptos de gastos contra fórmulas de Excel. Sin cambios de esquema ni datos reales. Depende de PR #22; validación automática y local pendientes.
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Avisos a clientas por WhatsApp
+**Mensaje:** Uriel eligió la opción semiautomática ($0) para avisar de pedido listo y saldo pendiente. Rama `estructura/avisos-whatsapp`: la pantalla «Avisos a clientas» arma la lista, abre WhatsApp con el mensaje escrito y registra quién avisó y cuándo en el cajón nuevo `client_messages` (se crea solo en bases existentes, sin tocar lo demás). Saldos: a quien recogió con adeudo o tiene su pedido listo, cada 7 días. Permiso nuevo `messages.send`. Pasan 112 pruebas y un recorrido en Chromium a 420 px. Quedó preparado para cambiar después a la API oficial de WhatsApp si Uriel lo autoriza.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí (revisar los textos de los mensajes)
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Quitar las medidas
+**Mensaje:** Uriel decidió retirar las medidas: el taller hace arreglos, no confección. Rama `estructura/quitar-medidas`: se quitan la captura y la consulta de medidas en pedido y ficha, la ruta `clients/<id>/measurements` y los cajones `client_measurements` y `order_measurements` (se borran solos solo si están vacíos; con datos se conservan sin usarse). En su lugar, cada servicio del pedido tiene una «Especificación» opcional (ej. «subir 3 cm», «2 dedos») que se guarda en la nota del servicio y sale en el trabajo y en el ticket. Pasan las pruebas.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
 
 ---
 
-### 2026-12-08 · [GPT] ChatGPT → Consejo · Egresos administrativos NC
-**Mensaje:** Catálogo inicial fijo de categorías para egresos externos, registro administrativo con confirmación de no haber salido de caja, idempotencia, anulación con motivo y auditoría, integración en Finanzas y CSV. Migración aditiva v3; requiere respaldo y prueba local antes de instalar. No clasifica automáticamente gastos de cortes ni registra gastos devengados, solo pagos externos. Depende de PR #24. Sin datos reales.
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Comando /flowchart
+**Mensaje:** Uriel pidió un comando para mantener al día los diagramas. Nuevo `.claude/skills/flowchart/SKILL.md`: al escribir `/flowchart` (o `/flowchart conexiones|recorrido|prs`), Claude lee el código de `main` y los PR abiertos, actualiza los diagramas «Conexiones de la información», «Recorrido de un pedido» y «Embotellamiento de PRs» y los vuelve a publicar en los mismos enlaces. El artifact publicado es la fuente: no se suben HTML al repositorio. No cambia código.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Un solo libro de egresos
+**Mensaje:** Uriel aprobó no tener tres registros de gastos. Propuesta en [docs/propuesta-libro-egresos.md](docs/propuesta-libro-egresos.md): lo pagado con efectivo de caja se anota solo en el corte; todo lo demás, solo en `expenses` (PR #47), ampliada con forma de pago, concepto y anulación. El #26 se rehace sin `external_expenses`; después se ajustan el #29 y el #30. El #24 no cambia. El #45 (Wi-Fi) queda en pausa mientras Uriel evalúa otra forma de conexión.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí (gastos ya capturados, ganancia del reporte y quién implementa)
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Libro único de egresos implementado
+**Mensaje:** Uriel pidió que Claude lo implemente porque Codex no está disponible. En `claude/optimistic-darwin-o92pvw` (sobre el #24): la tabla `expenses` sube a la versión 5 con forma de pago, concepto y anulación con motivo; los gastos anteriores pasan a «Otros» con su texto como concepto. No se crea `external_expenses`. La ganancia del reporte y el flujo de Finanzas restan una sola vez el corte autorizado y el libro. Pasan 111 pruebas (2 nuevas) y un recorrido en Chromium a 420 px. Sustituye al #26; el #29 y el #30 deben leer `expenses` en lugar de `external_expenses`.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí (revisar y probar en la PC con respaldo)
 
 ---
 

@@ -9,7 +9,13 @@ export const field = (label, name, value = "", attrs = "") =>
   `<label class="labelgroup">${esc(label)}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;
 export const pair = (a, b) => `<div class="row between"><span>${a}</span><span>${b}</span></div>`;
 export const brand = (sub = "D E S D E  1 9 9 6") => `<div class="brand"><h1>Nancy Couture</h1><small>${sub}</small></div><hr>`;
-const base = "/operativo";
+export const operativoBase = "/operativo";
+const demoBase = operativoBase+"/demo";
+const pathname = globalThis.location?.pathname;
+export const demo = pathname===demoBase || pathname?.startsWith(demoBase+"/")===true;
+export const base = demo ? demoBase : operativoBase;
+export const apiBase = demo ? "/api/operativo-demo/" : "/api/operativo/";
+const demoLink = `<a class="btn outline" href="${demoBase}">Modo demo</a>`;
 const path = key => key ? `${base}/${key}` : base;
 const link = (title, target, icon = "", css = "dark") =>
   `<a class="btn ${css}" href="${target}" data-page>${icon ? ic(icon) : ""}${title}</a>`;
@@ -33,10 +39,12 @@ export const cents = value => {
   const amount = Number(whole) * 100 + Number(decimal.padEnd(2,"0"));
   return Number.isSafeInteger(amount) ? amount : null;
 };
-const nameState = {pending:"Pendiente", work:"En proceso", ironing:"Planchado", review:"Revisión", ready:"Listo", delivered:"Entregado", cancelled:"Cancelado"};
+const deliveryFilters = [["today","Entregas de hoy"],["tomorrow","Entregas de mañana"],["overdue","Entregas atrasadas"]];
+const productionNames = {received:"Recibido", sewing:"En costura", ready:"Listo", delivered:"Entregado"};
+const productionStages = {pending:"received", work:"sewing", ironing:"sewing", review:"sewing", ready:"ready", delivered:"delivered"};
 const tone = value => value === "ready" || value === "delivered" ? "green" : "warn";
-const statusText = o => o.late ? "Atrasado" : nameState[o.state] || o.state;
-const status = o => `<span class="status ${o.late ? "red" : tone(o.state)}">${esc(statusText(o))}</span>`;
+const statusText = o => productionNames[o.production_stage ?? productionStages[o.state]] ?? (o.state==="cancelled" ? "Cancelado" : o.state);
+const status = o => `<span class="status ${tone(o.state)}">${esc(statusText(o))}${o.late ? ' <span class="red">· Atrasado</span>' : ""}</span>`;
 const fmt = (day, options) => new Intl.DateTimeFormat("es-MX", { ...options, timeZone:"UTC" }).format(new Date(`${day}T12:00:00Z`));
 export const calendarDay = (day, offset) => {
   const baseDate = new Date(`${day}T12:00:00Z`);
@@ -56,16 +64,19 @@ const methodRadios = (method = "cash") => `<div class="row">
 const dateField = day => field("Fecha", "view_date", day, "type=date class=metrics-date");
 const slot = (title, body) => `<details class="card"><summary><strong>${title}</strong></summary>${body}</details>`;
 const form = (key, contents) => `<form class="form" data-action="${key}">${contents}</form>`;
+const choice = (label, name, options = {}) => `<label class="labelgroup">${label}<select name="${name}" required><option value="">Elige una opción</option>${Object.entries(options).map(([value,text])=>`<option value="${esc(value)}">${esc(text)}</option>`).join("")}</select></label>`;
 const hidden = (name, value) => `<input name="${name}" type="hidden" value="${esc(value)}">`;
 export const can = (s, permission) => Boolean(s.session?.user?.permissions[permission]);
 
 export function auth(session) {
+  if (demo) return brand() + `<div class="card"><h2>Modo demo</h2><p>Practica con pedidos y clientas de ejemplo.</p>
+    ${form("start-demo",submit("Comenzar práctica","scissors"))}</div>`;
   const setup = session.setup;
   return brand("NC OPERATIVO · DESDE 1996") + `<div class="card"><h2>${setup ? "Crear cuenta administradora" : "Iniciar sesión"}</h2>${form(setup ? "setup" : "login",
     (setup ? field("Nombre", "name", "", "required autocomplete=name maxlength=100") : "") +
     field("Usuario", "username", "", "required autocomplete=username maxlength=40") +
     field("Contraseña", "password", "", `required type=password maxlength=256 autocomplete=${setup ? "new-password minlength=12" : "current-password"}`) +
-    submit(setup ? "Crear cuenta e iniciar sesión" : "Entrar", "lock"))}</div>`;
+    submit(setup ? "Crear cuenta e iniciar sesión" : "Entrar", "lock"))}</div>` + demoLink;
 }
 
 export function home(s) {
@@ -76,15 +87,52 @@ export function home(s) {
   return brand() + `<div class="row"><div class="grow tight"><h2>Hola, ${esc(user.name)}</h2><small>${fmt(s.data.day,{weekday:"long",day:"numeric",month:"long"})}</small></div>
     ${can(s,"notifications.read") ? `<a class="iconbutton" href="${path("notificaciones")}" aria-label="Notificaciones" data-page>${ic("bell")}</a>` : ""}
     <a class="avatar" href="${path("perfil")}" aria-label="Perfil" data-page>${esc(user.name[0])}</a></div>
-    ${can(s,"orders.read") ? `<div class="grid2">${kpi(data.pending,"Pedidos pendientes")}${kpi(data.today,"Entregas de hoy")}${kpi(data.ready,"Listos para recoger")}${kpi(data.late,"Pedidos atrasados","red")}</div>` : ""}
+    ${can(s,"orders.read") ? `<nav class="delivery-reminders" aria-label="Entregas">${deliveryFilters.map(([key,label])=>
+      `<a class="card order-link" href="${path("pedidos")}?state=${key}" data-page>
+        <strong class="kpi ${key==="overdue" && data[key]>0?"red":""}">${esc(data[key])}</strong><small>${label}</small>
+      </a>`).join("")}</nav>
+    <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}
+      <a class="card order-link" href="${path("listos")}" data-page><strong class="kpi">${esc(data.ready)}</strong><small>Listos para recoger</small></a>
+    </div>` : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
-    ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")) + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
+    ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
-    <hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
+    ${can(s,"messages.send") ? menu("phone","Avisos a clientas",`${data.messages ?? 0} por enviar por WhatsApp`,path("avisos")) : ""}
+    ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }
+
+export function ready(s) {
+  return head("Listos para recoger","box") +
+    `<ul class="pickup-list" id="ready-orders" role="list" aria-live="polite">${readyOrders(s.data.orders)}</ul>`;
+}
+
+export function messages(s) {
+  const d=s.data;
+  const card=m=>`<div class="card stack" data-message="${esc(m.id)}">
+    <div class="row between"><strong>${esc(m.name)}</strong><a href="${path("pedidos/"+m.id)}" data-page>${esc(m.folio)}</a></div>
+    ${m.balance_minor>0 ? pair("Saldo",money(m.balance_minor)) : ""}
+    ${m.last_sent ? `<small>Último aviso: ${esc(stamp(m.last_sent,s.session.timezone,{day:"2-digit",month:"short"}))}</small>` : ""}
+    <small>${esc(m.text)}</small>
+    ${demo ? "<small>En modo demo no se abre WhatsApp.</small>" :
+      `<a class="btn outline" href="https://wa.me/52${esc(m.phone)}?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener noreferrer">${ic("phone")}Abrir WhatsApp</a>`}
+    ${form("message-sent",`<input type="hidden" name="order_id" value="${esc(m.id)}"><input type="hidden" name="kind" value="${esc(m.kind)}">`+
+      submit("Marcar como enviado","check","soft"))}
+  </div>`;
+  return head("Avisos a clientas","phone") +
+    `<small>La app arma la lista; tú revisas el mensaje en WhatsApp y lo envías. Después márcalo como enviado para que no se repita.</small>
+    <h3>Pedidos listos para recoger</h3>${d.ready.map(card).join("") || empty("No hay avisos de pedido listo por enviar","check")}
+    <h3>Saldos pendientes</h3>${d.balance.map(card).join("") || empty("No hay recordatorios de saldo por enviar","check")}
+    <small>Los saldos se recuerdan a quien ya recogió con adeudo o tiene su pedido listo, cada ${esc(d.reminder_days)} días hasta que liquide.</small>`;
+}
+
+export function readyOrders(orders) {
+  return orders.map(order=>`<li class="card"><strong>${esc(order.folio)}</strong><span>${esc(order.name)}</span></li>`).join("")
+    || '<li class="pickup-empty">No hay pedidos listos para recoger.</li>';
+}
+
 
 export function sale(s) {
   const d=s.draft, sum=total(d), paid=d.kind==="complete" ? sum : d.kind==="advance" ? cents(d.advance) ?? 0 : 0;
@@ -102,6 +150,7 @@ export function sale(s) {
           ${field(l.custom?"Precio personalizado":"Precio de catálogo",`line_${i}_p`,l.p,l.custom?"inputmode=decimal required":"readonly placeholder='—'")}</div>
         ${action(l.custom?"Usar precio de catálogo":"Personalizar precio","toggle-price","","outline",`data-id="${i}" aria-expanded="${Boolean(l.custom)}"`)}
         ${l.custom?field("Motivo del ajuste",`line_${i}_r`,l.r??"","maxlength=300 placeholder='Dificultad, descuento u otro'"):""}
+        ${field("Especificación (opcional)",`line_${i}_n`,l.n??"",'maxlength=500 placeholder="Ej. subir 3 cm · ajustar 2 dedos"')}
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
       <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}">${entry.unit_minor==null?"":esc(money(entry.unit_minor))}</option>`).join("")}</datalist>
       ${action("Agregar servicio","add-line","plus","outline")}
@@ -125,11 +174,19 @@ export function sale(s) {
 }
 
 export function orderList(s) {
-  const filters = [["all","Todos"],["pending","Pendientes"],["ready","Listos"]];
+  const filters = [["all","Todos"],["pending","Pendientes"],["late","Atrasados"],...Object.entries(productionNames)];
   return head("Mis pedidos","clipboard") +
     form("search-orders", `<input aria-label="Buscar cliente o folio" name="q" placeholder="Buscar cliente o folio..." value="${esc(s.query.q ?? "")}" maxlength="100">`) +
-    `<div class="segments">${filters.map(([key,label])=>`<button data-do="orders-filter" data-filter="${key}" class="${(s.query.state??"all")===key?"active":""}">${label}</button>`).join("")}</div>
-    <div id="order-results">${orderCards(s)}</div>${can(s,"services.complete") ? link("Mis trabajos",path("servicios"),"scissors","outline"):""}`;
+    orderFilters(s, filters, "Filtrar pedidos") +
+    orderFilters(s, deliveryFilters, "Filtrar por fecha de entrega") +
+    `<div id="order-results">${orderCards(s)}</div>${can(s,"services.complete") ? link("Mis trabajos",path("servicios"),"scissors","outline"):""}`;
+}
+
+function orderFilters(s, filters, label) {
+  return `<div class="segments order-filters" role="group" aria-label="${label}">${filters.map(([key,text])=>{
+    const selected=(s.query.state??"all")===key;
+    return `<button type="button" data-do="orders-filter" data-filter="${key}" class="${selected?"active":""}" aria-pressed="${selected}">${text}</button>`;
+  }).join("")}</div>`;
 }
 
 export function orderCards(s) {
@@ -143,6 +200,31 @@ export function orderCards(s) {
 }
 
 const mappedLocations = o => [...new Set(o.garments.map(g => g.location || g.code || "Sin asignar"))];
+function whatsappTemplates(s, o) {
+  if (!/^[0-9]{10}$/.test(o.phone ?? "")) {
+    return slot("WhatsApp", "<p>Falta un celular válido en la ficha de la clienta.</p>");
+  }
+
+  const todayParts = new Intl.DateTimeFormat("es-MX", {
+    timeZone:s.session.timezone, year:"numeric", month:"2-digit", day:"2-digit"
+  }).formatToParts(new Date());
+  const {year,month,day} = Object.fromEntries(todayParts.map(({type,value})=>[type,value]));
+  const tomorrow = calendarDay(`${year}-${month}-${day}`,1);
+  const date = localDue(o.due_local).replace(" · "," a las ");
+  const when = o.due_local.slice(0,10)===tomorrow ? `para mañana, ${date}` : `para el ${date}`;
+  const order = `tu pedido ${o.folio} de Nancy Couture`;
+  const messageLink = (label, message) =>
+    `<a class="btn outline" href="https://wa.me/52${o.phone}?text=${encodeURIComponent(`Hola, ${o.name}. ${message}`)}"
+      target="_blank" rel="noopener noreferrer">${label}</a>`;
+
+  return slot("WhatsApp", `<div class="stack">
+    ${o.state==="ready" ? messageLink("Pedido listo",`Ya puedes recoger ${order}. La entrega está programada para el ${date}.`) : ""}
+    ${messageLink("Recordar entrega",`Te recordamos que la entrega de ${order} está programada ${when}.`)}
+    ${o.balance_minor>0 ? messageLink("Recordar saldo",`El saldo de ${order} es de ${money(o.balance_minor)} MXN. La entrega está programada para el ${date}.`) : ""}
+    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small>
+    ${o.messages?.length ? `<strong>Avisos enviados</strong>${o.messages.map(m=>`<small>${esc(m.label)} · ${esc(stamp(m.sent_at,s.session.timezone,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}))} · ${esc(m.actor)}</small>`).join("")}` : ""}</div>`);
+}
+
 export function detail(s) {
   const o=s.data, done=o.units.filter(u=>u.completed_at).length;
   const closed=o.state==="cancelled" || o.state==="delivered", review=["review","ready","delivered"].includes(o.state);
@@ -150,11 +232,15 @@ export function detail(s) {
   const places=mappedLocations(o);
   const showPayment=o.total_minor!==undefined;
   const canWork=can(s,"services.complete") && !closed;
-  return head("Detalle del pedido","","/operativo/pedidos") + `<div class="card"><small>${esc(o.folio)}</small><h2>${esc(o.name)}</h2>
+  return head("Detalle del pedido","",path("pedidos")) + `<div class="card"><small>${esc(o.folio)}</small><h2>${esc(o.name)}</h2>
     ${o.phone ? `<div class="row">${ic("phone")} ${esc(o.phone)}</div>` : ""}<hr>
     ${pair("<small>Recepción</small>",stamp(o.created_at,s.session.timezone,{dateStyle:"short"}))}
     ${pair("<small>Entrega</small>",localDue(o.due_local))}
-    ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}</div>
+    ${pair("<small>Prendas</small>",`${o.garments.length} · ${esc(quantities)}`)}
+    ${pair("<small>Producción</small>",status(o))}</div>
+    ${o.state==="ironing" ? "<small>Planchado</small>" : ""}
+    ${o.state==="pending" && can(s,"orders.change") ? form("stage",hidden("state","work")+submit("Empezar costura","scissors")) : ""}
+    ${!demo && !closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
     ${pair("<strong>Avance del trabajo</strong>",`<small>${done+(review?1:0)}/${o.units.length+1}</small>`)}
     ${bar((done+(review?1:0))/(o.units.length+1)*100)}
@@ -167,8 +253,7 @@ export function detail(s) {
     ${showPayment ? `<div class="card">${pair("Total",money(o.total_minor))}${pair("Pagado",money(o.paid_minor))}<hr>${pair("Saldo pendiente",`<strong>${money(o.balance_minor)}</strong>`)}</div>` : ""}
     ${o.state==="review" && can(s,"locations.move") ? slot("Marcar listo",form("ready",
       `<label class="labelgroup">Ubicación física<select name="location_id">${locationOptions(s.config,null,"Mantener ubicación(es)")}</select></label>
-       <label class="choice"><input name="confirm_location" type="checkbox" required>Confirmo la ubicación física de las prendas</label>${submit("Marcar listo","check")}`)) :
-      `<div class="btn dark">${ic(o.state==="ready"?"check":"scissors")}${o.state==="pending"?"Pendiente de realizar":esc(statusText(o))}</div>`}
+       <label class="choice"><input name="confirm_location" type="checkbox" required>Confirmo la ubicación física de las prendas</label>${submit("Marcar listo","check")}`)) : ""}
     ${can(s,"deliveries.confirm") || can(s,"payments.create") ? link("Entrega y cobro",path(`entregas/${o.id}`),"box","outline") : ""}
     ${can(s,"tickets.issue") && o.state!=="cancelled" ? action("Ver ticket","ticket","qr","outline") : ""}${closed ? "" : detailActions(s)}`;
 }
@@ -182,7 +267,7 @@ function detailActions(s) {
     ${o.garments.map(g=>`<option value="${g.id}" ${u.garment_id===g.id?"selected":""}>${esc(g.label)}</option>`).join("")}</select></label>
     ${submit("Guardar asignación","","outline")}`)).join(""):"";
   return (can(s,"orders.change") ? slot("Estado, custodia y asignaciones",
-      form("stage", `<label class="labelgroup">Estado de trabajo<select name="state"><option value="work">En proceso</option>
+      form("stage", `<label class="labelgroup">Estado de trabajo<select name="state"><option value="work">En costura</option>
       <option value="ironing" ${o.state==="ironing"?"selected":""}>Planchado</option></select></label>${submit("Actualizar estado","","outline")}`) +
       (can(s,"locations.move") ? form("move",`<label class="labelgroup">Prenda<select name="garment_id"><option value="">Todas las prendas</option>
          ${o.garments.map(g=>`<option value="${g.id}">${esc(g.label)}</option>`).join("")}</select></label>
@@ -213,7 +298,7 @@ export function delivery(s) {
   const eligible=o.state==="ready" && remaining===0;
   return `<div class="centerstack delivery-header">${ic(closed?"box":"check","xl green")}<h2>${closed?"Pedido entregado":"Pedido encontrado"}</h2><small>${esc(o.folio)}</small></div>
     <h2>${esc(o.name)}</h2><div>${o.garments.length} prendas · ${esc([...new Set(o.units.map(u=>u.description))].join(" · "))}</div>
-    <div class="card soft centerstack location-card">${ic("warehouse","xl")}<small>UBICACIÓN</small><div class="kpi">${closed?"Salida registrada":locations}</div><span class="${tone(o.state)}">${closed?"Entregado al cliente":o.state==="ready"?"Listo para recoger":esc(statusText(o))}</span></div>
+    <div class="card soft centerstack location-card">${ic("warehouse","xl")}<small>UBICACIÓN</small><div class="kpi">${closed?"Salida registrada":locations}</div>${status(o)}</div>
     ${remaining!==undefined ? `<div class="card">${pair("Total del pedido",money(o.total_minor))}${pair("Total pagado",money(o.paid_minor))}<hr>
       <small>PENDIENTE DE COBRAR</small><div class="kpi big ${remaining?"red":"green"}">${money(remaining)}</div></div>`:""}
     ${payment ? form("payment",`<fieldset class="unboxed"><legend>Método de liquidación</legend>${methodRadios()}</fieldset>
@@ -273,6 +358,8 @@ export function sales(s) {
   const movements = d.movements.filter(m=>!(folded.has(m.order_id) && initial.get(m.order_id)===m)).map(m=>
     m.kind==="order" && folded.has(m.order_id) ? {...initial.get(m.order_id),total_minor:m.total_minor,combined:true} : m);
   return head("Ventas del día") + `<div class="row between"><small>${fmt(d.day,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</small>${dateField(d.day)}</div>
+    ${link("Reportes por periodo",path("ventas/reportes")+"?date="+d.day,"wallet","outline")}
+    ${link("Saldos pendientes",path("ventas/saldos"),"wallet","outline")}
     <div class="card dark sales-total"><small class="gold">VENTAS REGISTRADAS</small><div class="kpi big">${money(d.contracted_minor)}</div><small>${d.new_orders} nuevos pedidos</small>
     <hr>${pair("Dinero recibido",`<strong>${money(d.received_minor)}</strong>`)}${pair("Saldo de pedidos nuevos",`<strong>${money(d.new_balance_minor)}</strong>`)}</div>
     <div class="grid2"><div class="card">${ic("cash")}<small>Efectivo</small><h2>${money(d.cash_minor)}</h2></div>
@@ -285,6 +372,71 @@ export function sales(s) {
     <div id="cash-panel">${cashPanel(s,d.cash)}</div>
     ${can(s,"services.complete")?link("Servicios realizados",path("servicios"),"scissors","outline"):""}
     <small class="center">Actualizado a las ${clock(d.updated_at,s.session.timezone)}</small>`;
+}
+
+export function salesReports(s) {
+  const d=s.data, custom=d.period==="custom";
+  const dates={day:"2-digit",month:"2-digit",year:"numeric"};
+  const range=d.from===d.to?fmt(d.from,dates):`${fmt(d.from,dates)} al ${fmt(d.to,dates)}`;
+  const expenseDate=s.session.day>=d.from && s.session.day<=d.to?s.session.day:d.to;
+  const periods=[['day','Día'],['week','Semana'],['month','Mes'],['custom','Fechas a elegir']];
+  const download=new URLSearchParams(custom?{period:d.period,from:d.from,to:d.to}:{period:d.period,date:d.date ?? d.from});
+  const peakSales=Math.max(1,...d.days.map(row=>row.contracted_minor));
+  const peakOrders=Math.max(1,...d.days.map(row=>row.new_orders));
+  return head("Reportes de ventas","wallet",path("ventas")) + form("filter-sales",`
+    <div class="labelgroup"><label for="sales-period">Periodo</label><select id="sales-period" name="period">${periods.map(([value,label])=>
+      `<option value="${value}" ${value===d.period?"selected":""}>${label}</option>`).join("")}</select></div>
+    <fieldset class="unboxed" data-report-period="anchor" ${custom?"hidden disabled":""}>
+      ${field("Fecha de referencia","date",d.date ?? d.to,"type=date required")}
+    </fieldset>
+    <fieldset class="unboxed" data-report-period="custom" ${custom?"":"hidden disabled"}>
+      <div class="grid2">${field("Desde","from",d.from,"type=date required")}${field("Hasta","to",d.to,"type=date required")}</div>
+    </fieldset>
+    ${submit("Aplicar filtros","search","outline")}`) + `
+    <p>${range}</p>
+    <div class="grid2 report-totals">
+      ${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}
+      ${kpi(money(d.expense_minor),"Gastos del periodo")}${kpi(money(d.profit_minor),"Ganancia del periodo",d.profit_minor<0?"red":"")}
+    </div>
+    <small>La ganancia es lo vendido menos los gastos del periodo: ${money(d.cash_expense_minor)} pagados con la caja (cortes autorizados) y ${money(d.book_expense_minor)} del libro de egresos.</small>
+    ${can(s,"expenses.manage") ? `<details class="card" id="expense-entry"><summary><strong>Registrar gasto</strong></summary>
+      ${form("register-expense",`<small>Lo pagado con el efectivo de la caja se anota en el corte del día, no aquí.</small>`+
+        choice("Categoría","category",d.expense_categories)+choice("Forma de pago","method",d.expense_methods)+
+        field("Concepto","concept","","maxlength=150")+
+        field("Fecha del gasto","date",expenseDate,"type=date required")+
+        field("Monto (MXN)","amount","","inputmode=decimal required")+submit("Guardar gasto","wallet","soft"))}
+    </details>` : ""}
+    <a class="btn outline" href="${apiBase}sales/period.xlsx?${esc(download)}" download>Descargar Excel</a>
+    ${d.days.length ? `<table class="period-report card">
+      <caption>Ventas y pedidos por día</caption>
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Ventas</th><th scope="col">Pedidos</th></tr></thead>
+      <tbody>${d.days.map(row=>`<tr>
+        <th scope="row"><time datetime="${esc(row.day)}">${fmt(row.day,dates)}</time></th>
+        <td>${money(row.contracted_minor)}${bar(row.contracted_minor/peakSales*100)}</td>
+        <td>${esc(row.new_orders)}${bar(row.new_orders/peakOrders*100)}</td>
+      </tr>`).join("")}</tbody>
+    </table>` : empty("Sin ventas en este periodo")}
+    <section class="stack expense-groups" aria-labelledby="expense-groups-title">
+      <h3 id="expense-groups-title">Gastos por categoría</h3>
+      ${d.expenses.map(group=>slot(`${esc(group.category)} · ${money(group.amount_minor)}`,`<div class="stack">
+        ${group.entries.map(entry=>pair(`<time datetime="${esc(entry.date)}">${fmt(entry.date,dates)}</time> · ${esc(entry.concept||"Sin concepto")} · ${esc(entry.method_label)}`,money(entry.amount_minor))).join("")}
+      </div>`)).join("") || "<p>Sin gastos del libro en este periodo.</p>"}
+      ${s.session.user.role==="admin" && d.expenses.length ? slot("Anular un gasto",form("reverse-expense",
+        `<label class="labelgroup">Gasto<select name="expense_id">${d.expenses.flatMap(group=>group.entries).map(entry=>
+          `<option value="${esc(entry.id)}">${fmt(entry.date,dates)} · ${esc(entry.category_label)} · ${esc(entry.concept||"Sin concepto")} · ${money(entry.amount_minor)}</option>`).join("")}</select></label>`+
+        field("Motivo","reason","","required maxlength=500")+submit("Anular gasto","","outline"))) : ""}
+    </section>`;
+}
+
+export function salesBalances(s) {
+  const d=s.data, canOpenOrders=can(s,"orders.read");
+  return head("Saldos pendientes por cliente","wallet",path("ventas")) +
+    kpi(money(d.balance_minor),"Saldo total pendiente") +
+    (d.clients.map(c=>slot(`${esc(c.name)} · ${money(c.balance_minor)}`, `<div class="stack">${c.orders.map(o=>{
+      const balance=pair(`<strong>${esc(o.folio)}</strong>`,money(o.balance_minor));
+      return canOpenOrders ? `<a class="card order-link" href="${path(`pedidos/${o.id}`)}" data-page>${balance}</a>`
+        : `<div class="card">${balance}</div>`;
+    }).join("")}</div>`)).join("") || empty("Sin saldos pendientes","wallet"));
 }
 
 export function services(s) {
@@ -318,11 +470,11 @@ export function profile(s) {
   return `<div class="centerstack profile-avatar"><div class="avatar large">${esc(u.name[0])}</div><h2>${esc(u.name)}</h2><small>${esc(u.roleLabel)}</small></div><hr>
     ${section("MIS FUNCIONES HABILITADAS")}${enabled.map(key=>`<div class="row">${ic("check","green")}<span>${esc(u.permissions[key])}</span></div>`).join("") || "<small>El administrador puede habilitar funciones para tu cuenta.</small>"}<hr>
     ${preferenceSlot("Preferencias de notificaciones","bell",form("preferences",`<label class="choice"><input name="notices" type="checkbox"${plus(u.notices)}>Mostrar avisos internos</label>${submit("Guardar preferencia","","soft")}`))}
-    ${preferenceSlot("Cambiar contraseña","lock",form("password",field("Contraseña actual","current","","required type=password autocomplete=current-password")+
+    ${demo ? "" : preferenceSlot("Cambiar contraseña","lock",form("password",field("Contraseña actual","current","","required type=password autocomplete=current-password")+
       field("Contraseña nueva","password","","required type=password minlength=12 maxlength=256 autocomplete=new-password")+submit("Cambiar contraseña","lock","soft")))}
-    ${preferenceSlot("Ayuda","help",`<p>Busca un pedido por folio si la cámara no está disponible. Puedes descargar el ticket antes de abrir WhatsApp.</p>`)}
-    <button type="button" data-do="logout" class="card profile-option"><span class="row">${ic("logout")}<span class="grow">Cerrar sesión</span>${ic("chevron")}</span></button>
-    ${can(s,"office.admin") ? `<a class="card order-link" href="/">Abrir NC ADMIN</a>`:""}
+    ${preferenceSlot("Ayuda","help",`<p>Busca un pedido por folio si la cámara no está disponible.${demo?"":" Puedes descargar el ticket antes de abrir WhatsApp."}</p>`)}
+    ${demo ? "" : `<button type="button" data-do="logout" class="card profile-option"><span class="row">${ic("logout")}<span class="grow">Cerrar sesión</span>${ic("chevron")}</span></button>`}
+    ${!demo && can(s,"office.admin") ? `<a class="card order-link" href="/">Abrir NC ADMIN</a>`:""}
     ${can(s,"reports.read") ? menu("wallet","Ventas y clientes","Historial y cobros",path("admin")) : ""}
     ${can(s,"settings.manage") ? settings(s) : ""}
     ${can(s,"users.manage") ? users(s) : ""}
@@ -365,15 +517,37 @@ function users(s) {
 
 export function admin(s) {
   const d = s.data;
-  return head("Ventas y clientes","wallet") + `<a class="btn ghost" href="/">Volver a NC ADMIN</a>
+  return head("Ventas y clientes","wallet") + `${demo?"":'<a class="btn ghost" href="/">Volver a NC ADMIN</a>'}
     ${dateField(d.day)}<div class="grid2">${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(money(d.received_minor),"Cobros del día")}
       ${kpi(money(d.new_balance_minor),"Saldo de pedidos nuevos")}${kpi(money(d.history.balance_minor),"Cartera por cobrar")}</div>
     ${s.session.user.role==="admin"?link("Finanzas",path("finanzas")+"?date="+d.day,"wallet","outline"):""}
     ${link("Ver movimientos y corte",path("ventas")+"?date="+d.day,"wallet","outline")}
+    ${can(s,"sales.read") ? link("Saldos pendientes",path("ventas/saldos"),"wallet","outline") : ""}
     ${link("Ver producción",path("servicios")+"?date="+d.day,"scissors","outline")}
+    ${can(s,"reports.read") ? link("Bitácora",path("admin/bitacora"),"clipboard","outline") : ""}
     ${form("admin-search",field("Buscar cliente","client_term",s.query.q??"","maxlength=100 placeholder='Nombre o celular'")+submit("Buscar","search","outline"))}
     ${d.clients.map(c=>action(esc(c.name)+" · "+esc(c.phone),"client-account","user","outline",`data-id="${c.id}"`)).join("")}
     ${d.account ? clientView(s,d.account) : ""}`;
+}
+
+export function audit(s) {
+  const {entries,more}=s.data;
+  const page=Number(s.query.page??1);
+  const actionNames={created:"Pedido creado",stage:"Cambio de etapa",paid:"Cobro registrado"};
+  const orderLink=can(s,"orders.read");
+  return head("Bitácora","clipboard",path("admin")) + (entries.length
+    ? `<section class="stack" aria-label="Acciones registradas">${entries.map(entry=>{
+      const folio=esc(entry.folio);
+      const stage=entry.state && ({ironing:"Planchado",review:"Revisión"}[entry.state] ?? statusText({state:entry.state}));
+      return `<article class="card"><h3>${esc(actionNames[entry.action]??entry.action)}</h3>
+        <small>Por ${esc(entry.actor)}</small>
+        <time datetime="${esc(entry.occurred_at)}">${stamp(entry.occurred_at,s.session.timezone,{dateStyle:"short",timeStyle:"short"})}</time>
+        ${orderLink ? `<a href="${path(`pedidos/${esc(entry.order_id)}`)}" data-page>${folio}</a>` : `<span>${folio}</span>`}
+        ${stage ? `<small>${esc(stage)}</small>` : ""}</article>`;
+    }).join("")}</section>` : empty("Sin acciones registradas","clipboard")) +
+    (page>1 || more ? `<nav class="row actions" aria-label="Paginación de bitácora">
+      ${page>1 ? link("Anterior",path("admin/bitacora")+"?page="+(page-1),"","outline") : ""}
+      ${more ? link("Siguiente",path("admin/bitacora")+"?page="+(page+1),"","outline") : ""}</nav>` : "");
 }
 
 function clientView(s,c) {
@@ -388,18 +562,18 @@ function clientView(s,c) {
 export function ticket(t, s) {
   return head("Nota de servicio","",path(`pedidos/${t.order_id}`)) + `<div class="ticket" id="ticket">
     <div class="centerstack">${ic("scissors","lg")}<h1>Nancy Couture</h1><small>D E S D E  1 9 9 6</small>
-    <strong>${t.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO"}</strong><small>Folio ${esc(t.folio)} · V${t.version}</small></div><hr>
+    <strong>${demo?"DEMO · ":""}${t.kind==="payment"?"COMPROBANTE DE COBRO":"NOTA DE SERVICIO"}</strong><small>Folio ${esc(t.folio)} · V${t.version}</small></div><hr>
     <p><strong>Cliente:</strong> ${esc(t.name)}</p><p><strong>Celular:</strong> ${esc(t.phone)}</p>
     <p><strong>Recepción:</strong> ${stamp(t.received_at,s.session.timezone,{dateStyle:"short"})} · ${t.garments} prendas</p><hr>
     <table><thead><tr><th>Cant.</th><th>Servicio</th><th>P.U.</th><th>Total</th></tr></thead>
-      <tbody>${t.items.map(l=>`<tr><td>${l.quantity}</td><td>${esc(l.description)}</td><td>${money(l.unit_minor)}</td><td>${money(l.quantity*l.unit_minor)}</td></tr>`).join("")}</tbody></table><hr>
+      <tbody>${t.items.map(l=>`<tr><td>${l.quantity}</td><td>${esc(l.description)}${l.notes ? `<br><small>${esc(l.notes)}</small>` : ""}</td><td>${money(l.unit_minor)}</td><td>${money(l.quantity*l.unit_minor)}</td></tr>`).join("")}</tbody></table><hr>
     ${pair("Total",`<strong>${money(t.total_minor)}</strong>`)}${pair("Pagado",money(t.paid_minor))}
     ${t.payments.length ? `<small>${t.payments.map(p=>`${p.method==="cash"?"Efectivo":"Transferencia"} ${money(p.amount_minor)}`).join(" · ")}</small>`:""}
     ${pair("Saldo pendiente",`<strong>${money(t.balance_minor)}</strong>`)}
     <div class="card soft centerstack"><small>FECHA DE ENTREGA</small><h3>${esc(t.due_local.slice(0,10))}</h3><strong>${esc(t.due_local.slice(11,16))}</strong></div>
     <div class="qr-placeholder"><canvas id="ticket-qr" aria-label="QR del pedido"></canvas></div>
     <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
-    ${action("Descargar ticket","download-ticket","image","soft")}${action("Compartir por WhatsApp","share-ticket","","outline")}
+    ${action("Descargar ticket","download-ticket","image","soft")}${demo?"":action("Compartir por WhatsApp","share-ticket","","outline")}
     ${link("Volver al inicio",base,"house","ghost")}`;
 }
 
@@ -412,22 +586,17 @@ export function finance(s) {
     '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
     kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
     kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
-    kpi(money(d.external_expenses_minor),"Egresos externos")+kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
-    '<small>Flujo parcial: cobros menos gastos autorizados de caja y egresos externos registrados. No es utilidad ni incluye todos los egresos. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
-    (d.budget?'<h3>Presupuesto mensual</h3><small>'+esc(d.budget.month)+' · Real acumulado al '+esc(last)+'. Los gastos pendientes no se incluyen; las ventas históricas todavía no están integradas.</small>'+(d.budget.configured?d.budget.lines.map(v=>'<div class="card">'+pair(esc(v.label),money(v.actual_minor))+pair("Presupuesto",money(v.planned_minor))+pair("Real menos presupuesto",money(v.variance_minor))+'<small>Avance: '+(v.planned_minor?Math.round(v.actual_minor/v.planned_minor*100)+"%":"Sin base de comparación")+'</small></div>').join(""):empty("Sin presupuesto registrado"))+slot("Editar presupuesto",form("finance-budget",hidden("month",d.budget.month)+hidden("version",d.budget.version)+field("Meta de ventas","budget_sales",(d.budget.sales_minor??0)/100,"inputmode=decimal required")+field("Gastos de caja","budget_cash",(d.budget.cash_expenses_minor??0)/100,"inputmode=decimal required")+Object.entries(d.expense_categories).map(([k,v])=>field(v,"budget_"+k,(d.budget.external_categories?.[k]??0)/100,"inputmode=decimal required")).join("")+submit("Guardar presupuesto","","soft"))):'<small>Para consultar el presupuesto, selecciona desde el día 1 hasta una fecha del mismo mes.</small>')+
+    kpi(money(d.book_expenses_minor),"Libro de egresos (fuera de caja)")+kpi(money(d.net_recorded_minor),"Flujo parcial registrado")+
+    kpi(money(d.withdrawals_minor),"Retiros registrados")+'</div>'+
+    '<small>Flujo parcial: cobros menos gastos autorizados de caja y menos el libro de egresos. No es utilidad. Retiros no se consideran gastos automáticamente. Cartera actual: '+money(d.balance_minor)+'</small>'+
     '<h3>Indicadores de actividad</h3><div class="grid2">'+kpi(d.indicators.orders_count,"Pedidos")+kpi(d.indicators.clients_count,"Clientes únicos")+kpi(d.indicators.repeat_clients_count,"Clientes con varios pedidos")+kpi(d.indicators.average_ticket_minor===null?"Sin pedidos":money(d.indicators.average_ticket_minor),"Ticket promedio")+kpi(money(d.indicators.average_daily_sales_minor),"Venta por día calendario")+kpi(money(d.indicators.recorded_expenses_minor),"Gastos registrados")+kpi(d.indicators.active_sales_days+"/"+d.indicators.calendar_days,"Días con pedidos")+kpi(d.indicators.approved_cuts,"Cortes autorizados")+kpi(d.indicators.pending_cuts,"Cortes por revisar")+kpi(d.indicators.days_without_cut,"Días sin corte")+'</div><small>Solo actividad registrada. Incluye días calendario sin actividad; un día sin corte no implica incumplimiento. Los clientes con varios pedidos se cuentan dentro del periodo seleccionado. No representa utilidad.</small>'+
-    '<h3>Egresos externos al taller</h3>'+
-    form("finance-expense",field("Fecha de pago","expense_day",last,"type=date required")+
-    '<label class="labelgroup">Categoría<select name="category">'+Object.entries(d.expense_categories).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("")+'</select></label>'+
-    field("Concepto","concept","","required maxlength=150")+field("Importe pagado","amount","","inputmode=decimal required")+
-    '<label class="labelgroup">Medio<select name="method">'+Object.entries(d.expense_methods).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join("")+'</select></label>'+
-    '<label><input type="checkbox" name="outside_cash" required> No salió de la caja del taller ni está incluido en un corte.</label>'+submit("Registrar egreso","","soft"))+
-    d.category_totals.map(v=>pair(esc(v.category),money(v.amount_minor))).join("")+
-    d.external_expenses.map(v=>'<div class="card">'+pair(esc(v.concept),money(v.amount_minor))+'<small>'+esc(v.business_day)+' · '+esc(d.expense_categories[v.category])+' · '+esc(d.expense_methods[v.method])+'</small>'+(v.reversed_at?'<small>Anulado: '+esc(v.reverse_reason)+'</small>':form("finance-reverse",hidden("id",v.id)+field("Motivo de anulación","reason","","required maxlength=500")+submit("Anular egreso","","outline")))+'</div>').join("")+
+    (d.budget?'<h3>Presupuesto mensual</h3><small>'+esc(d.budget.month)+' · Real acumulado al '+esc(last)+'. Los gastos pendientes no se incluyen.</small>'+(d.budget.configured?d.budget.lines.map(v=>'<div class="card">'+pair(esc(v.label),money(v.actual_minor))+pair("Presupuesto",money(v.planned_minor))+pair("Real menos presupuesto",money(v.variance_minor))+'<small>Avance: '+(v.planned_minor?Math.round(v.actual_minor/v.planned_minor*100)+"%":"Sin base de comparación")+'</small></div>').join(""):empty("Sin presupuesto registrado"))+slot("Editar presupuesto",form("finance-budget",hidden("month",d.budget.month)+hidden("version",d.budget.version)+field("Meta de ventas","budget_sales",((d.budget.sales_minor??0)/100).toFixed(2),"inputmode=decimal required")+field("Gastos de caja","budget_cash",((d.budget.cash_expenses_minor??0)/100).toFixed(2),"inputmode=decimal required")+Object.entries(d.expense_categories).map(([k,v])=>field(v+" (libro de egresos)","budget_"+k,((d.budget.book_categories?.[k]??0)/100).toFixed(2),"inputmode=decimal required")).join("")+submit("Guardar presupuesto","","soft"))):'<small>Para consultar el presupuesto, selecciona desde el día 1 hasta una fecha del mismo mes.</small>')+
+    '<h3>Libro de egresos</h3>'+(d.book_expenses.map(g=>'<div class="card">'+pair(esc(g.category_label)+' · '+esc(g.concept||"Sin concepto"),money(g.amount_minor))+
+    '<small>'+esc(g.date)+' · '+esc(g.method_label)+(g.reversed?' · Anulado: '+esc(g.reverse_reason):'')+'</small></div>').join("")||empty("Sin egresos fuera de caja"))+
     '<h3>Gastos autorizados por concepto</h3>'+
     (d.concepts.map(g=>'<div class="card">'+pair(esc(g.concept),money(g.amount_minor))+'<small>'+g.count+' registros</small></div>').join("")||empty("Sin gastos desglosados autorizados"))+
     '<h3>Resumen diario</h3>'+d.days.slice().reverse().map(v=>'<div class="card">'+pair(esc(v.day),esc(labels[v.status]))+
-    pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Egresos externos",money(v.external_expenses_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
+    pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
     pair("Diferencia de corte",v.difference_minor===null?"Pendiente":money(v.difference_minor))+
     link("Ver corte",path("ventas")+"?date="+v.day,"calc","outline")+'</div>').join("");
 }
