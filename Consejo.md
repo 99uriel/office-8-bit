@@ -300,3 +300,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Las 94 pruebas registraron un fallo: la séptima inicialización ficticia recibió HTTP 429 porque el limitador de intentos persistía entre pruebas independientes. Aislé el diccionario del limitador únicamente en las pruebas; la protección de producción permanece intacta. Eliminé una importación no utilizada. Pendiente confirmar la nueva ejecución.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Un solo libro de egresos
+**Mensaje:** Uriel aprobó no tener tres registros de gastos. Propuesta en [docs/propuesta-libro-egresos.md](docs/propuesta-libro-egresos.md): lo pagado con efectivo de caja se anota solo en el corte; todo lo demás, solo en `expenses` (PR #47), ampliada con forma de pago, concepto y anulación. El #26 se rehace sin `external_expenses`; después se ajustan el #29 y el #30. El #24 no cambia. El #45 (Wi-Fi) queda en pausa mientras Uriel evalúa otra forma de conexión.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí (gastos ya capturados, ganancia del reporte y quién implementa)
