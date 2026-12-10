@@ -134,7 +134,7 @@ class OperativoTests(unittest.TestCase):
         example_orders = self.success(self.admin, demo + "orders")["orders"]
         self.assertTrue(example_orders)
         examples = [self.success(self.admin, demo + f"orders/{order['id']}") for order in example_orders]
-        self.assertTrue(any(order["measurements"] for order in examples))
+        self.assertTrue(any(unit["notes"] for order in examples for unit in order["units"]))
         self.assertFalse(store.DB_PATH.exists())
         self.assertEqual(self.admin.request("orders")[0], 401)
 
@@ -629,72 +629,112 @@ class OperativoTests(unittest.TestCase):
                       "overrides": {"expenses.manage": False}})
         self.assertEqual(operator.request(endpoint, {**data, "request_key": "gasto-permiso-revocado"})[0], 403)
 
-    def test_las_medidas_del_cliente_se_reutilizan_sin_cambiar_pedidos_anteriores(self):
+    def test_la_especificacion_del_servicio_llega_al_trabajo_y_al_ticket(self):
         self.bootstrap()
-        initial = "Cintura: 72 cm\nLargo: 92 cm"
-        modified = "Cintura: 74 cm\nLargo: 92 cm"
-        user = {"name": "Dirección de prueba", "username": "operadora", "password": "Clave ficticia taller 890",
-                "role": "nancy", "overrides": {}}
-        user_id = self.success(self.admin, "users", user)["id"]
-        operator = Session(self.origin)
-        self.success(operator, "login", {"username": user["username"], "password": user["password"]})
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
         payload = {
-            "client": {"name": "Cliente de Prueba", "phone": "8120000023", "measurements": initial},
-            "garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
+            "client": {"name": "Cliente de Prueba", "phone": "8120000023"}, "garments": ["Pantalón"],
+            "items": [{"description": "Bastilla", "quantity": 1, "unit_minor": 12000, "notes": "Subir 3 cm"},
+                      {"description": "Ajuste de ancho", "quantity": 1, "unit_minor": 15000, "notes": "2 dedos"}],
             "due_local": due, "schedule_reason": "Horario de prueba",
-            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "medidas-primer-pedido",
+            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "especificacion-servicio",
         }
-        first = self.success(operator, "orders", payload)
-        client_path = f"clients/{first['client_id']}"
-        measurements_path = client_path + "/measurements"
-        self.assertEqual(first["measurements"], initial)
-        self.assertEqual(operator.request(client_path)[0], 403)
-        profile = self.success(operator, measurements_path)
-        self.assertEqual((profile["id"], profile["name"], profile["phone"], profile["measurements"]),
-                         (first["client_id"], "Cliente de Prueba", "8120000023", initial))
+        too_long = {**payload, "items": [{**payload["items"][0], "notes": "x" * 501}], "request_key": "especificacion-larga"}
+        self.assertEqual(self.admin.request("orders", too_long)[0], 400)
+        order = self.success(self.admin, "orders", payload)
+        detail = self.success(self.admin, f"orders/{order['id']}")
+        self.assertEqual(sorted(unit["notes"] for unit in detail["units"]), ["2 dedos", "Subir 3 cm"])
+        self.assertNotIn("measurements", detail)
+        ticket = self.success(self.admin, f"orders/{order['id']}/tickets", {"kind": "order"})
+        self.assertEqual([(item["description"], item["notes"]) for item in ticket["items"]],
+                         [("Bastilla", "Subir 3 cm"), ("Ajuste de ancho", "2 dedos")])
+        self.assertEqual(self.admin.request(f"clients/{order['client_id']}/measurements")[0], 404)
 
-        repeat = {**payload, "client": {"id": first["client_id"]}, "request_key": "medidas-segundo-pedido"}
-        second = self.success(operator, "orders", repeat)
-        self.assertEqual(second["measurements"], initial)
-
-        change = {"updated_at": profile["updated_at"], "measurements": modified}
-        self.assertEqual(operator.request(measurements_path, {**change, "measurements": "x" * 1201})[0], 400)
-        self.assertEqual(self.success(operator, measurements_path, change)["measurements"], modified)
-        self.assertEqual(operator.request(measurements_path, change)[0], 409)
-        third = self.success(operator, "orders", {**repeat, "request_key": "medidas-tercer-pedido"})
-        self.assertEqual(third["measurements"], modified)
-        self.assertEqual(self.success(self.admin, client_path)["measurements"], modified)
-        for order in (first, second):
-            self.assertEqual(self.success(operator, f"orders/{order['id']}")["measurements"], initial)
-
-        self.success(self.admin, f"users/{user_id}",
-                     {**user, "password": "", "overrides": {"clients.search": False}})
-        self.assertEqual(operator.request(measurements_path)[0], 403)
-        self.assertNotIn("measurements", self.success(operator, f"orders/{third['id']}"))
-
-    def test_la_migracion_de_medidas_conserva_los_pedidos_previos(self):
+    def test_los_cajones_de_medidas_se_retiran_solo_si_estan_vacios(self):
         self.bootstrap()
-        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
-        order = self.success(self.admin, "orders", {
-            "client": {"name": "Cliente de Prueba", "phone": "8120000023"}, "garments": ["Vestido"],
-            "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 12345}],
-            "due_local": due, "schedule_reason": "Horario de prueba",
-            "payment": {"kind": "pending", "amount_minor": 0}, "request_key": "medidas-pedido-anterior",
-        })
-        with store.database(write=True) as db:
-            db.execute("DROP TABLE order_measurements")
-            db.execute("DROP TABLE client_measurements")
-            db.execute("PRAGMA user_version=1")
-
-        path = f"clients/{order['client_id']}/measurements"
-        profile = self.success(self.admin, path)
-        self.assertEqual(profile["measurements"], "")
-        self.success(self.admin, path, {"updated_at": profile["updated_at"], "measurements": "Largo: 92 cm"})
-        original = self.success(self.admin, f"orders/{order['id']}")
-        self.assertEqual((original["folio"], original["measurements"]), (order["folio"], ""))
+        tables = "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '%measurements'"
         with store.database() as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute(tables).fetchall(), [])
+        with store.database(write=True) as db:
+            db.execute("CREATE TABLE client_measurements(client_id INTEGER PRIMARY KEY, measurements TEXT)")
+            db.execute("CREATE TABLE order_measurements(order_id INTEGER PRIMARY KEY, measurements TEXT)")
+            db.execute("INSERT INTO client_measurements VALUES(1,'Dato de prueba')")
+        with store.database() as db:
+            self.assertEqual(sorted(row[0] for row in db.execute(tables)), ["client_measurements"])
+            self.assertEqual(db.execute("SELECT measurements FROM client_measurements").fetchone()[0], "Dato de prueba")
+
+    def test_los_avisos_por_whatsapp_se_arman_y_se_registran_una_vez(self):
+        self.bootstrap()
+        due = datetime.combine(store.local_now().date() + timedelta(days=1), datetime.min.time()).replace(hour=16)
+        base = {"garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 10000}],
+                "due_local": due.isoformat(timespec="minutes"), "schedule_reason": "Horario de prueba"}
+        order = self.success(self.admin, "orders", {
+            **base, "client": {"name": "Clienta de Prueba", "phone": "8120000099"},
+            "payment": {"kind": "advance", "amount_minor": 4000, "method": "cash"}, "request_key": "aviso-pedido-001"})
+        empty = {"ready": [], "balance": [], "reminder_days": 7}
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        def set_state(order_id, state):
+            with store.database(write=True) as db:
+                db.execute("UPDATE orders SET state=? WHERE id=?", (state, order_id))
+
+        set_state(order["id"], "ready")
+        queue = self.success(self.admin, "messages")
+        self.assertEqual([(m["id"], m["kind"], m["phone"], m["balance_minor"]) for m in queue["ready"]],
+                         [(order["id"], "ready", "8120000099", 6000)])
+        self.assertEqual(queue["ready"][0]["text"],
+                         f"Hola, Clienta de Prueba. Tu pedido {order['folio']} de Nancy Couture ya está listo para "
+                         "recoger. Saldo por liquidar: $60.00 MXN. Te esperamos en el taller.")
+        self.assertEqual(self.success(self.admin, "home")["metrics"]["messages"], 1)
+
+        self.success(self.admin, "users", {"name": "Planchado de prueba", "username": "planchado",
+                                           "password": "Clave ficticia taller 123", "role": "planchado",
+                                           "overrides": {}})
+        operator = Session(self.origin)
+        self.success(operator, "login", {"username": "planchado", "password": "Clave ficticia taller 123"})
+        self.assertEqual(operator.request("messages")[0], 403)
+        self.assertNotIn("messages", self.success(operator, "home")["metrics"])
+
+        sent = {"order_id": order["id"], "kind": "ready", "request_key": "aviso-listo-0001"}
+        self.assertEqual(operator.request("messages", sent)[0], 403)
+        first = self.success(self.admin, "messages", sent)
+        self.assertEqual(self.success(self.admin, "messages", sent)["id"], first["id"])
+        self.assertEqual(self.admin.request("messages", {**sent, "request_key": "aviso-listo-0002"})[0], 409)
+        self.assertEqual(self.admin.request("messages", {**sent, "kind": "balance",
+                                                         "request_key": "aviso-saldo-0001"})[0], 409)
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+        detail = self.success(self.admin, f"orders/{order['id']}")
+        self.assertEqual([(m["label"], m["actor"]) for m in detail["messages"]], [("Pedido listo", "Uriel")])
+
+        # Entregado con saldo: el recordatorio llega cuando pasan 7 días desde el último aviso.
+        set_state(order["id"], "delivered")
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+        with store.database(write=True) as db:
+            db.execute("UPDATE client_messages SET sent_at=?",
+                       (store.utc_stamp(datetime.now(store.UTC) - timedelta(days=8)),))
+        queue = self.success(self.admin, "messages")
+        self.assertEqual([(m["id"], m["kind"]) for m in queue["balance"]], [(order["id"], "balance")])
+        self.assertIn("tiene un saldo pendiente de $60.00 MXN", queue["balance"][0]["text"])
+        self.success(self.admin, "messages", {"order_id": order["id"], "kind": "balance",
+                                              "request_key": "aviso-saldo-0002"})
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        # Un pedido entregado con adeudo que nunca recibió aviso aparece de inmediato; uno liquidado no.
+        second = self.success(self.admin, "orders", {
+            **base, "client": {"id": order["client_id"]}, "payment": {"kind": "pending", "amount_minor": 0},
+            "request_key": "aviso-pedido-002"})
+        set_state(second["id"], "delivered")
+        self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [second["id"]])
+        with store.database(write=True) as db:
+            db.execute("""INSERT INTO payments(order_id,amount_minor,method,kind,received_at,received_by,
+                          request_key,request_hash) VALUES(?,10000,'cash','settlement',?,1,'pago-aviso-0001','x')""",
+                       (second["id"], store.utc_stamp()))
+        self.assertEqual(self.success(self.admin, "messages"), empty)
+
+        # Una base de datos anterior, sin el cajón de avisos, lo recibe sin perder los pedidos.
+        with store.database(write=True) as db:
+            db.execute("DROP TABLE client_messages")
+        self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [order["id"]])
 
     def test_login_con_hash_corrupto_responde_401(self):
         self.assertFalse(store.verify_password("lo que sea", "sin-formato"))

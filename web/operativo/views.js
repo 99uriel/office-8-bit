@@ -68,7 +68,7 @@ const hidden = (name, value) => `<input name="${name}" type="hidden" value="${es
 export const can = (s, permission) => Boolean(s.session?.user?.permissions[permission]);
 
 export function auth(session) {
-  if (demo) return brand() + `<div class="card"><h2>Modo demo</h2><p>Practica con pedidos, clientas y medidas de ejemplo.</p>
+  if (demo) return brand() + `<div class="card"><h2>Modo demo</h2><p>Practica con pedidos y clientas de ejemplo.</p>
     ${form("start-demo",submit("Comenzar práctica","scissors"))}</div>`;
   const setup = session.setup;
   return brand("NC OPERATIVO · DESDE 1996") + `<div class="card"><h2>${setup ? "Crear cuenta administradora" : "Iniciar sesión"}</h2>${form(setup ? "setup" : "login",
@@ -98,6 +98,7 @@ export function home(s) {
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
     ${can(s,"sales.read") ? menu("wallet","Ventas del día","Ventas y cobros registrados",path("ventas")) : ""}
     ${can(s,"notifications.read") ? menu("bell","Notificaciones",`${data.unread ?? 0} avisos pendientes`,path("notificaciones")) : ""}
+    ${can(s,"messages.send") ? menu("phone","Avisos a clientas",`${data.messages ?? 0} por enviar por WhatsApp`,path("avisos")) : ""}
     ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }
@@ -107,18 +108,30 @@ export function ready(s) {
     `<ul class="pickup-list" id="ready-orders" role="list" aria-live="polite">${readyOrders(s.data.orders)}</ul>`;
 }
 
+export function messages(s) {
+  const d=s.data;
+  const card=m=>`<div class="card stack" data-message="${esc(m.id)}">
+    <div class="row between"><strong>${esc(m.name)}</strong><a href="${path("pedidos/"+m.id)}" data-page>${esc(m.folio)}</a></div>
+    ${m.balance_minor>0 ? pair("Saldo",money(m.balance_minor)) : ""}
+    ${m.last_sent ? `<small>Último aviso: ${esc(stamp(m.last_sent,s.session.timezone,{day:"2-digit",month:"short"}))}</small>` : ""}
+    <small>${esc(m.text)}</small>
+    ${demo ? "<small>En modo demo no se abre WhatsApp.</small>" :
+      `<a class="btn outline" href="https://wa.me/52${esc(m.phone)}?text=${encodeURIComponent(m.text)}" target="_blank" rel="noopener noreferrer">${ic("phone")}Abrir WhatsApp</a>`}
+    ${form("message-sent",`<input type="hidden" name="order_id" value="${esc(m.id)}"><input type="hidden" name="kind" value="${esc(m.kind)}">`+
+      submit("Marcar como enviado","check","soft"))}
+  </div>`;
+  return head("Avisos a clientas","phone") +
+    `<small>La app arma la lista; tú revisas el mensaje en WhatsApp y lo envías. Después márcalo como enviado para que no se repita.</small>
+    <h3>Pedidos listos para recoger</h3>${d.ready.map(card).join("") || empty("No hay avisos de pedido listo por enviar","check")}
+    <h3>Saldos pendientes</h3>${d.balance.map(card).join("") || empty("No hay recordatorios de saldo por enviar","check")}
+    <small>Los saldos se recuerdan a quien ya recogió con adeudo o tiene su pedido listo, cada ${esc(d.reminder_days)} días hasta que liquide.</small>`;
+}
+
 export function readyOrders(orders) {
   return orders.map(order=>`<li class="card"><strong>${esc(order.folio)}</strong><span>${esc(order.name)}</span></li>`).join("")
     || '<li class="pickup-empty">No hay pedidos listos para recoger.</li>';
 }
 
-const measurementsField = (value, readOnly = false) =>
-  `<div class="labelgroup"><label for="client-measurements">Medidas de la clienta</label>
-    <textarea id="client-measurements" name="measurements" maxlength="1200" rows="3"
-      ${readOnly ? 'readonly placeholder="Sin medidas registradas"' : 'placeholder="Ej. Cintura 72 cm"'}>${esc(value)}</textarea></div>`;
-const measurementsReadout = (title, value) => value
-  ? `<div class="card"><strong>${title}</strong><p>${value.split("\n").map(esc).join("<br>")}</p></div>`
-  : "";
 
 export function sale(s) {
   const d=s.draft, sum=total(d), paid=d.kind==="complete" ? sum : d.kind==="advance" ? cents(d.advance) ?? 0 : 0;
@@ -128,14 +141,13 @@ export function sale(s) {
       <div class="labelgroup"><label for="client-phone">Celular</label><div class="row">${ic("phone")}<input id="client-phone" name="client_phone" inputmode="tel" value="${esc(d.client_phone)}" required maxlength="35"></div><div id="suggest-phone" class="stack"></div></div>
       <div id="client-selection" class="notice" ${d.client_id ? "" : "hidden"}>Cliente vinculado</div>
       <label class="choice" ${d.duplicate ? "" : "hidden"}><input type="checkbox" name="confirm_new"${plus(d.confirm_new)}>Registrar como una persona distinta</label>
-      ${measurementsField(d.measurements,d.client_id!==null && !can(s,"clients.update"))}
-      ${d.client_id!==null && can(s,"clients.update") ? action("Guardar medidas en la ficha","save-measurements","","outline") : ""}
       <hr>${section("SERVICIOS SOLICITADOS")}
       <div class="stack" id="lines">${d.lines.map((l,i) => `<div class="card line-card">
         ${pair(`<strong>Servicio ${i+1}</strong>`,`<button class="iconbutton" type="button" data-do="remove-line" data-id="${i}" aria-label="Eliminar servicio ${i+1}" ${d.lines.length===1?"disabled":""}>${ic("trash")}</button>`)}
         ${field("Descripción",`line_${i}_d`,l.d,`required maxlength=160 list=service-catalog`)}
         <div class="grid2">${field("Cantidad",`line_${i}_q`,l.q,"type=number min=1 max=100 required")}
           ${field("Precio unitario",`line_${i}_p`,l.p,"inputmode=decimal required")}</div>
+        ${field("Especificación (opcional)",`line_${i}_n`,l.n??"",'maxlength=500 placeholder="Ej. subir 3 cm · ajustar 2 dedos"')}
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
       <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}"></option>`).join("")}</datalist>
       ${action("Agregar servicio","add-line","plus","outline")}
@@ -206,7 +218,8 @@ function whatsappTemplates(s, o) {
     ${o.state==="ready" ? messageLink("Pedido listo",`Ya puedes recoger ${order}. La entrega está programada para el ${date}.`) : ""}
     ${messageLink("Recordar entrega",`Te recordamos que la entrega de ${order} está programada ${when}.`)}
     ${o.balance_minor>0 ? messageLink("Recordar saldo",`El saldo de ${order} es de ${money(o.balance_minor)} MXN. La entrega está programada para el ${date}.`) : ""}
-    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small></div>`);
+    <small>WhatsApp abre el mensaje para que lo revises y lo envíes.</small>
+    ${o.messages?.length ? `<strong>Avisos enviados</strong>${o.messages.map(m=>`<small>${esc(m.label)} · ${esc(stamp(m.sent_at,s.session.timezone,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}))} · ${esc(m.actor)}</small>`).join("")}` : ""}</div>`);
 }
 
 export function detail(s) {
@@ -224,7 +237,6 @@ export function detail(s) {
     ${pair("<small>Producción</small>",status(o))}</div>
     ${o.state==="ironing" ? "<small>Planchado</small>" : ""}
     ${o.state==="pending" && can(s,"orders.change") ? form("stage",hidden("state","work")+submit("Empezar costura","scissors")) : ""}
-    ${measurementsReadout("Medidas del pedido",o.measurements)}
     ${!demo && !closed && can(s,"clients.search") ? whatsappTemplates(s,o) : ""}
     ${o.notes ? `<small>${esc(o.notes)}</small>` : ""}
     ${pair("<strong>Avance del trabajo</strong>",`<small>${done+(review?1:0)}/${o.units.length+1}</small>`)}
@@ -530,12 +542,11 @@ export function audit(s) {
 
 function clientView(s,c) {
   return `<div class="card"><h3>${esc(c.name)}</h3><small>${esc(c.phone)}</small>
-    ${measurementsReadout("Medidas vigentes",c.measurements)}
     ${c.orders.map(o=>`<a class="order-link card" href="${path(`pedidos/${o.id}`)}" data-page>${pair(`<strong>${esc(o.folio)}</strong>`,status(o))}
       <small>Total ${money(o.total_minor)} · pagado ${money(o.paid_minor)} · saldo ${money(o.balance_minor)}</small></a>`).join("")}
     ${can(s,"clients.update") ? slot("Editar cliente",form("edit-client",hidden("id",c.id)+hidden("updated_at",c.updated_at)+
       field("Nombre","name",c.name,"required maxlength=120")+field("Celular","phone",c.phone,"required maxlength=35 inputmode=tel")+
-      measurementsField(c.measurements)+submit("Guardar ficha","","soft"))) : ""}</div>`;
+      submit("Guardar ficha","","soft"))) : ""}</div>`;
 }
 
 export function ticket(t, s) {
@@ -545,7 +556,7 @@ export function ticket(t, s) {
     <p><strong>Cliente:</strong> ${esc(t.name)}</p><p><strong>Celular:</strong> ${esc(t.phone)}</p>
     <p><strong>Recepción:</strong> ${stamp(t.received_at,s.session.timezone,{dateStyle:"short"})} · ${t.garments} prendas</p><hr>
     <table><thead><tr><th>Cant.</th><th>Servicio</th><th>P.U.</th><th>Total</th></tr></thead>
-      <tbody>${t.items.map(l=>`<tr><td>${l.quantity}</td><td>${esc(l.description)}</td><td>${money(l.unit_minor)}</td><td>${money(l.quantity*l.unit_minor)}</td></tr>`).join("")}</tbody></table><hr>
+      <tbody>${t.items.map(l=>`<tr><td>${l.quantity}</td><td>${esc(l.description)}${l.notes ? `<br><small>${esc(l.notes)}</small>` : ""}</td><td>${money(l.unit_minor)}</td><td>${money(l.quantity*l.unit_minor)}</td></tr>`).join("")}</tbody></table><hr>
     ${pair("Total",`<strong>${money(t.total_minor)}</strong>`)}${pair("Pagado",money(t.paid_minor))}
     ${t.payments.length ? `<small>${t.payments.map(p=>`${p.method==="cash"?"Efectivo":"Transferencia"} ${money(p.amount_minor)}`).join(" · ")}</small>`:""}
     ${pair("Saldo pendiente",`<strong>${money(t.balance_minor)}</strong>`)}

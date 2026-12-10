@@ -22,7 +22,7 @@ Si Python para Windows carece de la zona configurada, instala el paquete gratuit
 
 ## Practicar en modo demo
 
-Pulsa **Modo demo** desde Inicio o al entrar a NC Operativo. El aviso **DEMO** permanece visible. Puedes usar los pedidos, clientas y medidas de ejemplo y registrar movimientos de práctica. **Salir de demo** vuelve a tus datos de trabajo y conserva tu sesión habitual si sigue vigente. Los cambios de práctica viven en una base temporal y se descartan al cerrar el servidor de la oficina.
+Pulsa **Modo demo** desde Inicio o al entrar a NC Operativo. El aviso **DEMO** permanece visible. Puedes usar los pedidos y clientas de ejemplo y registrar movimientos de práctica. **Salir de demo** vuelve a tus datos de trabajo y conserva tu sesión habitual si sigue vigente. Los cambios de práctica viven en una base temporal y se descartan al cerrar el servidor de la oficina.
 
 ## Acceso desde el celular
 
@@ -36,11 +36,11 @@ python server.py --nc-origen 'https://192.168.1.50:8443' --nc-ip '192.168.1.50' 
 
 En el celular, abre la ruta `/operativo` de ese origen. La cámara y la linterna necesitan permisos y hardware compatibles. La galería y la búsqueda por folio también llevan al pedido. La app incluye un manifiesto y un aviso de desconexión sin guardar fichas en caché. Los avisos internos se generan al consultar Inicio o Notificaciones. La PC y el servidor deben estar encendidos.
 
-## Medidas de la clienta
+## Especificación de cada servicio
 
-En **Nuevo pedido**, puedes capturar las medidas al registrar una clienta nueva. Escribe el nombre de cada medida y la unidad que usa el taller, por ejemplo, «Cintura 72 cm». Si la clienta ya existe, selecciónala en las sugerencias por nombre o teléfono para traer las medidas de su ficha. Si necesitas actualizarlas, usa **Guardar medidas en la ficha** antes de registrar el pedido.
+El taller hace arreglos, no confección, así que NC Operativo ya no guarda medidas de la clienta. Para aclarar qué se hará, cada servicio de **Nuevo pedido** tiene el campo opcional **Especificación**, por ejemplo, «Bastilla · subir 3 cm» o «Ajuste de ancho · 2 dedos» (hasta 500 caracteres). La especificación aparece en las unidades de trabajo del pedido y debajo del servicio en el ticket. Es una nota de control interno, no un dato de la ficha de la clienta.
 
-Cada pedido guarda una copia de las medidas vigentes al crearlo. Los cambios posteriores en la ficha se aplican a pedidos futuros. Desde **Ventas y clientes** también puedes consultar y editar la ficha con los permisos correspondientes.
+Si una base anterior tenía los cajones de medidas vacíos, se borran solos al abrir el servidor. Si tuvieran datos, se conservan sin usarse para no perder nada.
 
 ## Entregas al abrir
 
@@ -75,6 +75,10 @@ En **Reportes por periodo**, abre **Registrar gasto** y captura su categoría, f
 ## Saldos por clienta
 
 Desde **Ventas del día**, abre **Saldos pendientes**. Cada ficha agrupa los pedidos con saldo y permite consultar el folio y el importe pendiente de cada uno. Un pedido entregado con saldo sigue apareciendo hasta que se liquide. Los pedidos cancelados quedan fuera y los cobros revertidos dejan de descontarse del saldo.
+
+## Avisos a clientas por WhatsApp
+
+En **Inicio → Avisos a clientas** la app arma la lista de mensajes por enviar: pedidos listos para recoger que aún no se avisan y saldos pendientes de quien ya recogió con adeudo o tiene su pedido listo. Los saldos se recuerdan cada 7 días hasta que se liquidan. **Abrir WhatsApp** abre el mensaje ya escrito para revisarlo y enviarlo; después, **Marcar como enviado** lo anota con fecha y persona para que no se repita. La ficha del pedido muestra los avisos enviados. La app no envía mensajes por sí sola.
 
 ## Bitácora de pedidos
 
