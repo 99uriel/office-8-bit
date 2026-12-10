@@ -2,10 +2,11 @@
 import json
 import re
 import secrets
+from datetime import timedelta
 
 from .operativo_store import (
-    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, number,
-    one, request_data, require, rows, text, user_access, utc_stamp,
+    MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, local_now, number,
+    one, request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
 OPEN = "o.state NOT IN ('delivered','cancelled')"
@@ -14,6 +15,13 @@ ORDER_LIST = """SELECT o.id, o.state, o.due_local, o.due_at, o.created_at, c.nam
     (SELECT group_concat(DISTINCT l.code) FROM garments g JOIN locations l ON g.location_id=l.id
         WHERE g.order_id=o.id AND g.delivered_at IS NULL) AS locations
     FROM orders o JOIN clients c ON c.id=o.client_id"""
+PRODUCTION_STATES = {
+    "received": ("pending",),
+    "sewing": ("work", "ironing", "review"),
+    "ready": ("ready",),
+    "delivered": ("delivered",),
+}
+PRODUCTION_STAGE = {state: stage for stage, states in PRODUCTION_STATES.items() for state in states}
 ORDER_VERSION = "El pedido cambió. Abre su versión actual antes de continuar."
 
 
@@ -32,7 +40,7 @@ def search_orders(db, user, query):
     require(user, "orders.read")
     search = text(query.get("q", ""), "búsqueda", 100, required=False)
     state = query.get("state", "all")
-    if state not in {"all", "pending", "ready", "late", "today"}:
+    if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today", "tomorrow", "overdue"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
     scope_clause, scope_args = assigned_scope(user)
     conditions = [scope_clause]
@@ -51,14 +59,22 @@ def search_orders(db, user, query):
         conditions.append("(" + " OR ".join(search_terms) + ")")
     if state == "pending":
         conditions.append(f"{OPEN} AND o.state<>'ready'")
-    elif state == "ready":
-        conditions.append("o.state='ready'")
+    elif state in PRODUCTION_STATES:
+        matching = PRODUCTION_STATES[state]
+        placeholders = ",".join("?" for _ in matching)
+        conditions.append(f"o.state IN ({placeholders})")
+        params.extend(matching)
     elif state == "late":
         conditions.append(f"{OPEN} AND o.due_at<?")
         params.append(utc_stamp())
-    elif state == "today":
-        from operativo_store import local_now
+    elif state in ("today", "tomorrow"):
+        day = local_now().date()
+        if state == "tomorrow":
+            day += timedelta(days=1)
         conditions.append(f"{OPEN} AND substr(o.due_local,1,10)=?")
+        params.append(day.isoformat())
+    elif state == "overdue":
+        conditions.append(f"{OPEN} AND o.due_local<?")
         params.append(local_now().date().isoformat())
     page = query.get("page", "1")
     if not re.fullmatch(r"[0-9]{1,5}", page) or int(page) < 1:
@@ -70,8 +86,17 @@ def search_orders(db, user, query):
     return {"orders": [summarize(row) for row in found[:50]], "more": len(found) > 50}
 
 
+def ready_orders(db, actor):
+    require(actor, "orders.read")
+    condition, args = assigned_scope(actor)
+    ready = rows(db, f"""SELECT o.id,c.name FROM orders o JOIN clients c ON c.id=o.client_id
+                       WHERE o.state='ready' AND {condition} ORDER BY o.due_at,o.id""", args)
+    return {"orders": [dict(order, folio=folio(order["id"])) for order in ready]}
+
+
 def summarize(order):
     order["folio"] = folio(order["id"])
+    order["production_stage"] = PRODUCTION_STAGE.get(order["state"])
     order["late"] = order["state"] not in ("cancelled", "delivered") and order["due_at"] < utc_stamp()
     return order
 
@@ -133,7 +158,10 @@ def read_order(db, actor, order_id):
                              FROM payments WHERE order_id=? ORDER BY id""", (order_id,))
     else:
         del order["total_minor"]
-    if "clients.search" not in permissions:
+    if "clients.search" in permissions:
+        snapshot = one(db, "SELECT measurements FROM order_measurements WHERE order_id=?", (order_id,))
+        order["measurements"] = snapshot["measurements"] if snapshot else ""
+    else:
         del order["phone"]
     if "orders.change" in permissions or "reports.read" in permissions:
         order["movements"] = rows(db, """SELECT g.label AS garment,m.event,m.occurred_at,m.reason,u.name AS actor,
@@ -147,6 +175,8 @@ def resolve_client(db, actor, value, now):
     if not isinstance(value, dict):
         raise OperativoError(400, "Completa los datos del cliente.")
     if value.get("id") is not None:
+        if "measurements" in value:
+            raise OperativoError(400, "Actualiza las medidas en la ficha del cliente antes de guardar.")
         client = one(db, "SELECT id FROM clients WHERE id=? AND active=1", (number(value["id"], "cliente"),))
         if client:
             return client["id"]
@@ -161,6 +191,8 @@ def resolve_client(db, actor, value, now):
         raise OperativoError(409, "Ya hay un cliente con ese nombre o celular. Selecciónalo o confirma que es una persona distinta.")
     client_id = db.execute("""INSERT INTO clients(name,name_normalized,phone,created_by,created_at,updated_at)
                  VALUES(?,?,?,?,?,?)""", (name, normalized, phone, actor["id"], now, now)).lastrowid
+    if "measurements" in value:
+        save_client_measurements(db, client_id, value["measurements"])
     audit(db, actor, "client", client_id, "create")
     return client_id
 
@@ -235,6 +267,8 @@ def create_order(db, actor, data):
     order_id = db.execute("""INSERT INTO orders(client_id,created_by,created_at,updated_at,due_at,due_local,total_minor,
               state,notes,request_key,request_hash) VALUES(?,?,?,?,?,?,?,'pending',?,?,?)""",
               (client_id, actor["id"], now, now, moment, local, total, notes, key, digest)).lastrowid
+    db.execute("""INSERT INTO order_measurements(order_id,measurements)
+               SELECT ?,measurements FROM client_measurements WHERE client_id=?""", (order_id, client_id))
     garment_ids = []
     for label in garments:
         garment_id = db.execute("INSERT INTO garments(order_id,label,location_id,created_at,updated_at) VALUES(?,?,?,?,?)",
@@ -325,6 +359,8 @@ def change_unit(db, actor, order, unit_id, data):
                    WHERE id=?""", (now, now if complete else None, actor["id"] if complete else None, now, unit_id))
         stage = "work" if order["state"] == "pending" or not complete else order["state"]
         bump(db, order["id"], stage)
+        if stage != order["state"]:
+            audit(db, actor, "order", order["id"], "status", {"previous_state": order["state"], "state": stage})
         audit(db, actor, "unit", unit_id, action, {"order": order["id"]})
         return
     else:

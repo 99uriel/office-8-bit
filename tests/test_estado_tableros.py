@@ -78,6 +78,18 @@ class ValidateStateTests(unittest.TestCase):
             with self.subTest(broken=broken), self.assertRaises(ValueError):
                 server.validate_state(state)
 
+    def test_card_rejects_invalid_assignee_due_date_and_priority(self):
+        invalid_fields = (
+            {"assignee": 12}, {"assignee": "x" * 81},
+            {"due_date": 20271209}, {"due_date": "2027-02-29"}, {"due_date": "20271209"},
+            {"priority": []}, {"priority": "alta"},
+        )
+        for fields in invalid_fields:
+            state = fresh_state()
+            state["departments"]["Ventas"]["cards"].append(card(**fields))
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                server.validate_state(state)
+
     def test_lafra_sales_cards_validate_contact_data(self):
         valid = card(phone="81 1234 5678", email="cliente@example.com", notes="Seguimiento")
         state = lafra_state()
@@ -137,6 +149,29 @@ class ApplyMutationTests(unittest.TestCase):
         self.mutate({"action": "update", "department": "Ventas", "id": "c1",
                      "title": "Otro", "expected": {"title": "Tarjeta"}})
         self.assertEqual(self.cards()[0]["title"], "Otro")
+
+    def test_schedule_survives_create_update_and_move(self):
+        initial = {"assignee": "Ana de prueba", "due_date": "2028-02-29", "priority": "urgent"}
+        updated = {"assignee": "", "due_date": "", "priority": "normal"}
+        self.create(**initial)
+        self.assertEqual(self.cards(), [card(**initial)])
+        server.validate_state(self.state)
+        self.mutate({"action": "update", "department": "Ventas", "id": "c1",
+                     "swimlane": "Cosas por Añadir", "expected": {"swimlane": "Proyectos Pendientes"}})
+        self.assertEqual(self.cards(), [card(swimlane="Cosas por Añadir", **initial)])
+        self.mutate({"action": "update", "department": "Ventas", "id": "c1",
+                     **updated, "expected": initial})
+        self.assertEqual(self.cards(), [card(swimlane="Cosas por Añadir", **updated)])
+        server.validate_state(self.state)
+
+    def test_schedule_fields_are_checked_against_concurrent_edits(self):
+        initial = {"assignee": "Ana de prueba", "due_date": "2028-02-29", "priority": "urgent"}
+        self.create(**initial)
+        for field, value in (("assignee", "Otra persona"), ("due_date", "2028-02-28"), ("priority", "normal")):
+            with self.subTest(field=field):
+                self.assertRejected({"action": "update", "department": "Ventas", "id": "c1",
+                                     field: value, "expected": {field: value}}, 409)
+        self.assertEqual(self.cards(), [card(**initial)])
 
     def test_expected_rejects_fields_that_are_not_comparable(self):
         self.create()

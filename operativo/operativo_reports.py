@@ -1,11 +1,12 @@
 """Agenda, summaries and daily cash journal from the operational records."""
+import json
 import sqlite3
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from .operativo_orders import OPEN, ORDER_LIST, assigned_scope, folio, summarize
 from .operativo_store import (
-    OperativoError, audit, business_day, clean_name, clean_phone, day_bounds, local_now, number, one,
-    require, rows, text, user_access, utc_stamp,
+    OperativoError, audit, business_day, business_zone, clean_name, clean_phone, day_bounds, local_now, number, one,
+    request_data, require, rows, save_client_measurements, text, user_access, utc_stamp,
 )
 
 
@@ -66,15 +67,20 @@ def read_notice(db, actor, notice_id):
 
 
 def home(db, actor):
-    stats = {"pending": 0, "today": 0, "ready": 0, "late": 0}
+    stats = {"pending": 0, "today": 0, "tomorrow": 0, "overdue": 0, "ready": 0, "late": 0}
     permissions = user_access(actor)
     local = local_now()
     if "orders.read" in permissions:
+        today = local.date().isoformat()
+        tomorrow = (local.date() + timedelta(days=1)).isoformat()
         condition, args = assigned_scope(actor)
         stats.update(one(db, f"""SELECT COALESCE(SUM(o.state<>'ready'),0) AS pending,
-            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,COALESCE(SUM(o.state='ready'),0) AS ready,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS today,
+            COALESCE(SUM(substr(o.due_local,1,10)=?),0) AS tomorrow,
+            COALESCE(SUM(o.due_local<?),0) AS overdue,
+            COALESCE(SUM(o.state='ready'),0) AS ready,
             COALESCE(SUM(o.due_at<?),0) AS late FROM orders o WHERE {condition} AND {OPEN}""",
-            (local.date().isoformat(), utc_stamp(), *args)))
+            (today, tomorrow, today, utc_stamp(), *args)))
     if "notifications.read" in permissions:
         all_notices = notifications(db, actor)
         stats["unread"] = sum(not row["resolved_at"] and not row["read_at"] for row in all_notices)
@@ -111,6 +117,81 @@ def daily(db, actor, day):
                              WHERE business_day=?""", (day.isoformat(),)),
         "updated_at": utc_stamp(),
     }
+
+
+def sales_period(db, actor, query):
+    require(actor, "sales.read")
+    period = query.get("period", "day")
+    anchor = business_day(query.get("date", local_now().date().isoformat()))
+    if period == "day":
+        start_day = end_day = anchor
+    elif period == "week":
+        start_day = anchor - timedelta(days=anchor.weekday())
+        end_day = start_day + timedelta(days=6)
+    elif period == "month":
+        start_day = anchor.replace(day=1)
+        next_month = (start_day.replace(day=28) + timedelta(days=4)).replace(day=1)
+        end_day = next_month - timedelta(days=1)
+    elif period == "custom":
+        start_day = business_day(query.get("from"))
+        end_day = business_day(query.get("to"))
+        if end_day < start_day:
+            raise OperativoError(400, "La fecha final debe ser igual o posterior a la fecha inicial.")
+    else:
+        raise OperativoError(400, "Selecciona un periodo válido.")
+    start, end = day_bounds(start_day, end_day + timedelta(days=1))
+    zone = business_zone()
+    totals = {}
+
+    def day_totals(day):
+        return totals.setdefault(day, {"day": day, "new_orders": 0, "contracted_minor": 0, "expense_minor": 0})
+
+    for row in db.execute("""SELECT created_at,total_minor FROM orders
+                           WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (start, end)):
+        day = datetime.fromisoformat(row["created_at"]).astimezone(zone).date().isoformat()
+        item = day_totals(day)
+        item["new_orders"] += 1
+        item["contracted_minor"] += row["total_minor"]
+
+    categories = {}
+    for row in db.execute("""SELECT id,category,expense_date,amount_minor FROM expenses
+                           WHERE expense_date BETWEEN ? AND ? ORDER BY category COLLATE NOCASE,expense_date,id""",
+                          (start_day.isoformat(), end_day.isoformat())):
+        category, day, amount = row["category"], row["expense_date"], row["amount_minor"]
+        item = categories.setdefault(clean_name(category), {"category": category, "amount_minor": 0, "entries": []})
+        item["amount_minor"] += amount
+        item["entries"].append({"id": row["id"], "date": day, "amount_minor": amount})
+        day_totals(day)["expense_minor"] += amount
+
+    days = [totals[day] for day in sorted(totals)]
+    for day in days:
+        day["profit_minor"] = day["contracted_minor"] - day["expense_minor"]
+    sales = sum(day["contracted_minor"] for day in days)
+    expenses = sum(day["expense_minor"] for day in days)
+    return {
+        "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
+        "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales,
+        "expense_minor": expenses, "profit_minor": sales - expenses,
+        "days": days, "expenses": list(categories.values()),
+    }
+
+
+def record_expense(db, actor, data):
+    require(actor, "expenses.manage")
+    key, digest = request_data(data)
+    prior = one(db, "SELECT id,created_by,request_hash FROM expenses WHERE request_key=?", (key,))
+    if prior:
+        if (prior["created_by"], prior["request_hash"]) != (actor["id"], digest):
+            raise OperativoError(409, "Ese intento ya corresponde a otro gasto.")
+        return {"id": prior["id"]}
+    category = " ".join(text(data.get("category"), "categoría", 80).split())
+    day = business_day(data.get("date")).isoformat()
+    amount = number(data.get("amount_minor"), "monto")
+    expense_id = db.execute("""INSERT INTO expenses(category,expense_date,amount_minor,created_by,created_at,
+                              request_key,request_hash) VALUES(?,?,?,?,?,?,?)""",
+                            (category, day, amount, actor["id"], utc_stamp(), key, digest)).lastrowid
+    audit(db, actor, "expense", expense_id, "create")
+    return {"id": expense_id}
 
 
 def production(db, actor, day, worker=None):
@@ -175,12 +256,37 @@ def close_cash(db, actor, data):
     return daily(db, actor, day)
 
 
+def client_profile(db, client_id):
+    client = one(db, """SELECT c.id,c.name,c.phone,c.created_at,c.updated_at,c.active,
+                 COALESCE(m.measurements,'') AS measurements FROM clients c
+                 LEFT JOIN client_measurements m ON m.client_id=c.id WHERE c.id=?""", (client_id,))
+    if not client:
+        raise OperativoError(404, "El cliente no está disponible.")
+    return client
+
+
+def client_measurements(db, actor, client_id, data=None):
+    require(actor, "clients.search")
+    client = client_profile(db, client_id)
+    if not client.pop("active"):
+        raise OperativoError(404, "El cliente no está disponible.")
+    if data is not None:
+        require(actor, "clients.update")
+        updated_at = utc_stamp()
+        if not db.execute("UPDATE clients SET updated_at=? WHERE id=? AND updated_at=?",
+                          (updated_at, client_id, data.get("updated_at"))).rowcount:
+            raise OperativoError(409, "El cliente cambió. Actualiza su ficha.")
+        client["measurements"] = save_client_measurements(db, client_id, data.get("measurements"))
+        client["updated_at"] = updated_at
+        audit(db, actor, "client", client_id, "update_measurements")
+    return client
+
+
 def client_account(db, actor, client_id):
     require(actor, "reports.read")
     require(actor, "clients.search")
-    client = one(db, "SELECT id,name,phone,created_at,updated_at FROM clients WHERE id=?", (client_id,))
-    if not client:
-        raise OperativoError(404, "El cliente no está disponible.")
+    client = client_profile(db, client_id)
+    del client["active"]
     client["orders"] = rows(db, """SELECT o.id,o.state,o.total_minor,o.created_at,o.due_local,
                  COALESCE(SUM(p.amount_minor),0) AS paid_minor
                  FROM orders o LEFT JOIN payments p ON p.order_id=o.id AND p.reversed_at IS NULL
@@ -189,6 +295,52 @@ def client_account(db, actor, client_id):
         item["folio"] = folio(item["id"])
         item["balance_minor"] = item["total_minor"] - item["paid_minor"]
     return client
+
+
+def client_balances(db, actor):
+    require(actor, "sales.read")
+    balances = rows(db, """SELECT c.id AS client_id,c.name,o.id,
+                  o.total_minor-COALESCE(SUM(p.amount_minor),0) AS balance_minor
+                  FROM orders o JOIN clients c ON c.id=o.client_id
+                  LEFT JOIN payments p ON p.order_id=o.id AND p.reversed_at IS NULL
+                  WHERE o.state<>'cancelled' GROUP BY o.id HAVING balance_minor>0
+                  ORDER BY c.name_normalized,c.id,o.id""")
+    clients = {}
+    for order in balances:
+        client = clients.setdefault(order["client_id"], {
+            "id": order["client_id"], "name": order["name"], "balance_minor": 0, "orders": [],
+        })
+        client["balance_minor"] += order["balance_minor"]
+        client["orders"].append({
+            "id": order["id"], "folio": folio(order["id"]), "balance_minor": order["balance_minor"],
+        })
+    return {"balance_minor": sum(client["balance_minor"] for client in clients.values()),
+            "clients": list(clients.values())}
+
+
+def order_audit(db, actor, page):
+    require(actor, "reports.read")
+    page = number(int(page), "página", maximum=100000)
+    records = rows(db, """SELECT a.id,a.occurred_at,u.name AS actor,a.action,a.detail,
+                         CASE WHEN a.entity='payment' THEN p.order_id ELSE a.entity_id END AS order_id
+                         FROM audit a JOIN users u ON u.id=a.actor_id
+                         LEFT JOIN payments p ON a.entity='payment' AND a.entity_id=p.id
+                         WHERE (a.entity='order' AND a.action IN ('create','status','delivery'))
+                            OR (a.entity='payment' AND a.action='receive' AND p.order_id IS NOT NULL)
+                         ORDER BY a.id DESC LIMIT 51 OFFSET ?""", ((page - 1) * 50,))
+    actions = {"create": "created", "status": "stage", "delivery": "stage", "receive": "paid"}
+    for item in records[:50]:
+        state = None
+        detail = item.pop("detail")
+        action = actions[item["action"]]
+        if action == "stage":
+            try:
+                payload = json.loads(detail)
+                state = payload.get("state") if isinstance(payload, dict) else None
+            except ValueError:
+                pass
+        item.update(folio=folio(item["order_id"]), action=action, state=state)
+    return {"entries": records[:50], "more": len(records) > 50}
 
 
 def overview(db, actor):
@@ -205,6 +357,8 @@ def edit_client(db, actor, client_id, data):
     if not db.execute("UPDATE clients SET name=?,name_normalized=?,phone=?,updated_at=? WHERE id=? AND updated_at=?",
                       (name, clean_name(name), phone, utc_stamp(), client_id, data.get("updated_at"))).rowcount:
         raise OperativoError(409, "El cliente cambió. Actualiza su ficha.")
+    if "measurements" in data:
+        save_client_measurements(db, client_id, data["measurements"])
     audit(db, actor, "client", client_id, "update")
     return one(db, "SELECT id,name,phone,updated_at FROM clients WHERE id=?", (client_id,))
 

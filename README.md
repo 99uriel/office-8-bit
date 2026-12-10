@@ -13,13 +13,13 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | `project_state.json` | Estado maestro de Nancy Couture. Contiene la paleta, los carriles, las tarjetas por departamento y los roles de los agentes. |
 | `LAFRA/project_state.json` | Tarjetas y fichas de clientes de LAFRA. Se crea al guardar el primer cambio. |
 | [`web/styles.css`](web/styles.css) | Variables CSS globales de la paleta Couture Luxury. Las vistas web del proyecto pueden cargar esta hoja para usar los mismos colores. |
-| [`server.py`](server.py) y [`server/`](server/) | Arranque de la oficina y servidor HTTP local. |
+| [`server.py`](server.py) y [`server/`](server/) | Arranque de la oficina y servidor HTTP local. [`boards.py`](server/boards.py) contiene las reglas de los tableros y [`config_store.py`](server/config_store.py) gestiona los archivos JSON y sus respaldos. |
 | [`operativo/`](operativo/) | Servicios y esquema SQLite de NC Operativo. |
 | [`docs/`](docs/) | Guías de instalación, operación y seguimiento. |
 | [`web/index.html`](web/index.html) | Mapa de negocios, vista interior y paneles de tarjetas por estación. |
-| [`web/board.css`](web/board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. |
+| [`web/board.css`](web/board.css) | Estilos de las vistas, las transiciones y el tablero con la paleta Couture Luxury. Los diálogos y Marketing cargan [`web/office-panels.css`](web/office-panels.css). |
 | [`web/app.js`](web/app.js) | Coordina la navegación y las tarjetas a través de la API local. |
-| [`web/office.js`](web/office.js) | Editor del mapa y del interior, fichas de negocio y panel de actividad. |
+| [`web/office.js`](web/office.js) y [`web/office-editor.js`](web/office-editor.js) | Configuración compartida, fichas de negocio y editor del mapa y del interior. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
 | [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
@@ -55,6 +55,16 @@ Los datos de trabajo, la configuración local, las credenciales y los reportes p
 Abre `Escritorio/office_8-bit.exe` con doble clic. También puedes usar [iniciar_tablero.bat](iniciar_tablero.bat) desde la raíz. La oficina abre en el mapa de negocios dentro de su propia ventana.
 
 La aplicación de Windows x64 usa Python 3 y el runtime de Microsoft Edge WebView2. Inicia el servidor local en un puerto libre y lo cierra al salir de la ventana. Mantén la carpeta `Escritorio` dentro del proyecto para que el ejecutable encuentre los archivos compartidos.
+
+### Abrir la oficina al iniciar sesión en Windows
+
+Con la aplicación ya compilada, abre PowerShell en la raíz del proyecto y ejecuta esto una vez con tu usuario de Windows.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\Escritorio\iniciar-con-windows.ps1
+```
+
+Se agrega el acceso directo **OFFICE 8-BIT** a la carpeta Inicio de tu usuario. Al iniciar sesión, Windows ejecuta el mismo `iniciar_tablero.bat` que usas para abrir la oficina. Para desactivarlo, abre `shell:startup` desde **Win + R** y elimina el acceso directo **OFFICE 8-BIT**. Si cambias la carpeta del proyecto, vuelve a ejecutar el comando desde la nueva ubicación. [Aplicaciones de inicio en Windows](https://support.microsoft.com/es-es/windows/experience/startup-boot/configure-startup-applications-in-windows)
 
 ## Abrir en el navegador
 
@@ -103,6 +113,12 @@ Abre el menú **⋯** de la barra superior y selecciona **Editar oficina**. Sele
 
 El editor guarda los ajustes en `office_config.json` con una revisión, un bloqueo exclusivo y reemplazo atómico. Si dos ventanas editan a la vez, la segunda recibe un aviso para volver a abrir el editor. Los tableros y sus alertas se alimentan del archivo de estado de cada negocio.
 
+## Respaldar la oficina
+
+En el menú **⋯**, abre **Respaldos de la oficina** y elige la configuración del mapa, un tablero o los reportes manuales de Marketing. **Respaldar ahora** guarda una copia en esta computadora. Los guardados normales conservan la copia manual. **Restaurar respaldo** pide confirmación antes de sustituir los datos elegidos. Si aún no hay copia manual, usa el último respaldo automático.
+
+Para respaldar pedidos, cobros y entregas de NC Operativo, sigue el procedimiento de su base SQLite. [Guía de NC Operativo](docs/operativo.md)
+
 ## Conectar y consultar cuentas
 
 En el menú **⋯**, abre **Datos del negocio** y elige una ficha. La dirección habilita un enlace a Google Maps sin clave ni facturación. Para un mapa incrustado, agrega el valor `src` que Google Maps genera en **Compartir → Insertar un mapa**. La Maps Embed API es una alternativa opcional que requiere habilitar facturación y restringir una clave al servicio Maps Embed, cuyo uso se ofrece sin cargo por solicitud. [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) · [Ayuda de Google Maps](https://support.google.com/maps/answer/7101463?hl=es) · [Maps Embed API](https://developers.google.com/maps/documentation/embed/quickstart)
@@ -147,6 +163,8 @@ Cada departamento usa los mismos cuatro carriles visuales, en el orden de `swiml
 4. **Cosas por Añadir** reúne elementos nuevos por incorporar.
 
 Al crear una tarjeta, agrégala a `departments.<departamento>.cards` con un `id` único y estable, un `title` y un `swimlane` que coincida exactamente con uno de los nombres del estado maestro. Para cambiarla de carril, actualiza `swimlane` sin cambiar su `id`. Si la tarjeta referencia un archivo, usa una ruta relativa a la raíz del proyecto.
+
+Busca tarjetas por título, nombre o folio. Puedes filtrar por carril, responsable y prioridad. Al editar una tarjeta, agrega una fecha límite y marca su prioridad si hace falta. Cada carril muestra primero las urgentes y, dentro de cada prioridad, las fechas más próximas.
 
 ## Paleta Couture Luxury
 
