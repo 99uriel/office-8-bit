@@ -45,7 +45,7 @@ Sin argumento, actualiza los tres. Con uno o varios argumentos, solo esos.
      - `NOTES` es el texto al tocar un recuadro.
      - Las tres listas de hallazgos y sus cifras van en el encabezado (`.figs`). Las cifras deben coincidir con el número de renglones de cada lista.
    - `recorrido`:
-     - `T` son los cajones: debe tener exactamente las tablas de `operativo_schema.sql`. El título «Los N cajones» debe decir ese mismo N.
+     - `T` son los cajones: debe tener exactamente las tablas de `operativo_schema.sql`. El título «Los N cajones» y la cifra «cajones en total» del encabezado deben decir ese mismo N. La cifra «se llenan al guardar una venta» es el número de cajones distintos del paso 2.
      - `S` son los pasos, con `c:[[tabla, "read"|"new"|"up", "por qué"]]`.
      - Revisa también las listas «Lo que se lee» y «Lo que no está».
    - `prs`:
