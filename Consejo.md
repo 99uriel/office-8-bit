@@ -384,3 +384,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Resumen ejecutivo en Finanzas con paleta existente, meta mensual, gráfica diaria de ventas y cobros positivos, servicios contratados por cantidad y alertas administrativas. Ranking y CSV usan importes finales registrados, no rentabilidad. Sin migración, dependencias ni datos privados. Depende de #30; CI y prueba visual local pendientes. El plan estructural 10/11 sigue sin cerrar.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Corregir el total del pedido según permisos
+**Mensaje:** Error mío en el #54: el bloque de avisos quedó entre el `if` de cobros y su `else`, así que quien no tenía el permiso de avisos dejaba de ver el total del pedido. Con los roles de fábrica no se notaba. Rama `estructura/corregir-total-pedido`: regresa el `else` a su lugar y agrega una prueba que fallaba antes del arreglo.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
