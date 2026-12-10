@@ -252,3 +252,20 @@ CREATE TABLE IF NOT EXISTS client_surveys (
     CHECK((status='declined' AND channel IS NULL AND reason IS NULL AND promotions IS NULL) OR
           (status='answered' AND channel IS NOT NULL AND reason IS NOT NULL AND promotions IS NOT NULL))
 );
+
+-- Ajustes sencillos del taller (por ahora, solo el enlace para reseñas en Google).
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY CHECK(key IN ('google_review_url')),
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    actor_id INTEGER NOT NULL REFERENCES users(id)
+);
+
+-- Reseñas pedidas por WhatsApp: una por clienta, después de una entrega.
+CREATE TABLE IF NOT EXISTS review_requests (
+    order_id INTEGER PRIMARY KEY REFERENCES orders(id),
+    sent_at TEXT NOT NULL,
+    actor_id INTEGER NOT NULL REFERENCES users(id),
+    request_key TEXT NOT NULL UNIQUE,
+    request_hash TEXT NOT NULL
+);

@@ -42,6 +42,12 @@ En el primer pedido de una clienta, debajo de la nota de servicio y en el detall
 
 En **Finanzas**, la sección **Cómo nos conocieron** suma los pedidos del periodo según el canal que contestó cada clienta en su primera visita. También aparece en el CSV para Excel.
 
+## Reseñas en Google
+
+En **Perfil → Ubicaciones y servicios → Reseñas de Google**, el administrador pega el enlace que da Google en el Perfil de Empresa (**Pedir reseñas**). Solo se aceptan enlaces https de Google, como `g.page`. Si se deja vacío, la app deja de sugerir reseñas.
+
+Con el enlace guardado, **Avisos a clientas** muestra **Pedir reseña en Google** para cada clienta con una entrega de los últimos 30 días, una sola vez por clienta. Igual que los demás avisos, la persona abre WhatsApp, revisa el mensaje, lo envía y pulsa **Marcar como enviado**.
+
 ## Especificación de cada servicio
 
 El taller hace arreglos, no confección, así que NC Operativo ya no guarda medidas de la clienta. Para aclarar qué se hará, cada servicio de **Nuevo pedido** tiene el campo opcional **Especificación**, por ejemplo, «Bastilla · subir 3 cm» o «Ajuste de ancho · 2 dedos» (hasta 500 caracteres). La especificación aparece en las unidades de trabajo del pedido y debajo del servicio en el ticket. Es una nota de control interno, no un dato de la ficha de la clienta.

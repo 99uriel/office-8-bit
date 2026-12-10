@@ -879,7 +879,7 @@ class OperativoTests(unittest.TestCase):
         order = self.success(self.admin, "orders", {
             **base, "client": {"name": "Clienta de Prueba", "phone": "8120000099"},
             "payment": {"kind": "advance", "amount_minor": 4000, "method": "cash"}, "request_key": "aviso-pedido-001"})
-        empty = {"ready": [], "balance": [], "reminder_days": 7}
+        empty = {"ready": [], "balance": [], "review": [], "reminder_days": 7, "review_days": 30, "review_url": None}
         self.assertEqual(self.success(self.admin, "messages"), empty)
 
         def set_state(order_id, state):
@@ -943,6 +943,61 @@ class OperativoTests(unittest.TestCase):
         with store.database(write=True) as db:
             db.execute("DROP TABLE client_messages")
         self.assertEqual([m["id"] for m in self.success(self.admin, "messages")["balance"]], [order["id"]])
+
+    def test_la_resena_de_google_se_pide_una_vez_por_clienta(self):
+        self.bootstrap()
+        due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
+        base = {"garments": ["Vestido"], "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": 10000}],
+                "due_local": due, "schedule_reason": "Horario de prueba",
+                "payment": {"kind": "complete", "amount_minor": 10000, "method": "cash"}}
+        first = self.success(self.admin, "orders", {**base, "client": {"name": "Clienta Reseña", "phone": "8120000041"},
+                                                    "request_key": "resena-pedido-00001"})
+        second = self.success(self.admin, "orders", {**base, "client": {"id": first["client_id"]},
+                                                     "request_key": "resena-pedido-00002"})
+        old = self.success(self.admin, "orders", {**base, "client": {"name": "Clienta Antigua", "phone": "8120000042"},
+                                                  "request_key": "resena-pedido-00003"})
+
+        def deliver(order_id, days_ago):
+            with store.database(write=True) as db:
+                db.execute("UPDATE orders SET state='delivered' WHERE id=?", (order_id,))
+                db.execute("INSERT INTO deliveries(order_id,delivered_at,actor_id,override_reason) VALUES(?,?,1,'')",
+                           (order_id, store.utc_stamp(datetime.now(store.UTC) - timedelta(days=days_ago))))
+
+        for order_id, days in ((first["id"], 3), (second["id"], 1), (old["id"], 40)):
+            deliver(order_id, days)
+        # Sin enlace no se arma la lista.
+        self.assertEqual(self.success(self.admin, "messages")["review"], [])
+
+        for bad in ("http://g.page/r/abc", "https://ejemplo.com/resena", "https://g.page/r/a b", 5):
+            self.assertEqual(self.admin.request("settings/review", {"url": bad})[0], 400)
+        link = "https://g.page/r/ficticio-taller/review"
+        self.assertEqual(self.success(self.admin, "settings/review", {"url": "  " + link + " "})["review_url"], link)
+        self.assertEqual(self.success(self.admin, "config?all=1")["review_url"], link)
+
+        # Una sola vez por clienta, su entrega más reciente y dentro de 30 días.
+        queue = self.success(self.admin, "messages")
+        self.assertEqual([(m["id"], m["kind"]) for m in queue["review"]], [(second["id"], "review")])
+        self.assertTrue(queue["review"][0]["text"].endswith(link))
+        self.assertEqual(self.success(self.admin, "home")["metrics"]["messages"], 1)
+
+        sent = {"order_id": second["id"], "kind": "review", "request_key": "resena-enviada-0001"}
+        self.assertEqual(self.admin.request("messages", {**sent, "order_id": first["id"],
+                                                         "request_key": "resena-vieja-00001"})[0], 409)
+        self.assertEqual(self.success(self.admin, "messages", sent)["id"], second["id"])
+        self.assertEqual(self.success(self.admin, "messages", sent)["id"], second["id"])  # Repetir no duplica.
+        self.assertEqual(self.admin.request("messages", {**sent, "request_key": "resena-enviada-0002"})[0], 409)
+        self.assertEqual(self.success(self.admin, "messages")["review"], [])
+
+        # Un pedido nuevo de la misma clienta ya no vuelve a pedir reseña.
+        third = self.success(self.admin, "orders", {**base, "client": {"id": first["client_id"]},
+                                                    "request_key": "resena-pedido-00004"})
+        deliver(third["id"], 0)
+        self.assertEqual(self.success(self.admin, "messages")["review"], [])
+
+        self.assertIsNone(self.success(self.admin, "settings/review", {"url": ""})["review_url"])
+        self.assertIsNone(self.success(self.admin, "messages")["review_url"])
+        with store.database() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit WHERE action='review_url'").fetchone()[0], 2)
 
     def test_el_libro_de_egresos_no_cuenta_dos_veces_y_se_anula_con_motivo(self):
         self.bootstrap()
