@@ -219,3 +219,9 @@ CREATE TABLE IF NOT EXISTS client_messages (
     request_hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS client_messages_order ON client_messages(order_id,sent_at);
+
+-- Precio sugerido vigente; los pedidos conservan su propio unit_minor.
+CREATE TABLE IF NOT EXISTS catalog_prices (
+    catalog_id INTEGER PRIMARY KEY REFERENCES catalog(id),
+    unit_minor INTEGER NOT NULL CHECK(unit_minor>=0)
+);

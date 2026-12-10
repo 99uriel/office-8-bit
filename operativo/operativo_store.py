@@ -163,6 +163,28 @@ def retire_measurements(connection):
             connection.commit()
 
 
+# Tarifario público de NC confirmado el 2026-12-08, en centavos MXN.
+INITIAL_CATALOG = (
+    ("Bastillas",10000),
+    ("Cierres de pantalón o falda",10000),
+    ("Ajuste de costados",10000),
+    ("Elásticos",10000),
+    ("Reducción de cintura",10000),
+    ("Parches",7000),
+    ("Cierres de chamarra",25000),
+    ("Botones de ojillos",3000),
+    ("Botones de presión",6000),
+    ("Botones para jeans",6000),
+)
+
+
+def seed_catalog(connection):
+    now = utc_stamp()
+    for name, price in INITIAL_CATALOG:
+        connection.execute("INSERT OR IGNORE INTO catalog(name,created_at,updated_at) VALUES(?,?,?)", (name,now,now))
+        connection.execute("INSERT OR IGNORE INTO catalog_prices(catalog_id,unit_minor) SELECT id,? FROM catalog WHERE name=?", (price,name))
+
+
 @contextmanager
 def database(write=False, *, path=None):
     path = DB_PATH if path is None else path
@@ -171,6 +193,8 @@ def database(write=False, *, path=None):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
+        price_list_missing = not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='catalog_prices'").fetchone()
         if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
         if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
@@ -179,6 +203,11 @@ def database(write=False, *, path=None):
         if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_messages'").fetchone():
             # Cajón nuevo de avisos: el esquema solo crea lo que falta, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
+        if price_list_missing:
+            # Tarifario: crea su cajón y carga los precios públicos una sola vez, sin tocar lo existente.
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8"))
+            seed_catalog(connection)
+            connection.commit()
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection

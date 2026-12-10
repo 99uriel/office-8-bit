@@ -89,6 +89,33 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
 
+    def test_catalog_prices(self):
+        self.bootstrap()
+        catalog=self.success(self.admin,"config")["catalog"]
+        self.assertEqual({v["name"]:v["unit_minor"] for v in catalog},dict(store.INITIAL_CATALOG))
+        service=next(v for v in catalog if v["name"]=="Bastillas")
+        tomorrow=datetime.combine(store.local_now().date()+timedelta(days=1),datetime.min.time()).replace(hour=16)
+        payload={"client":{"name":"Cliente ficticio","phone":"8100000001"},"garments":["Prenda ficticia"],"items":[{"catalog_id":service["id"],"description":service["name"],"quantity":1,"unit_minor":10000}],"due_local":tomorrow.isoformat(timespec="minutes"),"schedule_reason":"Prueba","payment":{"kind":"complete","method":"cash","amount_minor":10000},"request_key":"catalog-price-test-001"}
+        order=self.success(self.admin,"orders",payload)
+        self.success(self.admin,"catalog/"+str(service["id"]),{"name":service["name"],"active":True,"unit_minor":11000})
+        updated=self.success(self.admin,"config")["catalog"]
+        self.assertEqual(next(v for v in updated if v["id"]==service["id"])["unit_minor"],11000)
+        self.assertEqual(self.success(self.admin,"orders/"+str(order["id"]))["total_minor"],10000)
+        with store.database(write=True) as db:
+            store.seed_catalog(db)
+        self.assertEqual(next(v for v in self.success(self.admin,"config")["catalog"] if v["id"]==service["id"])["unit_minor"],11000)
+
+    def test_el_tarifario_llega_a_una_base_existente_sin_borrar_servicios(self):
+        path = Path(self.temp.name) / "base-existente.sqlite3"
+        with store.database(write=True, path=path) as db:
+            db.execute("DROP TABLE catalog_prices")
+            db.execute("INSERT INTO catalog(name,created_at,updated_at) VALUES('Servicio propio','x','x')")
+        for _ in range(2):  # Al abrir otra vez no vuelve a cargar ni duplica precios.
+            with store.database(path=path) as db:
+                prices = dict(db.execute("""SELECT name,unit_minor FROM catalog
+                                            LEFT JOIN catalog_prices ON catalog_id=catalog.id""").fetchall())
+            self.assertEqual(prices, {**dict(store.INITIAL_CATALOG), "Servicio propio": None})
+
     def test_finance_summary(self):
         self.bootstrap()
         day=store.local_now().date().isoformat()

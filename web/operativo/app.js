@@ -175,7 +175,16 @@ function preserveDraft(input) {
   const match=name.match(/^line_(\d+)_(q|p|d|n)$/);
   const draft=state.draft;
   if (match) {
-    draft.lines[Number(match[1])][match[2]]=value;
+    const index=Number(match[1]), line=draft.lines[index];
+    line[match[2]]=value;
+    if(match[2]==="d") {
+      const entry=state.config.catalog.find(c=>c.name===value.trim());
+      if(entry?.unit_minor!=null) {
+        line.p=(entry.unit_minor/100).toFixed(2);
+        const price=screen.querySelector('[name="line_'+index+'_p"]');
+        if(price) price.value=line.p;
+      }
+    }
   } else if (name in draft) {
     draft[name]=input.type==="checkbox"?input.checked:value;
   }
@@ -493,7 +502,7 @@ screen.addEventListener("submit",event=>{
     },
     preferences:async()=>{state.session.user=await api("preferences",{notices:Boolean(fields.notices)}); render();tell("Preferencia guardada.");},
     password:async()=>{await api("password",fields); render();tell("Contraseña actualizada.");},
-    config:async()=>{await api(fields.group+(fields.id?"/"+fields.id:""),{...fields,active:Boolean(fields.active)});await load();tell("Configuración guardada.");},
+    config:async()=>{const payload={...fields,active:Boolean(fields.active)};if(fields.group==="catalog"&&"unit_price" in fields){const price=view.cents(fields.unit_price);if(fields.unit_price.trim()&&price===null)throw new Error("Revisa el precio sugerido.");payload.unit_minor=fields.unit_price.trim()?price:null;}await api(fields.group+(fields.id?"/"+fields.id:""),payload);await load();tell("Configuración guardada.");},
     user:async()=>{
       const overrides=Object.fromEntries(Object.entries(fields).filter(([key,val])=>key.startsWith("perm:") && val).map(([key,val])=>[key.slice(5),val==="yes"]));
       await api("users"+(fields.id?"/"+fields.id:""),{name:fields.name,username:fields.username,role:fields.role,active:Boolean(fields.active),password:fields.password,overrides});

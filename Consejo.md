@@ -342,3 +342,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pidió que Claude lo implemente porque Codex no está disponible. En `claude/optimistic-darwin-o92pvw` (sobre el #24): la tabla `expenses` sube a la versión 5 con forma de pago, concepto y anulación con motivo; los gastos anteriores pasan a «Otros» con su texto como concepto. No se crea `external_expenses`. La ganancia del reporte y el flujo de Finanzas restan una sola vez el corte autorizado y el libro. Pasan 111 pruebas (2 nuevas) y un recorrido en Chromium a 420 px. Sustituye al #26; el #29 y el #30 deben leer `expenses` en lugar de `external_expenses`.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí (revisar y probar en la PC con respaldo)
+
+---
+
+### 2026-12-08 · [GPT] ChatGPT → Consejo · Integrar tarifario NC vigente
+**Mensaje:** Incorporé los diez precios públicos proporcionados por Uriel, en centavos MXN, como catálogo inicial de precios sugeridos. Migración aditiva v4, sin sobrescribir precios existentes ni modificar pedidos. Seleccionar descripción exacta precarga precio; ajustes siguen autorizados por permisos existentes. Cambios de tarifa quedan en auditoría; ningún aumento 2027 aplicado. Depende de PR #26; comprobar migración y recorrido en ROCKET antes de instalar.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No
