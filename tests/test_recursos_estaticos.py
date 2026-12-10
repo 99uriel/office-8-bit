@@ -18,7 +18,7 @@ from operativo import operativo_store as store
 ROOT = Path(server.WEB_DIR)
 LOCAL_REFERENCE = re.compile(r'(?:src|href)="([^"]*)"')
 SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|css|js))"')
-SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "marketing.js", "map-motion.js", "interior-motion.js")
+SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "office-editor.js", "marketing.js", "map-motion.js", "interior-motion.js")
 FOLDERS_WITH_ASSETS = ("sprites", "interior-sprites")
 SPRITE_TABLES = {"map-motion.js": ("routes", "sprites"), "interior-motion.js": ("pieces", "interior-sprites")}
 
@@ -105,12 +105,12 @@ class StaticServingTests(unittest.TestCase):
         self.addCleanup(listener.shutdown)
         self.origin = f"http://127.0.0.1:{listener.server_port}"
 
-    def response(self, path, data=None):
+    def response(self, path, data=None, headers=None):
         payload = None if data is None else json.dumps(data).encode()
-        request = urllib.request.Request(
-            self.origin + path, data=payload,
-            headers={"Content-Type": "application/json"} if payload else {},
-        )
+        headers = dict(headers or {})
+        if payload:
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(self.origin + path, data=payload, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=10) as opened:
                 return opened.status, opened.headers, opened.read()
@@ -150,6 +150,127 @@ class StaticServingTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertEqual(json.loads(path.read_bytes())["revision"], 2)
         self.assertEqual(backup.read_bytes(), previous)
+
+    def backup_request(self, action, **fields):
+        return self.response(
+            "/api/backups", {"target": "office", "action": action, **fields},
+            {"Origin": self.origin},
+        )
+
+    def test_respaldo_manual_persiste_tras_guardados_y_restaura_con_confirmacion(self):
+        saved_locations = {"nancy": {"label": "Oficina de prueba inicial"}}
+        current_locations = {"nancy": {"label": "Oficina de prueba editada"}}
+        path = Path(server.OFFICE_FILE)
+        backup = Path(f"{path}.manual.bak")
+
+        status, _, body = self.response("/api/office", {"revision": 0, "locations": saved_locations})
+        self.assertEqual(status, 200, body)
+        initial = path.read_bytes()
+        status, _, body = self.backup_request("backup")
+        self.assertEqual(status, 200, body)
+        self.assertTrue(json.loads(body)["message"])
+        self.assertEqual(backup.read_bytes(), initial)
+
+        for revision in (1, 2):
+            status, _, body = self.response("/api/office", {"revision": revision, "locations": current_locations})
+            self.assertEqual(status, 200, body)
+        self.assertEqual(backup.read_bytes(), initial)
+        current = path.read_bytes()
+
+        for fields in ({}, {"confirmed": "true"}):
+            with self.subTest(confirmation=fields):
+                status, _, body = self.backup_request("restore", **fields)
+                self.assertEqual(status, 400, body)
+                self.assertEqual(path.read_bytes(), current)
+
+        status, _, body = self.backup_request("restore", confirmed=True)
+        self.assertEqual(status, 200, body)
+        self.assertTrue(json.loads(body)["message"])
+        self.assertEqual(backup.read_bytes(), initial)
+        self.assertEqual(json.loads(path.read_bytes())["locations"], saved_locations)
+        status, _, body = self.response("/api/office")
+        self.assertEqual(status, 200, body)
+        config = json.loads(body)
+        self.assertEqual(config["locations"], saved_locations)
+        self.assertGreater(config["revision"], 3)
+        status, _, body = self.response("/api/office", {"revision": 3, "locations": current_locations})
+        self.assertEqual(status, 409, body)
+
+        status, _, body = self.response(
+            "/api/office", {"revision": config["revision"], "locations": current_locations},
+        )
+        self.assertEqual(status, 200, body)
+        path.write_bytes(b"{")
+        status, _, body = self.response("/api/office")
+        self.assertEqual(status, 200, body)
+        recovered_revision = json.loads(body)["revision"]
+        status, _, body = self.backup_request("restore", confirmed=True)
+        self.assertEqual(status, 200, body)
+        self.assertGreater(json.loads(path.read_bytes())["revision"], recovered_revision)
+
+    def test_respaldo_manual_rechaza_origenes_y_archivos_invalidos(self):
+        path = Path(server.OFFICE_FILE)
+        backup = Path(f"{path}.manual.bak")
+        data = {"target": "office", "action": "backup"}
+        for headers in ({}, {"Origin": "http://localhost:1"}):
+            with self.subTest(headers=headers):
+                status, _, body = self.response("/api/backups", data, headers)
+                self.assertEqual(status, 403, body)
+
+        status, _, body = self.backup_request("backup", target="desconocido")
+        self.assertEqual(status, 400, body)
+        status, _, body = self.backup_request("backup")
+        self.assertEqual(status, 404, body)
+        status, _, body = self.backup_request("restore", confirmed=True)
+        self.assertEqual(status, 404, body)
+        self.assertFalse(path.exists())
+        self.assertFalse(backup.exists())
+
+        path.write_bytes(b"{")
+        status, _, body = self.backup_request("backup")
+        self.assertEqual(status, 409, body)
+        self.assertFalse(backup.exists())
+
+        path.write_text('{"revision": 2, "locations": {}, "assets": {}}', encoding="utf-8")
+        current = path.read_bytes()
+        backup.write_bytes(b"{")
+        status, _, body = self.backup_request("restore", confirmed=True)
+        self.assertEqual(status, 409, body)
+        self.assertEqual(path.read_bytes(), current)
+
+    def test_lectura_recupera_la_copia_manual_si_no_hay_automatica_valida(self):
+        locations = {"nancy": {"label": "Oficina de prueba"}}
+        status, _, body = self.response("/api/office", {"revision": 0, "locations": locations})
+        self.assertEqual(status, 200, body)
+        status, _, body = self.backup_request("backup")
+        self.assertEqual(status, 200, body)
+
+        path = Path(server.OFFICE_FILE)
+        path.write_bytes(b"{")
+        automatic = Path(f"{path}.bak")
+        self.assertFalse(automatic.exists())
+        for corrupt_backup in (False, True):
+            with self.subTest(copia_automatica_invalida=corrupt_backup):
+                if corrupt_backup:
+                    automatic.write_bytes(b"{")
+                status, _, body = self.response("/api/office")
+                self.assertEqual(status, 200, body)
+                self.assertEqual(json.loads(body)["locations"], locations)
+
+    def test_restauracion_manual_usa_la_copia_automatica_si_falta_la_manual(self):
+        path = Path(server.OFFICE_FILE)
+        status, _, body = self.response("/api/office", {"revision": 0, "locations": {}})
+        self.assertEqual(status, 200, body)
+        status, _, body = self.response(
+            "/api/office", {"revision": 1, "locations": {"nancy": {"label": "Oficina de prueba"}}},
+        )
+        self.assertEqual(status, 200, body)
+        self.assertFalse(Path(f"{path}.manual.bak").exists())
+        status, _, body = self.backup_request("restore", confirmed=True)
+        self.assertEqual(status, 200, body)
+        restored = json.loads(path.read_bytes())
+        self.assertGreater(restored["revision"], 2)
+        self.assertEqual(restored["locations"], {})
 
     def test_cabeceras_de_seguridad_en_tablero_y_estaticos(self):
         def headers_for(path):
@@ -202,9 +323,11 @@ class StaticServingTests(unittest.TestCase):
             "/server.py", "/office_secrets.py", "/operativo_store.py", "/tests/test_nc_operativo.py",
             "/project_state.json", "/project_state.example.json", "/office_config.json",
             "/project_state.json.bak", "/office_config.json.bak", "/Marketing/reportes.json.bak",
+            "/project_state.json.manual.bak", "/office_config.json.manual.bak", "/Marketing/reportes.json.manual.bak",
             "/.gitignore", "/.git/config", "/Datos%20NC/nancy.sqlite3", "/LAFRA/project_state.json",
             "/Escritorio/Oficina.cs", "/operativo_schema.sql",
             "/server/__init__.py", "/server/office_secrets.py", "/operativo/operativo_store.py",
+            "/server/boards.py", "/server/config_store.py",
         ):
             with self.subTest(path=path):
                 self.assertEqual(self.status(path), 404)

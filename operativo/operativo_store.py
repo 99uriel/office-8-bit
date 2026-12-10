@@ -46,6 +46,7 @@ PERMISSIONS = {
     "agenda.read": "Consultar agenda",
     "sales.read": "Consultar ventas y cobros",
     "cash.close": "Registrar cortes de caja",
+    "expenses.manage": "Registrar gastos del taller",
     "notifications.read": "Consultar notificaciones",
     "reports.read": "Consultar reportes administrativos",
 }
@@ -116,14 +117,15 @@ def due_date(value, exception=False):
 
 
 @contextmanager
-def database(write=False):
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DB_PATH, timeout=5)
+def database(write=False, *, path=None):
+    path = DB_PATH if path is None else path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(path, timeout=5)
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
-        if connection.execute("PRAGMA user_version").fetchone()[0] < 2:
-            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=2;\nCOMMIT;")
+        if connection.execute("PRAGMA user_version").fetchone()[0] < 4:
+            connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nPRAGMA user_version=4;\nCOMMIT;")
         connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
         with connection:
             yield connection
@@ -150,6 +152,14 @@ def text(value, label, limit, required=True):
     if not isinstance(value, str) or len(value) > limit or "\x00" in value or (required and not value.strip()):
         raise OperativoError(400, f"Revisa el campo {label}.")
     return value.strip()
+
+
+def save_client_measurements(db, client_id, value):
+    measurements = text(value, "medidas", 1200, required=False)
+    db.execute("""INSERT INTO client_measurements(client_id,measurements) VALUES(?,?)
+                  ON CONFLICT(client_id) DO UPDATE SET measurements=excluded.measurements""",
+               (client_id, measurements))
+    return measurements
 
 
 def clean_name(value):
