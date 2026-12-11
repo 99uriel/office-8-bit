@@ -488,3 +488,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó el diseño (sin franja superior). Rama `estructura/burbujas-estaciones`: burbuja sobre cada letrero (propuestas que vencen, importe por cobrar, atrasados) y ventana de estación con botones que abren el pedido en NC Operativo. `/api/stations` ahora entrega además importes, etapas e id del pedido, solo a la sesión de administrador y sin nombres de clientas. Taller ya no lista pedidos listos. Probado en navegador con pedidos inventados, claro y oscuro; 125 pruebas pasan. El número rojo sigue contando tarjetas.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No. Uriel pidió integrar a main.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Eslogan en la pantalla de carga
+**Mensaje:** Uriel pidió el eslogan «Una oficina virtual para negocios reales». Rama `estructura/eslogan-carga`, cambia `Escritorio/Oficina.cs`. Compila y se revisó con una imagen de la pantalla.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main, con el lema debajo de los locales.
