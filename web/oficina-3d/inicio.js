@@ -7,9 +7,9 @@ const scene = document.getElementById("scene");
 const capas = Object.fromEntries([...scene.querySelectorAll("[data-layer]")].map((capa) => [capa.dataset.layer, capa]));
 const pocoMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
 const CONTROLES = "button, a, input, select, textarea, label, dialog, .map-zoom";
-// Cada cuánto se vuelve a dibujar cuando nada se mueve: la fragua de LAFRA parpadea,
-// el mapa solo tiene el brillo del portón y el cuarto de NC no necesita moverse.
-const INTERVALOS = { lafra: 33, exterior: 90, interior: Infinity };
+// Cada cuánto se vuelve a dibujar: la gente camina y trabaja y los autos circulan
+// (unas 25 veces por segundo). Con «reducir movimiento» todo se queda quieto.
+const INTERVALOS = { lafra: 40, exterior: 40, interior: 40 };
 
 function puedeDibujar3D() {
   try {
@@ -72,7 +72,7 @@ function iniciar() {
       forzar = false;
       ultimo = ahora;
       if (vista3D() || vista.viajando) {
-        vista.dibujar(ahora / 1000);
+        vista.dibujar(pocoMovimiento.matches ? 0 : ahora / 1000);
         colocarLetreros();
       }
     }

@@ -35,6 +35,66 @@ export function mat(color, opciones = {}) {
   return materiales.get(clave);
 }
 
+// Material que toma el color de cada punto: una persona o un auto se dibuja de una sola vez.
+let deColores = null;
+export function matColores() {
+  deColores ??= new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: degradado });
+  return deColores;
+}
+
+// Figuras sencillas para armar personas y autos con Pieza.
+const tono = new THREE.Color();
+const lugar = new THREE.Vector3();
+const tamano = new THREE.Vector3();
+const angulo = new THREE.Euler();
+const giro = new THREE.Quaternion();
+const matriz = new THREE.Matrix4();
+
+export const F = {
+  esfera: (r, a = 14, b = 10) => new THREE.SphereGeometry(r, a, b),
+  // largo: medida total, con las puntas redondas.
+  capsula: (r, largo) => new THREE.CapsuleGeometry(r, Math.max(0.001, largo - 2 * r), 3, 10),
+  caja: (w, h, d, r = 0.03) => new THREE.RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.2, h / 2.2, d / 2.2)),
+  torno: (perfil, lados = 14) => new THREE.LatheGeometry(perfil.map(([r, h]) => new THREE.Vector2(r, h)), lados),
+  cono: (abajo, arriba, alto, lados = 12) => new THREE.CylinderGeometry(arriba, abajo, alto, lados),
+  casquete: (r, abertura) => new THREE.SphereGeometry(r, 16, 10, 0, Math.PI * 2, 0, abertura),
+  aro: (r, grueso) => new THREE.TorusGeometry(r, grueso, 5, 14)
+};
+
+// Varias figuras de distinto color que se mueven juntas y se dibujan de una sola vez.
+export class Pieza {
+  constructor() {
+    this.partes = [];
+  }
+
+  agregar(geometria, color, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, escala = null } = {}) {
+    geometria.deleteAttribute("uv");
+    matriz.compose(lugar.set(x, y, z), giro.setFromEuler(angulo.set(rx, ry, rz)), escala ? tamano.set(...escala) : tamano.set(1, 1, 1));
+    geometria.applyMatrix4(matriz);
+    tono.setHex(color);
+    const total = geometria.attributes.position.count;
+    const colores = new Float32Array(total * 3);
+    for (let i = 0; i < total; i += 1) {
+      colores[i * 3] = tono.r;
+      colores[i * 3 + 1] = tono.g;
+      colores[i * 3 + 2] = tono.b;
+    }
+    geometria.setAttribute("color", new THREE.BufferAttribute(colores, 3));
+    this.partes.push(geometria);
+    return this;
+  }
+
+  malla(grosor = 0.018, sombra = true, material = matColores()) {
+    const indexadas = this.partes.every((p) => p.index);
+    const lista = indexadas ? this.partes : this.partes.map((p) => (p.index ? p.toNonIndexed() : p));
+    const malla = new THREE.Mesh(THREE.mergeGeometries(lista, false), material);
+    malla.castShadow = sombra;
+    malla.receiveShadow = true;
+    if (grosor) contorno(malla, grosor);
+    return malla;
+  }
+}
+
 // Material con dibujo (ladrillo, duela, ventanas).
 export function matTextura(textura, opciones = {}) {
   const material = new THREE.MeshToonMaterial({ color: opciones.color ?? 0xffffff, map: textura, gradientMap: degradado });

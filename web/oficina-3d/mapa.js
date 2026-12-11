@@ -762,10 +762,10 @@ export function crearMapa(escena) {
     [-5.6, -9], [-5.8, -13.2]
   ];
   arboles.forEach(([x, z], i) => escena.add(arbol({ x, z, y: PISO, alto: 2.2 + (i % 3) * 0.35, verde: verdes[i % 3], ry: i })));
-  for (const [x, z] of [[5.3, -5.2], [-5.6, -16.8], [21, -10]]) escena.add(pino({ x, z, y: PISO, alto: 3.4 }));
-  for (const [x, z] of [[3.2, -5.1], [1.3, -5.1], [-5.2, 5.0], [14.5, 21], [-6, 23.5], [16.8, -9.6]]) escena.add(arbusto({ x, z, y: PISO }));
-  // Árboles en la banqueta
-  for (const [x, z] of [[-16.8, 5.4], [-7, 13.0], [13.0, -4], [13.0, 3.5], [-17.6, -2], [5.4, -17.8]]) {
+  for (const [x, z] of [[3.4, -5.15], [-5.6, -16.8], [21, -10]]) escena.add(pino({ x, z, y: PISO, alto: 3.4 }));
+  for (const [x, z] of [[1.3, -5.1], [-4.85, 4.75], [14.5, 21], [-6, 23.5], [16.8, -9.6]]) escena.add(arbusto({ x, z, y: PISO }));
+  // Árboles en la banqueta, donde dejan pasar a la gente que camina.
+  for (const [x, z] of [[-17.6, 3.0], [-7, 13.0], [13.6, -4], [13.6, 3.5], [-17.6, -2]]) {
     escena.add(cilindro(0.55, 0.06, 0x6b4a32, { x, z, y: PISO, borde: false, lados: 12 }));
     escena.add(arbol({ x, z, y: PISO, alto: 2.1 }));
   }
@@ -776,7 +776,7 @@ export function crearMapa(escena) {
   escena.add(banca({ x: 14.4, z: -2, y: PISO + 0.06, ry: Math.PI / 2 }));
   escena.add(bote({ x: 14.4, z: 0.2, y: PISO }));
   escena.add(bote({ x: 23, z: 20.8, y: PISO }));
-  escena.add(bote({ x: 5.3, z: 4.9, y: PISO }));
+  escena.add(bote({ x: 5.2, z: 4.7, y: PISO }));
   escena.add(hidrante({ x: 5.2, z: -4.5, y: PISO }));
   escena.add(maceta({ x: 4.9, z: 1.5, y: PISO }));
   escena.add(maceta({ x: 1.5, z: 4.9, y: PISO }));
