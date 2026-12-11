@@ -56,6 +56,18 @@ STATIC_FILES = {
     "/oficina-3d/kit.js", "/oficina-3d/muebles.js", "/oficina-3d/mapa.js", "/oficina-3d/interior-nc.js",
     "/oficina-3d/interior-lafra.js", "/oficina-3d/personas.js", "/oficina-3d/calle.js",
 }
+# El navegador solo ejecuta código de la propia oficina, aunque algún texto lograra colarse como HTML,
+# y ninguna otra página puede meterla en un marco. El único marco externo es el mapa de Google.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        "media-src 'self' blob:; connect-src 'self'; frame-src https://www.google.com https://maps.google.com "
+        "https://google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 
 
@@ -133,6 +145,9 @@ def is_office_asset(path):
 
 
 class CoutureHandler(SimpleHTTPRequestHandler):
+    server_version = "Oficina"  # Sin anunciar versiones de Python.
+    sys_version = ""
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
 
@@ -192,10 +207,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
         if self.path == "/operativo/service-worker.js":
             self.send_header("Service-Worker-Allowed", "/operativo")
-        if (self.path.startswith("/operativo/") or is_static_file(self.path)
-                or is_office_asset(self.path)):
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
         super().end_headers()
 
     def protect_office(self, path):
@@ -216,6 +229,16 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         else:
             self.send_json(403, {"error": "Entra a la oficina con un usuario autorizado."})
         return True
+
+    def foreign_origin(self):
+        # Un navegador siempre dice desde qué página manda un cambio; los programas locales no lo envían.
+        if self.headers.get("Origin") is None:
+            return False
+        try:
+            operativo_api.require_same_origin(self)
+        except OperativoError:
+            return True
+        return False
 
     def do_GET(self):
         self.serve_request(super().do_GET)
@@ -264,6 +287,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.operativo_request(True, path, query)
         elif self.protect_office(path):
             return
+        elif self.foreign_origin():
+            self.send_json(403, {"error": "Abre la oficina en su dirección local."})
         elif path == "/api/state":
             self.handle_business_request(query, self.handle_mutate_state)
         elif path == "/api/office":

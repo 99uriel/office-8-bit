@@ -1,4 +1,5 @@
 import csv
+import http.client
 import io
 import json
 import shutil
@@ -33,7 +34,8 @@ class QuietHandler(server.CoutureHandler):
 class Session:
     def __init__(self, root):
         self.root = root
-        self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        self.jar = CookieJar()
+        self.client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
         self.csrf = ""
 
     def request(self, path, data=None):
@@ -390,6 +392,28 @@ class OperativoTests(unittest.TestCase):
         with self.assertRaises(OSError):
             operativo_backup.external_backup(root)
         self.assertEqual(operativo_backup.external_status(), "")
+
+    def test_el_navegador_recibe_candados_y_la_oficina_rechaza_ordenes_de_otra_pagina(self):
+        self.bootstrap()
+        for path in ("/", "/operativo", "/app.js", "/api/operativo/me", "/no-existe"):
+            connection = http.client.HTTPConnection(self.origin.removeprefix("http://"), timeout=10)
+            self.addCleanup(connection.close)
+            connection.request("GET", path)
+            reply = connection.getresponse()
+            reply.read()
+            self.assertIn("script-src 'self';", reply.headers["Content-Security-Policy"], path)
+            self.assertEqual(reply.headers["X-Frame-Options"], "DENY", path)
+            self.assertNotIn("Python", reply.headers["Server"], path)
+        cookie = "; ".join(f"{c.name}={c.value}" for c in self.admin.jar)
+        for path in ("/api/state", "/api/office", "/api/marketing", "/api/office/connections"):
+            for origin, expected in (("http://malo.example", 403), ("null", 403), (self.origin, 400), (None, 400)):
+                connection = http.client.HTTPConnection(self.origin.removeprefix("http://"), timeout=10)
+                self.addCleanup(connection.close)
+                headers = {"Content-Type": "application/json", "Cookie": cookie, **({"Origin": origin} if origin else {})}
+                connection.request("POST", path, body="{}", headers=headers)
+                reply = connection.getresponse()
+                reply.read()
+                self.assertEqual(reply.status, expected, (path, origin))
 
     def test_finance_summary(self):
         self.bootstrap()

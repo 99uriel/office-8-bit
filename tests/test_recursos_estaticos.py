@@ -316,7 +316,7 @@ class StaticServingTests(unittest.TestCase):
                 self.assertEqual(headers["Referrer-Policy"], "no-referrer")
         status, headers = headers_for("/server.py")
         self.assertEqual(status, 404)
-        self.assertIsNone(headers.get("X-Content-Type-Options"))
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")  # También los rechazos.
 
     def test_registered_resources_respond_ok(self):
         public = sorted((server.STATIC_FILES | script_references()) - {"/", "/index.html"})
