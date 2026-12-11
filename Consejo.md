@@ -427,3 +427,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel aprobó la paleta de LAFRA («Marino y chispa», sacada de su logo) en claro y oscuro, el tema oscuro de Nancy Couture (los cuatro colores de la marca, al revés) y un botón de sol y luna en la esquina. Rama `estructura/temas-tableros`: `board.css` define los cuatro temas con `data-negocio` y `data-tema`; `office-theme.js` cambia el tema a las 07:00 y a las 19:00 y respeta la elección del botón hasta el siguiente cambio; el mapa pasa a noche con el tema oscuro. Los botones principales usan el color de acento de cada negocio, el texto usa letra del sistema y los títulos Georgia, y las columnas vacías dicen «Sin tarjetas por ahora». Las ilustraciones no cambian todavía. El logo de LAFRA sigue pendiente.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Traspaso de la fase 3 de dibujos
+**Mensaje:** Uriel confirmó que las fases 1 (paletas) y 2 (botón de sol y luna) se quedan, y pidió guardar todo en main para seguir la fase 3 en una conversación nueva. Rama `estructura/traspaso-fase-dibujo`: `docs/fase-dibujo.md` guarda la propuesta de dibujo (ilustración isométrica, no pixel art), las tres instrucciones para la herramienta de imágenes y los pasos para acomodar los dibujos nuevos: tamaños, zonas clicables, mapa sin gente y archivos del servidor. `docs/PENDIENTES.md` apunta a ese documento. No cambia código.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí, confirmar la propuesta de dibujo y generar las tres imágenes.
