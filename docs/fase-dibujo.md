@@ -12,7 +12,11 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
   - Uriel generó con Gemini los dos interiores en una sola imagen, del mismo estilo que el mapa, y aprobó usar los dos, incluido el nuevo de Nancy Couture.
   - Claude los separó en `web/interior-nc.png` y `web/interior-lafra.png` con fondo transparente, acomodó las zonas clicables y agregó la luz de la fragua.
 
+- **Fase 3, oficina en 3D (2026-12-11).** Uriel pidió quitar los PNG flotantes y eligió «3D en vivo»: la escena se dibuja en tiempo real con three.js, estilo juego de ciudad isométrico (contornos de tinta, sombreado por escalones, colores cálidos). Primero los espacios, sin personas ni autos. kenney.nl no permite descargas automáticas, así que todos los modelos se hicieron con código en `web/oficina-3d/`. Los PNG quedan como respaldo para computadoras sin 3D.
+
 ## Lo que falta de la fase 3
+
+0. **Personas y autos en 3D.** Siguen pendientes; se harán con el mismo estilo de figuras de código.
 
 1. **Mejor resolución.** La imagen de Gemini mide 1220 × 658 con los dos cuartos, así que cada uno ocupa unos 600 píxeles de ancho. Si Gemini da una descarga más grande, se repite el recorte con el mismo método.
 2. ~~**Personajes animados.**~~ Hecho el 2026-12-11: Uriel mandó los cuartos sin personas. Gemini respetó el encuadre (solo los bajó 6 píxeles), así que cada persona se recortó por diferencia entre las dos imágenes. Los letreros de la versión vacía (logo dorado de Nancy Couture y «Herrería LAFRA» en azul) quedaron en las dos versiones.

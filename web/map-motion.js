@@ -142,7 +142,7 @@
   function updatePlayback() {
     const usesOriginalMap = image.getAttribute("src") === facade.getAttribute("src");
     const showActors = usesOriginalMap && actors.length > 0 && !reducedMotion.matches;
-    const shouldRun = showActors && scene.dataset.view === "exterior" && !document.hidden;
+    const shouldRun = showActors && scene.dataset.view === "exterior" && !document.hidden && !scene.classList.contains("is-3d");
     exterior.classList.toggle("motion-inactive", !usesOriginalMap);
     exterior.classList.toggle("motion-ready", showActors);
     exterior.classList.toggle("motion-paused", !shouldRun);
@@ -157,7 +157,7 @@
   }
 
   const observer = new MutationObserver(updatePlayback);
-  observer.observe(scene, { attributes: true, attributeFilter: ["data-view"] });
+  observer.observe(scene, { attributes: true, attributeFilter: ["data-view", "class"] });
   observer.observe(image, { attributes: true, attributeFilter: ["src"] });
   reducedMotion.addEventListener("change", updatePlayback);
   document.addEventListener("visibilitychange", () => {
