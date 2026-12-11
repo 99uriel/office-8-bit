@@ -1,0 +1,15 @@
+{
+  "posiciones": {
+    "nc-administradora": [794, 121, 72, 108],
+    "nc-recepcionista": [496, 409, 66, 107],
+    "nc-clienta": [561, 454, 61, 147],
+    "nc-costurera-telas": [702, 331, 77, 112],
+    "nc-costurera-centro": [733, 419, 73, 90],
+    "nc-costurera-derecha": [915, 396, 62, 79],
+    "lafra-dibujante": [668, 117, 95, 123],
+    "lafra-recepcionista": [453, 434, 69, 82],
+    "lafra-cliente": [512, 461, 63, 137],
+    "lafra-herrero": [666, 395, 68, 143],
+    "lafra-soldador": [767, 434, 74, 149]
+  }
+}
