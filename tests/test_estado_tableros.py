@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import server
+from server import config_store
 
 EXAMPLE = json.loads(Path(server.STATE_EXAMPLE).read_text(encoding="utf-8-sig"))
 
@@ -306,6 +307,20 @@ class ConfigFileTests(unittest.TestCase):
             with server.exclusive_lock(lock):
                 raise ValueError("error original")
         self.assertFalse(os.path.exists(lock))
+
+
+class ReplaceFileTests(unittest.TestCase):
+    def test_reemplaza_y_no_dana_el_archivo_si_esta_ocupado(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = os.path.join(folder, "estado.json")
+            config_store.write_atomic(b"uno", target)
+            config_store.write_atomic(b"dos", target)
+            self.assertEqual(Path(target).read_bytes(), b"dos")
+            if os.name == "nt":
+                with open(target, "rb"), self.assertRaises(OSError):
+                    config_store.write_atomic(b"tres", target)
+                self.assertEqual(Path(target).read_bytes(), b"dos")
+            self.assertEqual(os.listdir(folder), ["estado.json"])
 
 
 if __name__ == "__main__":

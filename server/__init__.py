@@ -5,7 +5,6 @@ import os
 import re
 import sqlite3
 import ssl
-import subprocess
 import sys
 import tempfile
 from functools import partial
@@ -316,7 +315,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_json(404, {"error": message})
         except ValueError:
             self.send_json(409, {"error": "El archivo no es válido. No se pudo completar la operación."})
-        except (OSError, subprocess.SubprocessError) as error:
+        except OSError as error:
             self.log_error("Error en el respaldo: %s", type(error).__name__)
             self.send_json(500, {"error": "No se pudo completar la operación de respaldo."})
         else:
@@ -378,7 +377,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         except RequestError as error:
             self.send_json(error.status, {"error": str(error)})
             return
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
+        except (OSError, ValueError) as error:
             self.log_error("Error guardando el estado: %s", error)
             self.send_json(500, {"error": "No se pudo guardar el estado. Vuelve a cargarlo antes de reintentar."})
             return
@@ -411,7 +410,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         except RequestError as error:
             self.send_json(error.status, {"error": str(error)})
             return
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
+        except (OSError, ValueError) as error:
             self.log_error("Error guardando la oficina: %s", error)
             self.send_json(500, {"error": "No se pudo guardar la configuración de la oficina."})
             return
@@ -454,7 +453,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         except RequestError as error:
             self.send_json(error.status, {"error": str(error)})
             return
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
+        except (OSError, ValueError) as error:
             self.log_error("Error guardando el reporte de Marketing: %s", error)
             self.send_json(500, {"error": "No se pudo guardar el reporte de Marketing."})
             return

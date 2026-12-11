@@ -324,12 +324,16 @@ class OperativoTests(unittest.TestCase):
     def test_los_cajones_nuevos_llegan_a_una_base_existente(self):
         path = Path(self.temp.name) / "base-anterior.sqlite3"
         with store.database(write=True, path=path) as db:
+            for index in store.ADDED_INDEXES:
+                db.execute(f"DROP INDEX {index}")
             for table in store.ADDED_TABLES:
                 db.execute(f"DROP TABLE {table}")
             db.execute("INSERT INTO catalog(name,created_at,updated_at) VALUES('Servicio propio','x','x')")
         with store.database(path=path) as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertTrue(tables.issuperset(store.ADDED_TABLES))
+            indexes = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+            self.assertTrue(indexes.issuperset(store.ADDED_INDEXES))
             self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog WHERE name='Servicio propio'").fetchone()[0], 1)
 
     def test_finance_summary(self):
