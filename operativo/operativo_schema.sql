@@ -269,3 +269,11 @@ CREATE TABLE IF NOT EXISTS review_requests (
     request_key TEXT NOT NULL UNIQUE,
     request_hash TEXT NOT NULL
 );
+
+-- Índices para que las pantallas no recorran toda la base al crecer.
+CREATE INDEX IF NOT EXISTS payments_order ON payments(order_id);
+CREATE INDEX IF NOT EXISTS order_items_order ON order_items(order_id);
+CREATE INDEX IF NOT EXISTS garments_order ON garments(order_id);
+CREATE INDEX IF NOT EXISTS service_units_item ON service_units(item_id);
+CREATE INDEX IF NOT EXISTS orders_created ON orders(created_at);
+CREATE INDEX IF NOT EXISTS orders_client ON orders(client_id);

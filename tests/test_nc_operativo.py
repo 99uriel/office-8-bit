@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -9,7 +10,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
@@ -20,7 +21,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import server
-from operativo import operativo_api, operativo_messages, operativo_orders, operativo_reports
+from operativo import operativo_api, operativo_backup, operativo_messages, operativo_orders, operativo_reports
 from operativo import operativo_store as store
 
 
@@ -263,6 +264,32 @@ class OperativoTests(unittest.TestCase):
         with at(13, 19, 0):  # Domingo: el taller no abre.
             self.assertEqual([a["kind"] for a in self.success(self.admin, "home")["alerts"]], ["budget"])
 
+    def test_avisa_del_efectivo_cobrado_despues_del_corte(self):
+        self.bootstrap()
+        day = store.local_now().date().isoformat()
+        due = datetime.combine(store.local_now().date() + timedelta(days=2), datetime.min.time()).replace(hour=12)
+        order = self.success(self.admin, "orders", {
+            "client": {"name": "Clienta ficticia", "phone": "8100000008"}, "garments": ["Prenda"],
+            "items": [{"description": "Arreglo", "quantity": 1, "unit_minor": 100000}],
+            "due_local": due.isoformat(timespec="minutes"), "schedule_reason": "Prueba",
+            "payment": {"kind": "advance", "method": "cash", "amount_minor": 30000}, "request_key": "despues-corte-001"})
+        cut = self.success(self.admin, "cash", {"day": day, "counted_minor": 30000, "expenses": []})
+        self.success(self.admin, "cash/approve", {"day": day, "attempt_id": cut["history"][-1]["id"], "expected_minor": 30000})
+        late = lambda: [a for a in self.success(self.admin, "home")["alerts"] if a["kind"] == "late"]
+        self.assertEqual(late(), [])
+        order = self.success(self.admin, f"orders/{order['id']}/payment", {
+            "version": order["version"], "kind": "partial", "method": "cash", "amount_minor": 50000,
+            "request_key": "despues-corte-002"})
+        self.assertEqual([(a["day"], a["amount_minor"]) for a in late()], [(day, 50000)])
+        self.assertEqual(self.success(self.admin, "cash?date=" + day)["late_cash_minor"], 50000)
+        report = self.success(self.admin, f"finance?from={day}&date={day}")
+        self.assertEqual(report["days"][0]["late_cash_minor"], 50000)
+        row = next(r for r in csv.reader(io.StringIO(report["csv"])) if len(r) > 9 and r[0] == day)
+        self.assertEqual(row[-1], "500.00")
+        latest = max(p["id"] for p in order["payments"])
+        self.success(self.admin, f"orders/{order['id']}/reverse/{latest}", {"version": order["version"], "reason": "Prueba"})
+        self.assertEqual(late(), [])
+
     def test_el_total_del_pedido_no_depende_del_permiso_de_avisos(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
@@ -324,13 +351,45 @@ class OperativoTests(unittest.TestCase):
     def test_los_cajones_nuevos_llegan_a_una_base_existente(self):
         path = Path(self.temp.name) / "base-anterior.sqlite3"
         with store.database(write=True, path=path) as db:
+            for index in store.ADDED_INDEXES:
+                db.execute(f"DROP INDEX {index}")
             for table in store.ADDED_TABLES:
                 db.execute(f"DROP TABLE {table}")
             db.execute("INSERT INTO catalog(name,created_at,updated_at) VALUES('Servicio propio','x','x')")
         with store.database(path=path) as db:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertTrue(tables.issuperset(store.ADDED_TABLES))
+            indexes = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+            self.assertTrue(indexes.issuperset(store.ADDED_INDEXES))
             self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog WHERE name='Servicio propio'").fetchone()[0], 1)
+
+    def test_la_segunda_copia_guarda_base_y_tableros_en_otra_carpeta(self):
+        root, usb = Path(self.temp.name) / "oficina", Path(self.temp.name) / "usb"
+        (root / "LAFRA").mkdir(parents=True)
+        usb.mkdir()
+        (root / "project_state.json").write_text("{}", encoding="utf-8")
+        (root / "LAFRA" / "project_state.json").write_text("{}", encoding="utf-8")
+        (root / "LAFRA" / "estado.lock").write_text("", encoding="utf-8")
+        (root / "server.py").write_text("# código: no es un dato", encoding="utf-8")
+        self.assertIsNone(operativo_backup.external_backup(root))  # Sin carpeta elegida no hace nada.
+        self.assertIsNone(operativo_backup.external_status())
+        operativo_backup.settings_file().write_text(str(usb), encoding="utf-8")
+        self.assertEqual(operativo_backup.external_status(), "")
+        with store.database(write=True):
+            pass
+        start = date(2026, 1, 1)
+        for offset in range(store.BACKUP_DAYS + 2):
+            target = operativo_backup.external_backup(root, start + timedelta(days=offset))
+        self.assertEqual(len(list(usb.iterdir())), store.BACKUP_DAYS)
+        with ZipFile(target) as archive:
+            self.assertEqual(sorted(archive.namelist()),
+                             ["Datos NC/test.sqlite3", "LAFRA/project_state.json", "project_state.json"])
+        last = (start + timedelta(days=store.BACKUP_DAYS + 1)).isoformat()
+        self.assertEqual(operativo_backup.external_status(), last)
+        shutil.rmtree(usb)  # La USB desconectada se nota: error al copiar y aviso en Inicio.
+        with self.assertRaises(OSError):
+            operativo_backup.external_backup(root)
+        self.assertEqual(operativo_backup.external_status(), "")
 
     def test_finance_summary(self):
         self.bootstrap()

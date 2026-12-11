@@ -187,11 +187,21 @@ def seed_catalog(connection):
 
 # Cajones agregados después de la versión 4; se crean al abrir si faltan.
 ADDED_TABLES = ("client_messages", "monthly_budgets", "client_surveys", "app_settings", "review_requests")
+ADDED_INDEXES = ("payments_order", "order_items_order", "garments_order", "service_units_item",
+                 "orders_created", "orders_client")
 BACKUP_DAYS = 30
 
 
 def backup_folder(path=None):
     return (DB_PATH if path is None else path).parent / "respaldos"
+
+
+def copy_database(path, target):
+    """Copia en caliente de SQLite, revisada antes de darla por buena."""
+    with closing(sqlite3.connect(path, timeout=5)) as source, closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)
+        if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
 
 
 def daily_backup(path=None, day=None):
@@ -210,10 +220,7 @@ def daily_backup(path=None, day=None):
     folder.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".tmp")
     try:
-        with closing(sqlite3.connect(path, timeout=5)) as source, closing(sqlite3.connect(partial)) as copy:
-            source.backup(copy)
-            if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
+        copy_database(path, partial)
         os.replace(partial, target)
     finally:
         partial.unlink(missing_ok=True)
@@ -243,9 +250,9 @@ def database(write=False, *, path=None):
         if connection.execute("PRAGMA user_version").fetchone()[0] < 5:
             migrate_expense_book(connection)
         retire_measurements(connection)
-        present = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not present.issuperset(ADDED_TABLES):
-            # Cajones nuevos (avisos, presupuestos, encuesta...): el esquema solo crea lo que falta, sin tocar lo existente.
+        present = {row[0] for row in connection.execute("SELECT name FROM sqlite_master")}
+        if not present.issuperset(ADDED_TABLES + ADDED_INDEXES):
+            # Cajones e índices nuevos: el esquema solo crea lo que falta, sin tocar lo existente.
             connection.executescript("BEGIN IMMEDIATE;\n" + SCHEMA.read_text(encoding="utf-8") + "\nCOMMIT;")
         if price_list_missing:
             # Tarifario: crea su cajón y carga los precios públicos una sola vez, sin tocar lo existente.

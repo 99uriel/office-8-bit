@@ -1,6 +1,6 @@
+import ctypes
 import json
 import os
-import subprocess
 import tempfile
 import time
 from contextlib import contextmanager
@@ -80,30 +80,18 @@ def replace_file(temp_path, destination):
         os.replace(temp_path, destination)
         return
 
-    # Usa la misma operación de Windows que el protocolo del README.
-    powershell = os.path.join(
-        os.environ["SystemRoot"], "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
-    )
-    paths = {
-        **os.environ,
-        "NANCY_STATE_TEMP": temp_path,
-        "NANCY_STATE_MASTER": destination,
-    }
-    subprocess.run(
-        [
-            powershell,
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "$ErrorActionPreference = 'Stop'; "
-            "[System.IO.File]::Replace($env:NANCY_STATE_TEMP, "
-            "$env:NANCY_STATE_MASTER, [NullString]::Value)",
-        ],
-        env=paths,
-        capture_output=True,
-        check=True,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
+    # La misma operación de Windows que File.Replace del protocolo del README, sin abrir PowerShell.
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    replace = kernel32.ReplaceFileW
+    replace.argtypes = [ctypes.c_wchar_p] * 3 + [ctypes.c_uint32, ctypes.c_void_p, ctypes.c_void_p]
+    for attempt in range(10):
+        if replace(destination, temp_path, None, 0, None, None):
+            return
+        error = ctypes.get_last_error()
+        # 5, 32 y 1175: alguien está leyendo el archivo en este instante; se reintenta.
+        if error not in (5, 32, 1175) or attempt == 9:
+            raise ctypes.WinError(error)
+        time.sleep(0.05)
 
 
 def write_atomic(data, destination):

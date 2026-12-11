@@ -4,9 +4,11 @@ import re
 import sqlite3
 import threading
 import time
+from datetime import timedelta
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
+from . import operativo_backup as backups
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
 from . import operativo_finance as finance
@@ -181,10 +183,11 @@ def route(handler, write, path, query):
 
 
 CASH_REMINDER = (18, 30)  # 6:30 p. m., hora del taller.
+LATE_CASH_DAYS = 7  # El aviso de efectivo fuera del corte dura una semana.
 
 
 def home_alerts(db, actor):
-    """Recordatorios de Inicio: corte de caja pendiente y presupuesto por agotarse."""
+    """Recordatorios de Inicio: corte pendiente, efectivo fuera de un corte y presupuesto por agotarse."""
     alerts = []
     now = store.local_now()
     admin = cash_control.is_admin(actor)
@@ -193,6 +196,12 @@ def home_alerts(db, actor):
             and cash_control.state(db, actor, now.date())["status"] == "new"):
         alerts.append({"kind": "cash", "text": "Ya son más de las 6:30 p. m. y falta el corte de caja de hoy."})
     if admin:
+        for offset in range(LATE_CASH_DAYS):
+            day = now.date() - timedelta(days=offset)
+            amount = cash_control.late_cash(db, day)
+            if amount:
+                alerts.append({"kind": "late", "day": day.isoformat(), "amount_minor": amount,
+                               "text": f"Hubo efectivo después del corte del {day:%d/%m}: no está en ese corte."})
         for line in finance.budget_alerts(db, actor, now.date()):
             word = "ya pasó" if line["percent"] > 100 else "lleva el " + str(line["percent"]) + " % de"
             alerts.append({"kind": "budget", "text": f"{line['label']} {word} su presupuesto del mes.",
@@ -208,6 +217,7 @@ def operate(db, actor, write, endpoint, data, args):
             result["metrics"]["messages"] = messages.pending_count(db, actor)
         if cash_control.is_admin(actor):
             result["backup"] = store.latest_backup()
+            result["external_backup"] = backups.external_status()
         result["alerts"] = home_alerts(db, actor)
         return result
     if write and endpoint == "settings/review":
