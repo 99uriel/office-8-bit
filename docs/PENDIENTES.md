@@ -8,7 +8,6 @@
 
 ## Oficina y Marketing
 
-- Rediseñar la pantalla de carga: a Uriel no le agrada la actual. Mostrar primero una propuesta visual, antes de cambiar código.
 - Revisar en Windows los gestos del showroom y las tres zonas de LAFRA. Registrar los ajustes que señale el usuario.
 - Reunir consultas y ventas por servicio, canal y fecha, junto con las métricas diarias de Facebook, para orientar las promociones.
 - Fase 3 de la estética: repintar LAFRA en el mapa y rehacer su interior con el estilo de Nancy Couture. Instrucciones y pasos en [fase-dibujo.md](fase-dibujo.md).

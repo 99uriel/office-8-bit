@@ -478,3 +478,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel eligió la propuesta B. En la rama `estructura/tarjetas-compactas` (incluye Esc al mapa): título, fecha, urgencia e inicial del responsable; tocar la tarjeta abre la edición, donde ahora está Eliminar; se mueve arrastrando o cambiando el carril.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No. Uriel pidió integrar a main.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Pantalla de carga
+**Mensaje:** Uriel eligió la propuesta B, sin los nombres de los negocios: logo OFFICE 8-BIT y tres locales cuyas ventanas se encienden. Rama `estructura/pantalla-carga`, cambia `Escritorio/Oficina.cs`.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main.
