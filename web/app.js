@@ -584,6 +584,9 @@ document.addEventListener("keydown", (event) => {
   } else if (stationDrawer.open) {
     event.preventDefault();
     stationDrawer.close();
+  } else if (sceneEl.dataset.view !== "exterior") {
+    event.preventDefault();
+    setScene("exterior");
   }
 });
 
