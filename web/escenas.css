@@ -1,0 +1,40 @@
+/* Escenas dibujadas con código (escenas.js). Si alguien sube una ilustración
+   propia en «Editar oficina», esa imagen sustituye al dibujo. */
+.scene-art {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene-layer.scene-rendered > .scene-art {
+  display: block;
+}
+
+.scene-layer.scene-rendered > img {
+  display: none;
+}
+
+/* En pantallas angostas la escena conserva su forma y se desliza de lado,
+   en lugar de aplastarse. El panel de la estación se queda fijo a la vista. */
+@media (max-width: 799px) and (orientation: portrait) {
+  .office-stage {
+    overflow-x: auto;
+    overflow-y: hidden;
+    justify-items: start;
+    overscroll-behavior-x: contain;
+  }
+
+  .office-stage > .scene {
+    max-width: none;
+  }
+
+  .office-stage > .station-drawer {
+    position: sticky;
+    left: 0;
+    width: 100vw;
+    max-width: 100%;
+  }
+}
