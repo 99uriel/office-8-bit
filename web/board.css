@@ -478,6 +478,66 @@ button:focus-visible {
   pointer-events: none;
 }
 
+/* Los interiores son cuartos recortados sobre el color del tema. */
+:is(.scene-interior, .scene-lafra) > .scene-image {
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 24%));
+}
+
+/* Luz de la fragua y chispa de soldadura sobre la ilustración de LAFRA. */
+.lafra-glow {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.lafra-glow--fragua {
+  --x: 67.66%;
+  --y: 60.42%;
+  --size: 9%;
+  background: radial-gradient(circle, rgb(255 170 60 / 55%), rgb(255 120 30 / 18%) 45%, transparent 70%);
+  animation: lafra-fragua 2.6s ease-in-out infinite alternate;
+}
+
+.lafra-glow--chispa {
+  --x: 56.25%;
+  --y: 66.8%;
+  --size: 4.5%;
+  background: radial-gradient(circle, rgb(255 236 170 / 80%), rgb(255 190 80 / 25%) 40%, transparent 70%);
+  animation: lafra-chispa 1.4s linear infinite;
+}
+
+.scene:not([data-view="lafra"]) .lafra-glow {
+  animation-play-state: paused;
+}
+
+/* Si se sube otra ilustración con el editor, la luz ya no coincide con la fragua. */
+.scene-lafra:has(> .scene-image:not([src="interior-lafra.png"])) .lafra-glow {
+  display: none;
+}
+
+@keyframes lafra-fragua {
+  0% { opacity: 0.55; scale: 0.92; }
+  35% { opacity: 0.85; }
+  60% { opacity: 0.65; scale: 1.04; }
+  100% { opacity: 0.9; scale: 1; }
+}
+
+@keyframes lafra-chispa {
+  0%, 100% { opacity: 0.9; }
+  10% { opacity: 0.3; }
+  18% { opacity: 1; }
+  30% { opacity: 0.15; }
+  45% { opacity: 0.8; }
+  62% { opacity: 0.35; }
+  78% { opacity: 1; }
+}
+
 .scene-hotspots {
   pointer-events: none;
 }
@@ -983,5 +1043,10 @@ button:focus-visible {
   .scene-exterior.is-easing,
   .scene-exterior.is-easing :is(.scene-pin, .scene-alert--roof) {
     transition: none;
+  }
+
+  .lafra-glow {
+    animation: none;
+    opacity: 0.8;
   }
 }

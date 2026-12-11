@@ -7,7 +7,19 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
 - **Fase 1. Paletas.** Uriel aprobó el 2026-12-11 la paleta de LAFRA «Marino y chispa» en claro y oscuro, y el tema oscuro de Nancy Couture. Los colores están en `web/board.css`. El tema claro de Nancy Couture es la paleta Couture Luxury de `web/styles.css` y no se cambia.
 - **Fase 2. Botón de tema.** En la esquina superior derecha hay un sol para el tema claro y una luna para el oscuro (`web/office-theme.js`). Si nadie elige, el tema sigue el reloj: claro desde las 7:00 y oscuro desde las 19:00. El mapa usa el mismo tema. Entró a main con el PR #63.
 
-## Fase 3: propuesta de dibujo
+- **Fase 3, avance del 2026-12-11.**
+  - El mapa se acerca con la ruedita, se arrastra, se pellizca y tiene botones +, − y ↺ (PR #65).
+  - Uriel generó con Gemini los dos interiores en una sola imagen, del mismo estilo que el mapa, y aprobó usar los dos, incluido el nuevo de Nancy Couture.
+  - Claude los separó en `web/interior-nc.png` y `web/interior-lafra.png` con fondo transparente, acomodó las zonas clicables y agregó la luz de la fragua.
+
+## Lo que falta de la fase 3
+
+1. **Mejor resolución.** La imagen de Gemini mide 1220 × 658 con los dos cuartos, así que cada uno ocupa unos 600 píxeles de ancho. Si Gemini da una descarga más grande, se repite el recorte con el mismo método.
+2. **Personajes animados.** Hace falta una copia de cada cuarto sin personas para recortar a la gente y animarla, como hacía el showroom anterior.
+3. **Edificio de LAFRA en el mapa.** Es opcional (instrucciones 1 y 2): el mapa ya combina con los interiores nuevos.
+4. **Archivos viejos.** `web/showroom-estatico.png`, `web/showroom-limpio.png`, `web/interior-sprites/` y `web/lafra-interior.jpg` ya no se muestran. Borrarlos requiere permiso de Uriel.
+
+## Propuesta de dibujo original
 
 Uriel la revisa al empezar la fase. La propuesta es esta:
 
@@ -50,8 +62,10 @@ Notas para quien integre las imágenes. Antes de empezar, revisa que sigan siend
 | --- | --- | --- | --- |
 | Mapa con gente | `web/mapa-lafra.jpg` | 1280 × 714 | `web/index.html` (escena exterior y fachada animada), `web/office.js` |
 | Mapa sin gente | `web/mapa-limpio.png` | 1376 × 768 | `web/map-motion.js`, base del mapa animado |
-| Interior de LAFRA | `web/lafra-interior.jpg` | 1280 × 714 | `web/index.html` (escena `lafra`), `web/office.js` |
-| Interior de Nancy Couture | `web/showroom-estatico.png` y `web/showroom-limpio.png` | 1376 × 768 | No cambia |
+| Interior de Nancy Couture | `web/interior-nc.png` | 1376 × 768, fondo transparente | `web/index.html` (escena `interior`), `web/office.js` |
+| Interior de LAFRA | `web/interior-lafra.png` | 1376 × 768, fondo transparente | `web/index.html` (escena `lafra`), `web/office.js`, `.lafra-glow` en `web/board.css` |
+
+Los interiores salieron así: fondo gris liso conectado con el borde → transparente, con borde suave; corte entre los dos cuartos en la columna 612 de la imagen original; cada cuarto escalado a 728 píxeles de alto y centrado. Si cambia el dibujo de LAFRA, mueve también `--x` y `--y` de `.lafra-glow--fragua` y `.lafra-glow--chispa`.
 
 1. Pide permiso a Uriel antes de cambiar el nombre o el formato de un archivo (por ejemplo, de `.jpg` a `.webp`). Si conservas el nombre, solo reemplazas el contenido.
 2. Ajusta cada imagen a su tamaño de la tabla, o a 1376 × 768 si se acuerda cambiarlo. Si cambia el tamaño, actualiza `width` y `height` en `web/index.html`.
