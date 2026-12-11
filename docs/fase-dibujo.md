@@ -21,7 +21,7 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
 1. **Mejor resolución.** La imagen de Gemini mide 1220 × 658 con los dos cuartos, así que cada uno ocupa unos 600 píxeles de ancho. Si Gemini da una descarga más grande, se repite el recorte con el mismo método.
 2. ~~**Personajes animados.**~~ Hecho el 2026-12-11: Uriel mandó los cuartos sin personas. Gemini respetó el encuadre (solo los bajó 6 píxeles), así que cada persona se recortó por diferencia entre las dos imágenes. Los letreros de la versión vacía (logo dorado de Nancy Couture y «Herrería LAFRA» en azul) quedaron en las dos versiones.
 3. **Edificio de LAFRA en el mapa.** Es opcional (instrucciones 1 y 2): el mapa ya combina con los interiores nuevos.
-4. **Archivos viejos.** `web/showroom-estatico.png`, `web/showroom-limpio.png`, `web/interior-sprites/` y `web/lafra-interior.jpg` ya no se muestran. Borrarlos requiere permiso de Uriel.
+4. ~~**Archivos viejos.**~~ Hecho el 2026-12-11 con permiso de Uriel: se borraron el showroom anterior (`showroom-estatico.png`, `showroom-limpio.png`), el interior viejo de LAFRA (`lafra-interior.jpg`) y los recortes viejos de recepción, mesa y taller con su archivo de posiciones. Siguen en `git log` por si se necesitan.
 
 ## Propuesta de dibujo original
 
@@ -52,7 +52,7 @@ Pedirla en la misma conversación, después de la imagen anterior.
 
 ### 3. Interior de LAFRA
 
-Adjuntar dos imágenes: `web/showroom-estatico.png` (estilo) y `web/lafra-interior.jpg` (acomodo).
+Adjuntar dos imágenes: `web/interior-nc.png` (estilo) y `web/interior-lafra.png` (acomodo). Antes se usaban `showroom-estatico.png` y `lafra-interior.jpg`, que ya se borraron.
 
 > Dibuja el interior del taller de herrería LAFRA con el estilo de la primera imagen: ilustración isométrica 2:1, cálida y limpia, línea fina café oscuro, sombras suaves de dos tonos, luz desde arriba a la izquierda y personas de cabeza grande y cuerpo corto. Usa el acomodo de la segunda imagen: corte del local con dos muros y el piso con grosor visible; entrepiso al fondo con escritorio, computadora y muestras de material; a la izquierda la fragua encendida con un herrero en el yunque y un soldador trabajando un barandal con chispas; abajo a la derecha una mesa de planos con un dibujante; a la derecha racks con perfiles y tubos de acero. Colores: muros gris acero claro, estructura azul marino (#0E1A30), detalles azul (#1546A0), chispas y luz de fragua naranja y dorado (#D9A02E), madera cálida en el entrepiso. Un letrero azul con la palabra LAFRA en el muro. Fondo liso azul marino (#0E1A30). Formato horizontal de 1376 × 768 con el cuarto centrado y margen libre alrededor. Ningún otro texto.
 
