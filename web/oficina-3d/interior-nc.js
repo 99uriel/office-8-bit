@@ -8,6 +8,7 @@ import {
   florero, planta, tapete, cuadro, barandalVidrio, lampara, texturaDuela, texturaMundo
 } from "./muebles.js";
 import { C, PISO, zona } from "./mapa.js";
+import { persona, colocar, animarPersona, PIEL } from "./personas.js";
 
 const CENTRO = { x: 0.15, z: 0.15 };
 const MITAD = 4.25;
@@ -194,7 +195,7 @@ export function interiorNancy() {
   corte.add(maquinaCoser(0xf2efe9, { x: 0.65, y: 0.9, z: 0.1, ry: -0.3 }));
   for (let i = 0; i < 3; i += 1) corte.add(caja(0.5, 0.1, 0.35, telas[i + 1], { x: -0.6 + i * 0.55, y: 0.32, borde: 0.015 }));
   g.add(corte);
-  g.add(sillaSimple(0x7a9a6a, { x: 2.3, z: 0.55, y: base, ry: Math.PI }));
+  g.add(sillaSimple(0x7a9a6a, { x: 2.3, z: 0.55, y: base }));
   g.add(sillon(0xeadfcd, { x: 3.0, z: 3.1, y: base, ry: -Math.PI * 0.72 }));
   g.add(mesa(0.55, 0.55, 0.55, 0xa06a42, { x: 1.7, z: 3.35, y: base }));
   g.add(florero({ x: 1.7, z: 3.35, y: base + 0.55 }));
@@ -255,6 +256,30 @@ export function interiorNancy() {
   g.visible = false;
   fusionar(g);
 
+  // ---------- Personas (las mismas seis de la ilustración) ----------
+  const mujer = (o) => persona({ mujer: true, ...o });
+  const gente = [
+    // Administradora en el entrepiso, escribiendo en la laptop.
+    colocar(mujer({ piel: PIEL[0], pelo: 0x5a3a22, camisa: 0xffffff, saco: 0x2b2b30, pantalon: 0x2b2b30 }),
+      { x: 1.6, z: -3.27, y: arriba, accion: "teclear" }),
+    // Recepcionista sentada detrás del mostrador.
+    colocar(mujer({ piel: PIEL[1], pelo: 0x2b1d16, peinado: "chongo", camisa: 0xffffff, saco: 0x2b2b30, falda: 0x2b2b30, medias: 0x3a3030 }),
+      { x: -1.2, z: 0.38, y: base, accion: "atender", fase: 2 }),
+    // Clienta frente al mostrador, con su bolsa.
+    colocar(mujer({ piel: PIEL[4], pelo: 0x6b4226, camisa: 0xc9849a, falda: 0x3a2f3a, bolsa: 0xb5484e }),
+      { x: -1.15, z: 2.05, y: base, ry: Math.PI, accion: "platicar", fase: 5 }),
+    // Costurera en la mesa de corte.
+    colocar(mujer({ piel: PIEL[0], pelo: 0xd9b26a, peinado: "coleta", camisa: 0xb4a2d6, pantalon: 0x4a4f6a, cinta: true }),
+      { x: 2.3, z: 0.58, y: base, accion: "cortar", asiento: 0.5, fase: 1 }),
+    // Costurera en la máquina, debajo del entrepiso.
+    colocar(mujer({ piel: PIEL[2], pelo: 0x2b1d16, peinado: "rizado", camisa: 0xe9b36a, pantalon: 0x5a6a8a, cinta: true }),
+      { x: 3.0, z: -2.32, y: base, ry: Math.PI, accion: "coser", fase: 3 }),
+    // Costurera escogiendo prendas en el perchero.
+    colocar(mujer({ piel: PIEL[1], pelo: 0x3b2a20, peinado: "chongo", camisa: 0x5f9a8a, pantalon: 0x3a3f4a, cinta: true }),
+      { x: 0.8, z: -1.45, y: base, ry: Math.PI * 0.92, accion: "buscar", fase: 4 })
+  ];
+  for (const p of gente) g.add(p.raiz);
+
   // Luces cálidas para la noche (se apagan si el interior no se ve).
   const luces = [
     [-1.2, 2.6, 1.6, 7], [2.3, 2.6, 1.2, 7], [1.6, 5.6, -2.4, 6]
@@ -284,6 +309,9 @@ export function interiorNancy() {
       estudio: new THREE.Vector3(CENTRO.x + 1.6, PISO + ENTREPISO + 2.6, CENTRO.z - 2.4),
       recepcion: new THREE.Vector3(CENTRO.x - 1.3, PISO + 0.4, CENTRO.z + 2.4),
       taller: new THREE.Vector3(CENTRO.x + 2.4, PISO + 0.4, CENTRO.z + 2.4)
+    },
+    animar(t) {
+      for (const p of gente) animarPersona(p, t);
     }
   };
 }

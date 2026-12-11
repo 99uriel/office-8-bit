@@ -56,7 +56,7 @@ STATIC_FILES = {
     "/interior-sprites/personas.json",
     "/vendor/three.min.js", "/oficina-3d/inicio.js", "/oficina-3d/mundo.js", "/oficina-3d/motor.js",
     "/oficina-3d/kit.js", "/oficina-3d/muebles.js", "/oficina-3d/mapa.js", "/oficina-3d/interior-nc.js",
-    "/oficina-3d/interior-lafra.js",
+    "/oficina-3d/interior-lafra.js", "/oficina-3d/personas.js", "/oficina-3d/calle.js",
 }
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 

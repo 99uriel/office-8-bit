@@ -4,12 +4,14 @@ import { THREE } from "./kit.js";
 import { crearMapa } from "./mapa.js";
 import { interiorNancy } from "./interior-nc.js";
 import { interiorLafra } from "./interior-lafra.js";
+import { crearCalle } from "./calle.js";
 
 export function crearMundo() {
   const escena = new THREE.Scene();
   const mapa = crearMapa(escena);
   const nancy = interiorNancy();
   const lafra = interiorLafra();
+  const calle = crearCalle(escena);
   escena.add(nancy.grupo, lafra.grupo, ...nancy.luces, ...lafra.luces);
   for (const zona of [...mapa.zonas, ...nancy.zonas, ...lafra.zonas]) escena.add(zona);
 
@@ -46,6 +48,8 @@ export function crearMundo() {
     },
     animar(t) {
       mapa.animar(t, noche);
+      calle.animar(t);
+      if (actual === "interior") nancy.animar(t);
       if (actual === "lafra") lafra.animar(t, noche);
     }
   };

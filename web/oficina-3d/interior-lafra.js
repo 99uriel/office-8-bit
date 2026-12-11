@@ -3,6 +3,7 @@
 import { THREE, mat, matTextura, repetir, caja, cilindro, esfera, grupo, lienzo, placa, letrero, brillaDeNoche, azar, fusionar } from "./kit.js";
 import { mesa, sillaOficina, sillaSimple, estante, barandalMetal, escalera, cuadro, lampara, texturaMundo } from "./muebles.js";
 import { C, PISO, zona, texturaLadrillo } from "./mapa.js";
+import { persona, colocar, animarPersona, PIEL, martillo as martilloEnMano, soplete, papeles, chispas, resplandor } from "./personas.js";
 
 const CENTRO = { x: -10.6, z: 0.15 };
 const MX = 5;
@@ -238,6 +239,36 @@ export function interiorLafra() {
   g.visible = false;
   fusionar(g);
 
+  // ---------- Personas (las mismas cinco de la ilustración) ----------
+  const dibujante = colocar(persona({ mujer: true, piel: PIEL[1], pelo: 0x8a5a32, peinado: "chongo", camisa: 0x9cc0e0, pantalon: 0x3a3f4a }),
+    { x: 2.6, z: -3.27, y: arriba, accion: "dibujar" });
+  const recepcionista = colocar(persona({ piel: PIEL[0], pelo: 0x2b1d16, camisa: 0xffffff, saco: 0x2b2b30, pantalon: 0x2b2b30 }),
+    { x: 2.3, z: 0.58, y: base, accion: "atender", fase: 1 });
+  const cliente = colocar(persona({ piel: PIEL[2], pelo: 0x2b1d16, camisa: 0xdfe6ee, saco: 0x6f747c, pantalon: 0x3a3f4a }),
+    { x: 2.1, z: 2.2, y: base, ry: Math.PI, accion: "platicar", fase: 4 });
+  cliente.mano[0].add(papeles());
+  const herrero = colocar(persona({ piel: PIEL[1], pelo: 0x2b1d16, camisa: 0x9aa3ad, mangas: "cortas", pantalon: 0x3a3f4a, mandil: 0x8a5a3a, lentes: true }),
+    { x: -2.1, z: -1.35, y: base, accion: "martillar" });
+  herrero.mano[1].add(martilloEnMano());
+  const soldador = colocar(persona({ piel: PIEL[2], pelo: 0x2b1d16, camisa: 0x6f7c8a, pantalon: 0x3a3f4a, mandil: 0x8a5a3a, careta: true }),
+    { x: -3.25, z: 0.9, y: base, ry: -Math.PI / 2, accion: "soldar", fase: 2 });
+  soldador.mano[1].add(soplete());
+  const gente = [dibujante, recepcionista, cliente, herrero, soldador];
+  for (const p of gente) g.add(p.raiz);
+
+  // Chispas del yunque y de la soldadura, y el destello azul del soplete.
+  const golpes = chispas(9, 0xffb347, 7);
+  golpes.grupo.position.set(-2.3, base + 1.02, -0.5);
+  const soldadura = chispas(10, 0xffe9a8, 3);
+  const punto = { x: -3.9, y: base + 0.95, z: 0.95 };
+  soldadura.grupo.position.set(punto.x, punto.y, punto.z);
+  const destello = resplandor(0xbfe3ff, 0.55);
+  destello.rotation.x = -Math.PI / 2;
+  destello.position.set(punto.x, punto.y + 0.02, punto.z);
+  const arco = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: 0xeaf6ff }));
+  arco.position.set(punto.x, punto.y + 0.03, punto.z);
+  g.add(golpes.grupo, soldadura.grupo, destello, arco);
+
   const brasa = new THREE.PointLight(0xff7a2a, 0, 9, 1.3);
   brasa.position.set(CENTRO.x - 3.0, PISO + 1.7, CENTRO.z - DZ + 1.8);
   const luces = [
@@ -273,6 +304,15 @@ export function interiorLafra() {
       const pulso = 0.85 + Math.sin(t * 8.3) * 0.09 + Math.sin(t * 13.9) * 0.05;
       fuego.material.emissiveIntensity = 1.4 * pulso;
       brasa.intensity = (noche ? 16 : 7) * pulso;
+      for (const p of gente) animarPersona(p, t);
+      golpes.animar((herrero.golpe ?? 0) * 1.1);
+      // Suelda a ratos: 3 s soldando y 1.5 s revisando.
+      const suelda = (t + soldador.fase) % 4.5 < 3;
+      const chisporroteo = suelda ? 0.6 + Math.abs(Math.sin(t * 37)) * 0.4 + Math.sin(t * 91) * 0.15 : 0;
+      destello.material.opacity = chisporroteo;
+      destello.scale.setScalar(0.7 + chisporroteo * 0.5);
+      arco.visible = suelda;
+      soldadura.animar(suelda ? (t * 2.2) % 0.5 : 1);
     }
   };
 }
