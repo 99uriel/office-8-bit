@@ -69,8 +69,10 @@
     function update() {
       const original = fullImage.getAttribute("src") === room.full;
       const visible = scene.dataset.view === room.view && !document.hidden;
+      // En 3D el cuarto se dibuja con la cámara: no hacen falta los recortes.
+      const flat = !scene.classList.contains("is-3d");
       // Los recortes se descargan la primera vez que se entra al cuarto.
-      if (original && visible && !reduceMotion.matches && !mounting) {
+      if (original && visible && flat && !reduceMotion.matches && !mounting) {
         mounting = mount().catch(() => console.info("El interior usa su ilustración completa."));
       }
       const active = ready && original && !reduceMotion.matches;
@@ -79,7 +81,7 @@
     }
 
     const observer = new MutationObserver(update);
-    observer.observe(scene, { attributes: true, attributeFilter: ["data-view"] });
+    observer.observe(scene, { attributes: true, attributeFilter: ["data-view", "class"] });
     observer.observe(fullImage, { attributes: true, attributeFilter: ["src"] });
     document.addEventListener("visibilitychange", update);
     reduceMotion.addEventListener("change", update);

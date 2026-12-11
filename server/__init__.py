@@ -54,6 +54,9 @@ STATIC_FILES = {
     "/lafra-interior.jpg", "/interior-sprites/posiciones.json",
     "/interior-nc.png", "/interior-lafra.png", "/interior-nc-limpio.png", "/interior-lafra-limpio.png",
     "/interior-sprites/personas.json",
+    "/vendor/three.min.js", "/oficina-3d/inicio.js", "/oficina-3d/mundo.js", "/oficina-3d/motor.js",
+    "/oficina-3d/kit.js", "/oficina-3d/muebles.js", "/oficina-3d/mapa.js", "/oficina-3d/interior-nc.js",
+    "/oficina-3d/interior-lafra.js",
 }
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 
@@ -134,6 +137,13 @@ def is_office_asset(path):
 class CoutureHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
+
+    def guess_type(self, path):
+        # Los módulos de la oficina en 3D solo cargan si llegan como JavaScript; en Windows el tipo
+        # puede venir mal del registro, así que se fija aquí.
+        if os.fspath(path).endswith(".js"):
+            return "text/javascript"
+        return super().guess_type(path)
 
     def translate_path(self, path):
         if is_office_asset(path):

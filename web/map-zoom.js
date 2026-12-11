@@ -2,6 +2,7 @@
   "use strict";
 
   // Acercamiento del mapa: ruedita del mouse, arrastre, pellizco en pantallas táctiles y botones.
+  // Con la oficina en 3D (oficina-3d/inicio.js) lo hace la cámara y funciona también en los interiores.
   const minZoom = 1;
   const maxZoom = 2.5;
   const buttonStep = 1.4;
@@ -26,6 +27,12 @@
   let suppressClick = false;
 
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+  const camera = () => (window.office3d?.activo ? window.office3d : null);
+
+  function mark(name, value) {
+    exterior.classList.toggle(name, value);
+    scene.classList.toggle(name, value && Boolean(camera()));
+  }
 
   function clampPan() {
     for (const axis of ["x", "y"]) {
@@ -35,10 +42,16 @@
 
   function apply() {
     clampPan();
-    exterior.style.setProperty("--map-zoom", zoom.toFixed(4));
-    exterior.style.setProperty("--map-pan-x", `${(pan.x * 100).toFixed(3)}%`);
-    exterior.style.setProperty("--map-pan-y", `${(pan.y * 100).toFixed(3)}%`);
-    exterior.classList.toggle("is-zoomed", zoom > minZoom);
+    const view = camera();
+    if (view) {
+      for (const name of ["--map-zoom", "--map-pan-x", "--map-pan-y"]) exterior.style.removeProperty(name);
+      view.acercar(zoom, pan, origin);
+    } else {
+      exterior.style.setProperty("--map-zoom", zoom.toFixed(4));
+      exterior.style.setProperty("--map-pan-x", `${(pan.x * 100).toFixed(3)}%`);
+      exterior.style.setProperty("--map-pan-y", `${(pan.y * 100).toFixed(3)}%`);
+    }
+    mark("is-zoomed", zoom > minZoom);
     buttons.in.disabled = zoom >= maxZoom;
     buttons.out.disabled = zoom <= minZoom;
     buttons.reset.disabled = zoom <= minZoom;
@@ -70,13 +83,14 @@
   }
 
   function ease() {
+    if (camera()) return;
     exterior.classList.add("is-easing");
     clearTimeout(ease.timer);
     ease.timer = setTimeout(() => exterior.classList.remove("is-easing"), 260);
   }
 
   function onMap() {
-    return scene.dataset.view === "exterior";
+    return scene.dataset.view === "exterior" || Boolean(camera());
   }
 
   scene.addEventListener("wheel", (event) => {
@@ -102,15 +116,15 @@
     }
   }
 
-  exterior.addEventListener("pointerdown", (event) => {
-    if (!onMap() || (event.pointerType === "mouse" && event.button !== 0)) return;
+  scene.addEventListener("pointerdown", (event) => {
+    if (!onMap() || controls.contains(event.target) || (event.pointerType === "mouse" && event.button !== 0)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size > 2) return;
-    if (pointers.size === 2) exterior.setPointerCapture(event.pointerId);
+    if (pointers.size === 2) scene.setPointerCapture(event.pointerId);
     startGesture();
   });
 
-  exterior.addEventListener("pointermove", (event) => {
+  scene.addEventListener("pointermove", (event) => {
     if (!pointers.has(event.pointerId) || !gesture) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const points = [...pointers.values()];
@@ -128,8 +142,8 @@
     if (!gesture.moved) {
       if (Math.hypot(dx, dy) < dragThreshold) return;
       gesture.moved = true;
-      exterior.setPointerCapture(event.pointerId);
-      exterior.classList.add("is-dragging");
+      scene.setPointerCapture(event.pointerId);
+      mark("is-dragging", true);
     }
     const box = scene.getBoundingClientRect();
     pan.x = gesture.pan.x + dx / box.width;
@@ -143,7 +157,7 @@
       suppressClick = true;
       setTimeout(() => { suppressClick = false; }, 0);
     }
-    exterior.classList.remove("is-dragging");
+    mark("is-dragging", false);
     gesture = null;
     if (pointers.size === 1) {
       startGesture();
@@ -151,9 +165,9 @@
     }
   }
 
-  exterior.addEventListener("pointerup", endPointer);
-  exterior.addEventListener("pointercancel", endPointer);
-  exterior.addEventListener("lostpointercapture", endPointer);
+  scene.addEventListener("pointerup", endPointer);
+  scene.addEventListener("pointercancel", endPointer);
+  scene.addEventListener("lostpointercapture", endPointer);
 
   // Un arrastre no debe abrir el edificio donde se suelta el mouse.
   scene.addEventListener("click", (event) => {
@@ -170,13 +184,21 @@
     const center = { x: 0.5, y: 0.5 };
     if (button.dataset.zoom === "in") zoomAt(center, zoom * buttonStep);
     else if (button.dataset.zoom === "out") zoomAt(center, zoom / buttonStep);
-    else {
-      zoom = minZoom;
-      pan.x = 0;
-      pan.y = 0;
-      apply();
-    }
+    else reset();
   });
+
+  function reset() {
+    zoom = minZoom;
+    pan.x = 0;
+    pan.y = 0;
+    apply();
+  }
+
+  // En 3D cada vista tiene su propia cámara: al cambiar de vista se empieza sin acercamiento.
+  new MutationObserver(() => {
+    if (camera()) reset();
+  }).observe(scene, { attributes: true, attributeFilter: ["data-view"] });
+  document.addEventListener("office3d", reset);
 
   apply();
 })();

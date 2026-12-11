@@ -1,6 +1,7 @@
 """Pruebas de los recursos estáticos: que todo lo que la página necesita se sirva y nada más."""
 
 import json
+import posixpath
 import re
 import tempfile
 import threading
@@ -21,6 +22,8 @@ SCRIPT_LITERAL = re.compile(r'"([A-Za-z0-9_][A-Za-z0-9_./-]*\.(?:png|jpg|json|cs
 SCRIPTS_WITH_ASSETS = ("app.js", "office.js", "office-editor.js", "marketing.js", "map-motion.js", "interior-motion.js")
 FOLDERS_WITH_ASSETS = ("sprites", "interior-sprites")
 SPRITE_TABLES = {"map-motion.js": ("routes", "sprites"), "interior-motion.js": ("pieces", "interior-sprites")}
+MODULE_IMPORT = re.compile(r'\bfrom\s+"(\.{1,2}/[^"]+\.js)"')
+MODULE_ENTRY = "/oficina-3d/inicio.js"
 
 
 class QuietHandler(server.CoutureHandler):
@@ -58,6 +61,21 @@ def script_references():
     return found
 
 
+def module_references():
+    """Módulos de la oficina en 3D que el navegador pide, siguiendo cada import desde la entrada."""
+    found = set()
+    pending = [MODULE_ENTRY]
+    while pending:
+        path = pending.pop()
+        if path in found:
+            continue
+        found.add(path)
+        source = (ROOT / path.lstrip("/")).read_text(encoding="utf-8")
+        for relative in MODULE_IMPORT.findall(source):
+            pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(path), relative)))
+    return found
+
+
 class StaticRegistryTests(unittest.TestCase):
     def test_every_resource_in_index_html_is_served(self):
         missing = {path for path in html_references() if not server.is_static_file(path)}
@@ -66,6 +84,14 @@ class StaticRegistryTests(unittest.TestCase):
     def test_every_resource_named_in_scripts_is_served(self):
         missing = {path for path in script_references() if not server.is_static_file(path)}
         self.assertEqual(missing, set(), "Un script pide archivos que server.py no sirve.")
+
+    def test_los_modulos_3d_y_sus_importaciones_estan_registrados(self):
+        self.assertIn(MODULE_ENTRY, html_references())
+        modules = module_references()
+        self.assertIn("/vendor/three.min.js", modules)
+        self.assertEqual(modules - server.STATIC_FILES, set())
+        on_disk = {f"/oficina-3d/{path.name}" for path in (ROOT / "oficina-3d").glob("*.js")}
+        self.assertEqual(on_disk - modules, set(), "Hay módulos 3D que nadie importa")
 
     def test_every_registered_file_exists_on_disk(self):
         absent = {path for path in server.STATIC_FILES if path != "/" and not (ROOT / path.lstrip("/")).is_file()}
@@ -296,6 +322,12 @@ class StaticServingTests(unittest.TestCase):
         public = sorted((server.STATIC_FILES | script_references()) - {"/", "/index.html"})
         failures = {path: code for path in public if (code := self.status(path)) != 200}
         self.assertEqual(failures, {})
+
+    def test_modulos_3d_se_sirven_como_javascript(self):
+        for path in sorted(module_references()):
+            with self.subTest(path=path), urllib.request.urlopen(self.origin + path, timeout=10) as response:
+                response.read()
+                self.assertEqual(response.headers["Content-Type"].split(";")[0], "text/javascript")
 
     def test_un_recorte_nuevo_se_sirve_sin_registrarlo(self):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(server, "WEB_DIR", directory):

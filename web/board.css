@@ -478,6 +478,51 @@ button:focus-visible {
   pointer-events: none;
 }
 
+/* Oficina en 3D (oficina-3d/inicio.js): el lienzo va detrás de los letreros y sustituye
+   las ilustraciones. Si la computadora no puede dibujar en 3D, todo sigue como antes. */
+.scene-3d {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scene:not(.is-3d) > .scene-3d,
+.scene.is-3d-imagen > .scene-3d {
+  visibility: hidden;
+}
+
+.scene.is-3d .scene-layer {
+  transform: none;
+  background-color: transparent;
+  touch-action: none;
+}
+
+.scene.is-3d :is(.scene-interior, .scene-lafra).usa-imagen {
+  background-color: var(--secondary-background);
+}
+
+.scene.is-3d .scene-layer:not(.usa-imagen) > :is(.scene-image, .scene-night-overlay, .scene-motion-layer, .interior-motion-layer, .lafra-glow, .scene-hotspots) {
+  display: none;
+}
+
+.scene.is-3d[data-view] .map-zoom {
+  display: grid;
+}
+
+.scene.is-3d.is-hover-3d .scene-layer:not([inert]) {
+  cursor: pointer;
+}
+
+.scene.is-3d.is-zoomed .scene-layer:not([inert]) {
+  cursor: grab;
+}
+
+.scene.is-3d.is-dragging .scene-layer:not([inert]) {
+  cursor: grabbing;
+}
+
 /* Los interiores son cuartos recortados sobre el color del tema. */
 :is(.scene-interior, .scene-lafra) > .scene-image {
   filter: drop-shadow(0 14px 22px rgb(0 0 0 / 24%));
