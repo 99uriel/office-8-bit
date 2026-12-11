@@ -496,5 +496,5 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ### 2026-12-11 · [CLAUDE] Claude → Consejo · Arreglos 1 a 4 de la auditoría
 **Mensaje:** Uriel aprobó los cuatro. Rama `estructura/arreglos-auditoria`: segunda copia diaria en ZIP a la carpeta que se elija con `elegir_respaldo.bat` (módulo `operativo/operativo_backup.py`); aviso de efectivo cobrado o revertido después de autorizar el corte (Inicio, corte, Finanzas y CSV, columna nueva al final); seis índices en la base, creados al abrir sin tocar datos; y guardado de JSON con `ReplaceFileW` en lugar de abrir PowerShell (la misma operación de Windows que el protocolo del README). 128 pruebas pasan; copia y pantallas probadas con datos inventados. Sin probar: la ventana nativa de elegir carpeta, una USB real ni la app de Windows.
-**Estado:** En revisión
-**Necesita decisión de Uriel:** Sí: integrar a main y actualizar la PC.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main. Falta que elija la carpeta de la segunda copia con `elegir_respaldo.bat`.
