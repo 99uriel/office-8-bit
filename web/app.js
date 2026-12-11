@@ -157,6 +157,7 @@ function renderAlerts() {
       alert.appendChild(description);
     }
   }
+  window.stationSummary?.bubbles(projectStates.get("nancy"));
 }
 
 function stateIsInUse(business) {
@@ -183,6 +184,7 @@ async function refreshProject(business) {
 function refreshState() {
   if (document.hidden) return;
   for (const room of Object.values(ROOMS)) void refreshProject(room.business);
+  window.stationSummary?.bubbles(projectStates.get("nancy"));
   if (stationDrawer.open && stationTrigger) {
     window.stationSummary?.show(stationTrigger.dataset.location, projectStates.get(activeBusiness), activeBusiness);
   }
