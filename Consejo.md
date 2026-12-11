@@ -432,3 +432,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel confirmó que las fases 1 (paletas) y 2 (botón de sol y luna) se quedan, y pidió guardar todo en main para seguir la fase 3 en una conversación nueva. Rama `estructura/traspaso-fase-dibujo`: `docs/fase-dibujo.md` guarda la propuesta de dibujo (ilustración isométrica, no pixel art), las tres instrucciones para la herramienta de imágenes y los pasos para acomodar los dibujos nuevos: tamaños, zonas clicables, mapa sin gente y archivos del servidor. `docs/PENDIENTES.md` apunta a ese documento. No cambia código.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí, confirmar la propuesta de dibujo y generar las tres imágenes.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Acercar y alejar el mapa
+**Mensaje:** Uriel pidió acercar y alejar el mapa con la ruedita del mouse. Rama `estructura/mapa-zoom`: `web/map-zoom.js` acerca hasta 2.5 veces donde está el puntero; con el mapa acercado se arrastra para moverse; en pantallas táctiles se pellizca, y los botones +, − y ↺ de la esquina hacen lo mismo con teclado. Los letreros conservan su tamaño y un arrastre no abre el edificio donde se suelta. La escena ahora conserva su proporción en pantallas angostas (antes se estiraba), gracias a un marco `.scene-frame` que mide el espacio libre. La ilustración del mapa es de 1280 × 714, así que al acercar mucho se ve suave.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

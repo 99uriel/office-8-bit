@@ -341,21 +341,30 @@ button:focus-visible {
   background-color: var(--primary-background);
 }
 
+/* El marco mide el espacio libre para que la escena conserve su proporción en cualquier pantalla. */
+.scene-frame {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
 .scene {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  min-width: 0;
-  width: auto;
-  max-width: 100%;
-  height: 100%;
+  width: min(100cqw, 100cqh * 1376 / 768);
+  height: auto;
   aspect-ratio: 1376 / 768;
   overflow: hidden;
   border-radius: 0 0 7px 7px;
   background-color: var(--secondary-background);
 }
 
-.office-stage:has(> .station-drawer[open]) > .scene {
+.office-stage:has(> .station-drawer[open]) > .scene-frame > .scene {
   border-radius: 0;
 }
 
@@ -376,8 +385,73 @@ button:focus-visible {
   pointer-events: none;
 }
 
+/* map-zoom.js cambia el acercamiento; el origen debe coincidir con el del script. */
 .scene-exterior {
   transform-origin: 50% 46%;
+  scale: var(--map-zoom, 1);
+  translate: var(--map-pan-x, 0) var(--map-pan-y, 0);
+  touch-action: none;
+}
+
+.scene-exterior.is-zoomed {
+  cursor: grab;
+}
+
+.scene-exterior.is-dragging,
+.scene-exterior.is-dragging .scene-hotspots polygon {
+  cursor: grabbing;
+}
+
+.scene-exterior.is-easing {
+  transition: transform 520ms cubic-bezier(0.2, 0.65, 0.3, 1), opacity 340ms ease, scale 220ms ease, translate 220ms ease;
+}
+
+/* Los letreros conservan su tamaño aunque el mapa se acerque. */
+.scene-exterior :is(.scene-pin, .scene-alert--roof) {
+  scale: calc(1 / var(--map-zoom, 1));
+  transform-origin: 0 0;
+}
+
+.scene-exterior.is-easing :is(.scene-pin, .scene-alert--roof) {
+  transition: background-color 180ms ease, transform 180ms ease, scale 220ms ease;
+}
+
+.map-zoom {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 10px;
+  inset-inline-end: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.scene:not([data-view="exterior"]) .map-zoom {
+  display: none;
+}
+
+.map-zoom button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font: 700 1.05rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--control-border);
+}
+
+.map-zoom button:hover:not(:disabled) {
+  background-color: var(--secondary-background);
+}
+
+.map-zoom button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
 }
 
 .scene-interior,
@@ -486,6 +560,11 @@ button:focus-visible {
   .scene-pin {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .map-zoom button {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -898,6 +977,11 @@ button:focus-visible {
   .scene-hotspots polygon,
   .office-stage:has(> .station-drawer[open]),
   .card {
+    transition: none;
+  }
+
+  .scene-exterior.is-easing,
+  .scene-exterior.is-easing :is(.scene-pin, .scene-alert--roof) {
     transition: none;
   }
 }

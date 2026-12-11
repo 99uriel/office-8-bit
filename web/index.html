@@ -57,6 +57,7 @@
       <p class="scene-notice visually-hidden" id="scene-notice" role="status">Selecciona un negocio.</p>
 
       <div class="office-stage" id="office-stage">
+        <div class="scene-frame">
         <div class="scene" id="scene" data-view="exterior">
           <div class="scene-layer scene-exterior" data-layer="exterior">
             <img class="scene-image" src="mapa-lafra.jpg" alt="" width="1280" height="714" draggable="false" />
@@ -124,6 +125,13 @@
               <span class="scene-alert" id="lafra-crm-alert" data-alert="lafra-crm" aria-hidden="true" hidden></span>
             </button>
           </div>
+
+          <div class="map-zoom" id="map-zoom" role="group" aria-label="Acercar o alejar el mapa">
+            <button type="button" data-zoom="in" aria-label="Acercar el mapa" title="Acercar">+</button>
+            <button type="button" data-zoom="out" aria-label="Alejar el mapa" title="Alejar" disabled>−</button>
+            <button type="button" data-zoom="reset" aria-label="Ver todo el mapa" title="Ver todo el mapa" disabled>↺</button>
+          </div>
+        </div>
         </div>
 
         <dialog class="station-drawer" id="station-drawer" aria-labelledby="station-title" aria-describedby="station-summary">
@@ -533,6 +541,7 @@
   <script src="office.js"></script>
   <script src="marketing.js"></script>
   <script src="map-motion.js"></script>
+  <script src="map-zoom.js"></script>
   <script src="interior-motion.js"></script>
 </body>
 </html>
