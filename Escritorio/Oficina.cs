@@ -305,9 +305,9 @@ internal sealed class PantallaCarga : Control
                 return;
             }
 
-            // Se dibuja a 96 ppp sobre un lienzo de 320 x 196 y se escala a la pantalla.
+            // Se dibuja a 96 ppp sobre un lienzo de 320 x 218 y se escala a la pantalla.
             var escala = g.DpiX / 96f * 1.4f;
-            g.TranslateTransform((ClientSize.Width - 320 * escala) / 2, (ClientSize.Height - 196 * escala) / 2);
+            g.TranslateTransform((ClientSize.Width - 320 * escala) / 2, (ClientSize.Height - 218 * escala) / 2);
             g.ScaleTransform(escala, escala);
 
             using (var logo = new Font("Consolas", 28, FontStyle.Bold, GraphicsUnit.Pixel))
@@ -318,7 +318,7 @@ internal sealed class PantallaCarga : Control
                 g.DrawString("OFFICE", logo, claro, new RectangleF(36, 10, 140, 40), centrado);
                 g.FillRectangle(oro, 161, 12, 100, 36);
                 g.DrawString("8-BIT", logo, oscuro, new RectangleF(161, 12, 100, 38), centrado);
-                g.DrawString("Una oficina virtual para negocios reales", lema, oro, new RectangleF(0, 56, 320, 22), centrado);
+                g.DrawString("Una oficina virtual para negocios reales", lema, oro, new RectangleF(0, 194, 320, 22), centrado);
 
                 Local(g, 61, 50, 1, 0);
                 Local(g, 131, 72, 2, 2);
