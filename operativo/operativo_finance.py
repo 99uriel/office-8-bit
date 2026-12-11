@@ -57,6 +57,7 @@ def summary(db, actor, start, end):
             "pending_expenses_minor":pending,"withdrawals_minor":control["withdrawals_minor"],
             "difference_minor":closure["counted_minor"]-closure["expected_minor"] if closure else None,
             "status":control["status"],"expense_detail_available":approved is not None,
+            "late_cash_minor":control["late_cash_minor"],
             "book_expenses_minor":book_by_day.get(day.isoformat(),0)})
         day+=timedelta(days=1)
     keys=("sales_minor","cash_minor","transfer_minor","received_minor","confirmed_expenses_minor",
@@ -190,10 +191,10 @@ def export_csv(report):
     for key, label in columns + [("book_expenses_minor", "Libro de egresos (fuera de caja)"), ("net_recorded_minor", "Flujo parcial"), ("balance_minor", "Cartera actual (no histórica)")]:
         writer.writerow([label, amount(report[key])])
     writer.writerow([])
-    writer.writerow(["Fecha", "Estado"] + [label for _, label in columns] + ["Diferencia de corte", "Detalle autorizado disponible"])
+    writer.writerow(["Fecha", "Estado"] + [label for _, label in columns] + ["Diferencia de corte", "Detalle autorizado disponible", "Efectivo después del corte"])
     for day in report["days"]:
         values = [amount(day[key]) if key != "confirmed_expenses_minor" or day["expense_detail_available"] else "" for key, _ in columns]
-        writer.writerow([day["day"], day["status"]] + values + [amount(day["difference_minor"]), "Sí" if day["expense_detail_available"] else "No"])
+        writer.writerow([day["day"], day["status"]] + values + [amount(day["difference_minor"]), "Sí" if day["expense_detail_available"] else "No", amount(day["late_cash_minor"])])
     writer.writerow([])
     writer.writerow(["Concepto de gasto autorizado", "MXN", "Registros"])
     for item in report["concepts"]:

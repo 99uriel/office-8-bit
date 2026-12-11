@@ -33,6 +33,17 @@ def get_day(db, day):
 def attempts(db, day):
     return store.rows(db,"SELECT a.*,u.name AS actor FROM cash_attempts a JOIN users u ON u.id=a.actor_id WHERE business_day=? ORDER BY a.id",(day.isoformat(),))
 
+def late_cash(db, day):
+    """Efectivo cobrado (menos revertido) después de autorizar el corte: no está en ese corte."""
+    closure = store.one(db,"SELECT closed_at FROM cash_closures WHERE business_day=?", (day.isoformat(),))
+    if not closure:
+        return 0
+    since, end = closure["closed_at"], store.day_bounds(day)[1]
+    return store.one(db, """SELECT
+        COALESCE((SELECT SUM(amount_minor) FROM payments WHERE method='cash' AND received_at>? AND received_at<?),0)
+        -COALESCE((SELECT SUM(amount_minor) FROM payments WHERE method='cash' AND reversed_at>? AND reversed_at<?),0)
+        AS amount""", (since,end,since,end))["amount"]
+
 def state(db, actor, day):
     if not is_admin(actor):
         store.require(actor,"cash.close")
@@ -60,7 +71,7 @@ def state(db, actor, day):
         result.update({"opening_minor":opening,"withdrawals_minor":withdrawals,"configured":bool(config and config["configured_by"]),
             "cash_minor":current["cash"],"transfer_minor":current["transfer"],"history":history,
             "expected_minor":opening+current["cash"]-withdrawals-(last["expenses_minor"] if last else 0),
-            "approval":config if status=="approved" else None})
+            "approval":config if status=="approved" else None,"late_cash_minor":late_cash(db,day)})
         for item in history:
             item["expenses"]=json.loads(item["expenses"])
             item["difference_minor"]=item["counted_minor"]-item["expected_minor"]

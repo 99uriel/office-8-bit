@@ -87,8 +87,8 @@ export function home(s) {
   return brand() + `<div class="row"><div class="grow tight"><h2>Hola, ${esc(user.name)}</h2><small>${fmt(s.data.day,{weekday:"long",day:"numeric",month:"long"})}</small></div>
     ${can(s,"notifications.read") ? `<a class="iconbutton" href="${path("notificaciones")}" aria-label="Notificaciones" data-page>${ic("bell")}</a>` : ""}
     <a class="avatar" href="${path("perfil")}" aria-label="Perfil" data-page>${esc(user.name[0])}</a></div>
-    ${(s.data.alerts??[]).map(a=>`<a class="card order-link" href="${path(a.kind==="cash"?"ventas":"finanzas")}" data-page>
-      <strong class="${a.kind==="cash"?"red":""}">${esc(a.text)}</strong>${a.kind==="budget"?`<small>${money(a.actual_minor)} de ${money(a.planned_minor)}</small>`:"<small>Ir al corte de caja</small>"}</a>`).join("")}
+    ${(s.data.alerts??[]).map(a=>`<a class="card order-link" href="${path(a.kind==="budget"?"finanzas":"ventas")}${a.day?"?date="+esc(a.day):""}" data-page>
+      <strong class="${a.kind==="budget"?"":"red"}">${esc(a.text)}</strong>${a.kind==="budget"?`<small>${money(a.actual_minor)} de ${money(a.planned_minor)}</small>`:`<small>${a.kind==="late"?money(a.amount_minor)+" · ":""}Ir al corte de caja</small>`}</a>`).join("")}
     ${can(s,"orders.read") ? `<nav class="delivery-reminders" aria-label="Entregas">${deliveryFilters.map(([key,label])=>
       `<a class="card order-link" href="${path("pedidos")}?state=${key}" data-page>
         <strong class="kpi ${key==="overdue" && data[key]>0?"red":""}">${esc(data[key])}</strong><small>${label}</small>
@@ -363,6 +363,8 @@ export function cashPanel(s,c) {
   const privateView=admin?form("cash-configure",field("Fondo inicial","opening",(c.opening_minor/100).toFixed(2),"inputmode=decimal required")+
     field("Retiros","withdrawals",(c.withdrawals_minor/100).toFixed(2),"inputmode=decimal required")+submit("Guardar fondo y retiros","","soft"))+
     pair("Efectivo esperado",money(c.expected_minor))+
+    (c.late_cash_minor?pair('<span class="red">Efectivo después del corte</span>','<strong class="red">'+money(c.late_cash_minor)+'</strong>')+
+      '<small class="red">No está en el corte autorizado. Tómalo en cuenta en el fondo inicial o los retiros del siguiente día.</small>':"")+
     (last?pair("Diferencia actual",money(last.counted_minor-c.expected_minor)):"")+
     history.map(a=>'<div class="card"><strong>Intento '+a.id+' · '+esc(a.actor)+'</strong><small>'+esc(a.sent_at)+'</small>'+
     pair("Contado",money(a.counted_minor))+pair("Diferencia al enviar",money(a.difference_minor))+
@@ -648,5 +650,6 @@ export function finance(s) {
     '<h3>Resumen diario</h3>'+d.days.slice().reverse().map(v=>'<div class="card">'+pair(esc(v.day),esc(labels[v.status]))+
     pair("Ventas",money(v.sales_minor))+pair("Cobros",money(v.received_minor))+pair("Gastos autorizados",v.expense_detail_available?money(v.confirmed_expenses_minor):"Sin detalle confirmado")+
     pair("Diferencia de corte",v.difference_minor===null?"Pendiente":money(v.difference_minor))+
+    (v.late_cash_minor?pair('<span class="red">Efectivo después del corte</span>','<strong class="red">'+money(v.late_cash_minor)+'</strong>'):"")+
     link("Ver corte",path("ventas")+"?date="+v.day,"calc","outline")+'</div>').join("");
 }

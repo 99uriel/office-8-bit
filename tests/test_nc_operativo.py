@@ -263,6 +263,32 @@ class OperativoTests(unittest.TestCase):
         with at(13, 19, 0):  # Domingo: el taller no abre.
             self.assertEqual([a["kind"] for a in self.success(self.admin, "home")["alerts"]], ["budget"])
 
+    def test_avisa_del_efectivo_cobrado_despues_del_corte(self):
+        self.bootstrap()
+        day = store.local_now().date().isoformat()
+        due = datetime.combine(store.local_now().date() + timedelta(days=2), datetime.min.time()).replace(hour=12)
+        order = self.success(self.admin, "orders", {
+            "client": {"name": "Clienta ficticia", "phone": "8100000008"}, "garments": ["Prenda"],
+            "items": [{"description": "Arreglo", "quantity": 1, "unit_minor": 100000}],
+            "due_local": due.isoformat(timespec="minutes"), "schedule_reason": "Prueba",
+            "payment": {"kind": "advance", "method": "cash", "amount_minor": 30000}, "request_key": "despues-corte-001"})
+        cut = self.success(self.admin, "cash", {"day": day, "counted_minor": 30000, "expenses": []})
+        self.success(self.admin, "cash/approve", {"day": day, "attempt_id": cut["history"][-1]["id"], "expected_minor": 30000})
+        late = lambda: [a for a in self.success(self.admin, "home")["alerts"] if a["kind"] == "late"]
+        self.assertEqual(late(), [])
+        order = self.success(self.admin, f"orders/{order['id']}/payment", {
+            "version": order["version"], "kind": "partial", "method": "cash", "amount_minor": 50000,
+            "request_key": "despues-corte-002"})
+        self.assertEqual([(a["day"], a["amount_minor"]) for a in late()], [(day, 50000)])
+        self.assertEqual(self.success(self.admin, "cash?date=" + day)["late_cash_minor"], 50000)
+        report = self.success(self.admin, f"finance?from={day}&date={day}")
+        self.assertEqual(report["days"][0]["late_cash_minor"], 50000)
+        row = next(r for r in csv.reader(io.StringIO(report["csv"])) if len(r) > 9 and r[0] == day)
+        self.assertEqual(row[-1], "500.00")
+        latest = max(p["id"] for p in order["payments"])
+        self.success(self.admin, f"orders/{order['id']}/reverse/{latest}", {"version": order["version"], "reason": "Prueba"})
+        self.assertEqual(late(), [])
+
     def test_el_total_del_pedido_no_depende_del_permiso_de_avisos(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"
