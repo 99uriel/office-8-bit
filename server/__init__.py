@@ -49,7 +49,7 @@ PORT = 8080
 STATIC_FILES = {
     "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
     "/office-editor.js", "/office-theme.js", "/map-zoom.js",
-    "/marketing.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
+    "/marketing.js", "/estaciones.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/interior-motion.css", "/interior-motion.js",
     "/interior-nc.png", "/interior-lafra.png", "/interior-nc-limpio.png", "/interior-lafra-limpio.png",
     "/interior-sprites/personas.json",
@@ -244,6 +244,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.handle_get_office()
         elif path == "/api/marketing":
             self.handle_business_request(query, self.handle_get_marketing)
+        elif path == "/api/stations":
+            self.handle_get_stations()
         else:
             self.serve_static(serve)
 
@@ -336,6 +338,13 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         except (OSError, ValueError) as error:
             self.log_error("Error leyendo el estado: %s", error)
             self.send_json(500, {"error": "No se pudo leer un estado válido."})
+
+    def handle_get_stations(self):
+        try:
+            self.send_json(200, operativo_api.stations_summary())
+        except (OSError, sqlite3.Error) as error:
+            self.log_error("Error leyendo los resúmenes de estaciones: %s", type(error).__name__)
+            self.send_json(503, {"error": "No se pudo leer el resumen de pedidos."})
 
     def read_payload(self, limit=65536):
         if self.headers.get_content_type() != "application/json":

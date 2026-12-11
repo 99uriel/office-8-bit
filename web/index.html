@@ -161,6 +161,13 @@
                 <button type="button" data-marketing-view="work" aria-pressed="false" aria-controls="station-work">Plan de trabajo</button>
               </div>
             </div>
+            <section class="station-summary" id="station-summary-panel" aria-labelledby="station-summary-heading" hidden>
+              <h3 class="visually-hidden" id="station-summary-heading">Resumen de la estación</h3>
+              <div class="station-stats"></div>
+              <h4 class="station-summary-list-title"></h4>
+              <ul class="station-summary-list"></ul>
+              <p class="station-summary-note"></p>
+            </section>
             <section class="marketing-dashboard" id="marketing-dashboard" aria-labelledby="marketing-results-title" hidden>
               <header class="marketing-dashboard-header">
                 <div>
@@ -543,6 +550,7 @@
   <script src="office-editor.js"></script>
   <script src="office.js"></script>
   <script src="marketing.js"></script>
+  <script src="estaciones.js"></script>
   <script src="map-motion.js"></script>
   <script src="map-zoom.js"></script>
   <script src="interior-motion.js"></script>

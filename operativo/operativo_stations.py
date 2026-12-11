@@ -1,0 +1,56 @@
+"""Resumen de pedidos para las estaciones Operativo y Recepción de la oficina.
+
+Solo lee y solo devuelve conteos, folios y servicios: nunca nombres ni teléfonos de clientas.
+"""
+from datetime import date
+
+from .operativo_orders import OPEN, folio
+from .operativo_store import local_now, rows, utc_stamp
+
+STAGES = {"pending": "Recibido", "work": "En costura", "ironing": "Planchado", "review": "En revisión", "ready": "Listo"}
+LIMIT = 5
+
+BALANCE = """o.total_minor-COALESCE((SELECT SUM(p.amount_minor) FROM payments p
+    WHERE p.order_id=o.id AND p.reversed_at IS NULL),0)"""
+
+
+def _label(order, today):
+    due = order["due_local"][:10]
+    if order["due_at"] < utc_stamp() and order["state"] != "ready":
+        days = max((today - date.fromisoformat(due)).days, 0)
+        return "Atrasado" + (f" {days} día{'s' if days != 1 else ''}" if days else " hoy")
+    return STAGES.get(order["state"], "")
+
+
+def _item(order, today, **extra):
+    return {"folio": folio(order["id"]), "summary": order["summary"] or "Pedido", "state": order["state"],
+            "due_local": order["due_local"], "label": _label(order, today), "late": order["due_at"] < utc_stamp()
+            and order["state"] != "ready", **extra}
+
+
+def summary(db):
+    now = local_now()
+    today = now.date()
+    day = today.isoformat()
+    base = f"""SELECT o.id,o.state,o.due_local,o.due_at,{BALANCE} AS balance,
+        (SELECT group_concat(description,' · ') FROM order_items WHERE order_id=o.id) AS summary
+        FROM orders o WHERE {OPEN}"""
+    orders = rows(db, base + " ORDER BY o.due_at,o.id")
+    in_process = [o for o in orders if o["state"] != "ready"]
+    due_today = [o for o in orders if o["due_local"][:10] == day]
+    late = [o for o in orders if o["due_at"] < utc_stamp() and o["state"] != "ready"]
+    ready = [o for o in orders if o["state"] == "ready"]
+    owed = [o for o in orders if o["balance"] > 0 and (o["state"] == "ready" or o["due_local"][:10] <= day)]
+    focus = {o["id"]: o for o in late + due_today}.values()
+    attend = [_item(o, today, action="Cobrar saldo") for o in ready if o["balance"] > 0]
+    attend += [_item(o, today, action="Entregar") for o in ready if o["balance"] <= 0]
+    attend += [_item(o, today, action="Entrega hoy") for o in due_today if o["state"] != "ready"]
+    return {
+        "day": day,
+        "operativo": {
+            "stats": {"in_process": len(in_process), "due_today": len(due_today), "late": len(late)},
+            "items": [_item(o, today) for o in sorted(focus, key=lambda o: o["due_at"])][:LIMIT]},
+        "recepcion": {
+            "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed)},
+            "items": attend[:LIMIT]},
+    }
