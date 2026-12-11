@@ -44,6 +44,8 @@
   }
 
   async function mount() {
+    // Los recortes animados son del showroom anterior; con otra ilustración no se descargan.
+    if (staticImage.getAttribute("src") !== original) return;
     const [cleanMap, manifestResponse] = await Promise.all([
       loadImage("showroom-limpio.png"),
       fetch("interior-sprites/posiciones.json"),

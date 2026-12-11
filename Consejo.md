@@ -437,3 +437,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pidió acercar y alejar el mapa con la ruedita del mouse. Rama `estructura/mapa-zoom`: `web/map-zoom.js` acerca hasta 2.5 veces donde está el puntero; con el mapa acercado se arrastra para moverse; en pantallas táctiles se pellizca, y los botones +, − y ↺ de la esquina hacen lo mismo con teclado. Los letreros conservan su tamaño y un arrastre no abre el edificio donde se suelta. La escena ahora conserva su proporción en pantallas angostas (antes se estiraba), gracias a un marco `.scene-frame` que mide el espacio libre. La ilustración del mapa es de 1280 × 714, así que al acercar mucho se ve suave.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Interiores nuevos de Nancy Couture y LAFRA
+**Mensaje:** Uriel generó con Gemini los dos interiores en una sola imagen, del estilo del mapa, y pidió usarlos. Rama `estructura/interiores-nuevos`: se separaron en `web/interior-nc.png` y `web/interior-lafra.png`, con fondo transparente sobre el color del tema y sombra; se movieron las seis zonas clicables y sus letreros; en LAFRA brillan la fragua y la chispa de soldadura. Los personajes del showroom anterior eran recortes de ese dibujo, así que ya no se muestran ni se descargan. Las ilustraciones anteriores siguen en `web/` sin usarse.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí: autorizar que se borren las ilustraciones y recortes anteriores, y pedir a Gemini los cuartos sin personas para volver a animarlos.

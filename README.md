@@ -23,9 +23,9 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
 | [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
-| [`web/showroom-estatico.png`](web/showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
-| [`web/lafra-interior.jpg`](web/lafra-interior.jpg) | Ilustración del taller de LAFRA. |
-| `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y del showroom. |
+| [`web/interior-nc.png`](web/interior-nc.png) | Interior de Nancy Couture con sus tres estaciones, con fondo transparente. |
+| [`web/interior-lafra.png`](web/interior-lafra.png) | Interior del taller de LAFRA, con fondo transparente. |
+| `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y del showroom anterior. |
 | [`web/map-zoom.js`](web/map-zoom.js) | Acercamiento del mapa con la ruedita, el arrastre, el pellizco y los botones. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
@@ -102,7 +102,7 @@ En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propues
 
 El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
-El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. La oficina cambia a tema claro a las 07:00 y a oscuro a las 19:00, según el reloj de la PC, y el mapa pasa de día a noche con ella. El botón de sol y luna, en la esquina superior derecha, cambia el tema en cualquier momento; esa elección dura hasta el siguiente cambio de las 07:00 o las 19:00. Cada negocio usa su paleta: Nancy Couture en marfil, espresso y oro, y LAFRA en blanco, marino, azul y dorado. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
+El mapa y los interiores usan un área de navegación de 1376 × 768. Cuando están disponibles el fondo limpio y los recortes, el mapa anima sus cinco autos y doce peatones; si falta un recurso, se muestra la ilustración completa. Los interiores de Nancy Couture y LAFRA son cuartos recortados sobre el color del tema; en LAFRA brillan la fragua y la chispa de soldadura. Sus personajes todavía no se mueven. La oficina cambia a tema claro a las 07:00 y a oscuro a las 19:00, según el reloj de la PC, y el mapa pasa de día a noche con ella. El botón de sol y luna, en la esquina superior derecha, cambia el tema en cualquier momento; esa elección dura hasta el siguiente cambio de las 07:00 o las 19:00. Cada negocio usa su paleta: Nancy Couture en marfil, espresso y oro, y LAFRA en blanco, marino, azul y dorado. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
 
 ## NC Operativo
 

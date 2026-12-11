@@ -7,8 +7,8 @@
   };
   const originalImages = {
     exterior: "mapa-lafra.jpg",
-    interior: "showroom-estatico.png",
-    lafra: "lafra-interior.jpg"
+    interior: "interior-nc.png",
+    lafra: "interior-lafra.png"
   };
   const width = 1376;
   const height = 768;
