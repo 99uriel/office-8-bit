@@ -15,7 +15,7 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
 ## Lo que falta de la fase 3
 
 1. **Mejor resolución.** La imagen de Gemini mide 1220 × 658 con los dos cuartos, así que cada uno ocupa unos 600 píxeles de ancho. Si Gemini da una descarga más grande, se repite el recorte con el mismo método.
-2. **Personajes animados.** Hace falta una copia de cada cuarto sin personas para recortar a la gente y animarla, como hacía el showroom anterior.
+2. ~~**Personajes animados.**~~ Hecho el 2026-12-11: Uriel mandó los cuartos sin personas. Gemini respetó el encuadre (solo los bajó 6 píxeles), así que cada persona se recortó por diferencia entre las dos imágenes. Los letreros de la versión vacía (logo dorado de Nancy Couture y «Herrería LAFRA» en azul) quedaron en las dos versiones.
 3. **Edificio de LAFRA en el mapa.** Es opcional (instrucciones 1 y 2): el mapa ya combina con los interiores nuevos.
 4. **Archivos viejos.** `web/showroom-estatico.png`, `web/showroom-limpio.png`, `web/interior-sprites/` y `web/lafra-interior.jpg` ya no se muestran. Borrarlos requiere permiso de Uriel.
 

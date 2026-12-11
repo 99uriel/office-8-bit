@@ -1,10 +1,15 @@
-.scene-interior > .interior-clean-image,
-.scene-interior > .interior-motion-layer {
+/* Personas animadas de los interiores (interior-motion.js). */
+:is(.scene-interior, .scene-lafra) > :is(.interior-clean-image, .interior-motion-layer) {
   display: none;
 }
 
-.scene-interior.interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
+:is(.scene-interior, .scene-lafra).interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
   display: block;
+}
+
+/* La ilustración completa queda debajo, oculta para no duplicar la sombra. */
+:is(.scene-interior, .scene-lafra).interior-ready > .scene-image:not(.interior-clean-image) {
+  visibility: hidden;
 }
 
 .interior-motion-layer {
@@ -17,114 +22,109 @@
 
 .interior-piece {
   transform-box: fill-box;
-  transform-origin: 50% 88%;
+  transform-origin: 50% 92%;
 }
 
-.scene-interior.interior-paused .interior-piece {
+.interior-paused .interior-piece {
   animation-play-state: paused;
 }
 
-.rec-recepcionista-torso { animation: rec-consulta 9s ease-in-out infinite; }
-.rec-recepcionista-brazo {
-  transform-origin: 15% 55%;
-  animation: rec-responde 9s ease-in-out infinite;
-}
-.rec-clienta-1 { animation: rec-pregunta 9s ease-in-out infinite; }
-.rec-clienta-2 { animation: rec-asiente 9s ease-in-out infinite; }
-
-@keyframes rec-consulta {
-  0%, 14%, 90%, 100% { transform: none; }
-  24%, 38% { transform: rotate(3deg) translateY(1px); }
-  48%, 74% { transform: rotate(-2deg); }
-}
-@keyframes rec-responde {
-  0%, 40%, 84%, 100% { transform: none; }
-  52%, 72% { transform: rotate(-6deg); }
-  62% { transform: rotate(-2deg); }
-}
-@keyframes rec-pregunta {
-  0%, 10%, 34%, 59%, 88%, 100% { transform: none; }
-  20%, 66%, 79% { transform: rotate(-3deg) translateY(1px); }
-}
-@keyframes rec-asiente {
-  0%, 51%, 94%, 100% { transform: none; }
-  59%, 78% { transform: rotate(-3deg); }
-  69% { transform: rotate(1deg); }
+/* Recepción: la clienta pregunta y quien atiende responde. */
+.nc-recepcionista,
+.lafra-recepcionista {
+  animation: atiende 9s ease-in-out infinite;
 }
 
-.mesa-hombre-torso { animation: mesa-muestra 10.5s ease-in-out -3.8s infinite; }
-.mesa-hombre-tableta {
-  transform-origin: 20% 75%;
-  animation: mesa-tableta 10.5s ease-in-out -3.8s infinite;
-}
-.mesa-mujer-torso { animation: mesa-reacciona 10.5s ease-in-out -3.8s infinite; }
-.mesa-mujer-tela {
-  transform-origin: 65% 75%;
-  animation: mesa-levanta-tela 10.5s ease-in-out -3.8s infinite;
+.nc-clienta,
+.lafra-cliente {
+  animation: pregunta 9s ease-in-out infinite;
 }
 
-@keyframes mesa-muestra {
-  0%, 15%, 66%, 100% { transform: none; }
-  30%, 48% { transform: rotate(3deg); }
-}
-@keyframes mesa-tableta {
-  0%, 15%, 66%, 100% { transform: none; }
-  30%, 48% { transform: rotate(-3deg) translateY(-1px); }
-}
-@keyframes mesa-reacciona {
-  0%, 40%, 96%, 100% { transform: none; }
-  56%, 79% { transform: rotate(-3deg); }
-}
-@keyframes mesa-levanta-tela {
-  0%, 42%, 92%, 100% { transform: none; }
-  57%, 78% { transform: translateY(-2px) rotate(-3deg); }
-  68% { transform: translateY(-1px); }
+.lafra-recepcionista,
+.lafra-cliente {
+  animation-delay: -4s;
 }
 
-.taller-costurera-cuerpo { animation: taller-acomoda 7.5s ease-in-out infinite; }
-.taller-costurera-manos { animation: taller-guia 7.5s ease-in-out infinite; }
-.aguja-activa {
-  animation: aguja-puntada 106ms steps(2, jump-none) infinite, aguja-activa 7.5s step-end infinite;
-}
-.aguja-en-pausa {
-  transform: translateY(-1px);
-  animation: aguja-en-pausa 7.5s step-end infinite;
+@keyframes atiende {
+  0%, 40%, 86%, 100% { transform: none; }
+  52%, 74% { transform: rotate(2deg) translateY(0.5px); }
 }
 
-@keyframes taller-acomoda {
-  0%, 58%, 97%, 100% { transform: none; }
-  70%, 84% { transform: translateY(-1px) rotate(-3deg); }
-}
-@keyframes taller-guia {
-  0%, 24%, 48%, 100% { transform: none; }
-  12%, 36%, 59% { transform: translate(-1px, 1px); }
-  72%, 81% { transform: translate(1px, -2px); }
-}
-@keyframes aguja-puntada {
-  from { transform: translateY(-1px); }
-  to { transform: translateY(1px); }
-}
-@keyframes aguja-activa {
-  0%, 88%, 100% { opacity: 1; }
-  66% { opacity: 0; }
-}
-@keyframes aguja-en-pausa {
-  0%, 88%, 100% { opacity: 0; }
-  66% { opacity: 1; }
+@keyframes pregunta {
+  0%, 8%, 36%, 100% { transform: none; }
+  16%, 28% { transform: rotate(-1.5deg); }
 }
 
-.estudio-laptop-pantalla {
-  fill: #e1dbba;
-  mix-blend-mode: screen;
-  animation: estudio-brillo 8s ease-in-out infinite;
+/* Escritorios: escribe y, de vez en cuando, se endereza. */
+.nc-administradora,
+.lafra-dibujante {
+  animation: escribe 6s ease-in-out infinite;
 }
-@keyframes estudio-brillo {
-  0%, 34%, 100% { opacity: .05; }
-  53%, 71% { opacity: .31; }
+
+.lafra-dibujante {
+  animation-delay: -2.5s;
+}
+
+@keyframes escribe {
+  0%, 20%, 40%, 60%, 100% { transform: none; }
+  10%, 30%, 50% { transform: translateY(0.6px); }
+  72%, 86% { transform: rotate(-1.5deg); }
+}
+
+/* Costureras: puntadas y, de vez en cuando, acomodan la tela. */
+.nc-costurera-centro,
+.nc-costurera-derecha {
+  animation: cose 7s ease-in-out infinite;
+}
+
+.nc-costurera-derecha {
+  animation-delay: -3s;
+}
+
+@keyframes cose {
+  0%, 10%, 20%, 30%, 40%, 50%, 58%, 94%, 100% { transform: none; }
+  5%, 15%, 25%, 35%, 45% { transform: translateY(0.7px); }
+  68%, 84% { transform: rotate(-2deg); }
+}
+
+.nc-costurera-telas {
+  animation: busca 10s ease-in-out infinite;
+}
+
+@keyframes busca {
+  0%, 30%, 85%, 100% { transform: none; }
+  45%, 70% { transform: rotate(2deg) translateX(1px); }
+}
+
+/* Herrero: golpe de martillo. */
+.lafra-herrero {
+  transform-origin: 50% 96%;
+  animation: martilla 1.6s ease-in infinite;
+}
+
+@keyframes martilla {
+  0%, 45%, 100% { transform: none; }
+  22% { transform: rotate(-1.5deg); }
+  32% { transform: rotate(1.5deg) translateY(1px); }
+}
+
+/* Soldador: el pulso tiembla un poco mientras suelda. */
+.lafra-soldador {
+  animation: suelda 0.6s steps(3) infinite;
+}
+
+@keyframes suelda {
+  0%, 100% { transform: none; }
+  33% { transform: translate(0.4px, 0.3px); }
+  66% { transform: translate(-0.3px, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-interior.interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
+  :is(.scene-interior, .scene-lafra).interior-ready > :is(.interior-clean-image, .interior-motion-layer) {
     display: none;
+  }
+
+  :is(.scene-interior, .scene-lafra).interior-ready > .scene-image:not(.interior-clean-image) {
+    visibility: visible;
   }
 }

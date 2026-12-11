@@ -52,7 +52,8 @@ STATIC_FILES = {
     "/marketing.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/interior-motion.css", "/interior-motion.js", "/showroom-estatico.png", "/showroom-limpio.png",
     "/lafra-interior.jpg", "/interior-sprites/posiciones.json",
-    "/interior-nc.png", "/interior-lafra.png",
+    "/interior-nc.png", "/interior-lafra.png", "/interior-nc-limpio.png", "/interior-lafra-limpio.png",
+    "/interior-sprites/personas.json",
 }
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 

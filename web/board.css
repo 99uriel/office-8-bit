@@ -517,7 +517,7 @@ button:focus-visible {
 }
 
 /* Si se sube otra ilustración con el editor, la luz ya no coincide con la fragua. */
-.scene-lafra:has(> .scene-image:not([src="interior-lafra.png"])) .lafra-glow {
+.scene-lafra:has(> .scene-image:not(.interior-clean-image):not([src="interior-lafra.png"])) .lafra-glow {
   display: none;
 }
 
