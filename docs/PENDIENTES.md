@@ -10,7 +10,7 @@
 
 - Revisar en Windows los gestos del showroom y las tres zonas de LAFRA. Registrar los ajustes que señale el usuario.
 - Reunir consultas y ventas por servicio, canal y fecha, junto con las métricas diarias de Facebook, para orientar las promociones.
-- Fase 3 de la estética: repintar LAFRA en el mapa y rehacer su interior con el estilo de Nancy Couture. Instrucciones y pasos en [fase-dibujo.md](fase-dibujo.md).
+- Fase 3 de la estética: los espacios (mapa, Nancy Couture y LAFRA) ya se dibujan con código y comparten estilo. Falta que Uriel los apruebe, decidir si se borran las imágenes anteriores y dibujar personas y autos. Detalles en [fase-dibujo.md](fase-dibujo.md).
 - Corregir el sitio web de la ficha pública antes de volver a solicitar acceso a la API del Perfil de Negocio de Google.
 
 ## Última validación

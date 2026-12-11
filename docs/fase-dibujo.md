@@ -7,7 +7,20 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
 - **Fase 1. Paletas.** Uriel aprobó el 2026-12-11 la paleta de LAFRA «Marino y chispa» en claro y oscuro, y el tema oscuro de Nancy Couture. Los colores están en `web/board.css`. El tema claro de Nancy Couture es la paleta Couture Luxury de `web/styles.css` y no se cambia.
 - **Fase 2. Botón de tema.** En la esquina superior derecha hay un sol para el tema claro y una luna para el oscuro (`web/office-theme.js`). Si nadie elige, el tema sigue el reloj: claro desde las 7:00 y oscuro desde las 19:00. El mapa usa el mismo tema. Entró a main con el PR #63.
 
-## Fase 3: propuesta de dibujo
+## Fase 3: espacios dibujados con código (2026-12-11)
+
+Uriel pidió que el mapa deje de ser una imagen y que el mapa, Nancy Couture y LAFRA se vean como un mismo lugar. Primero los espacios; las personas y los autos vienen después.
+
+- `web/escenas.js` dibuja las tres escenas en el navegador con un solo pincel: vista isométrica 2:1, la misma tinta, la misma luz desde arriba a la izquierda y sombras de dos tonos. Los dos interiores comparten el cuarto (piso con grosor, dos muros, entrepiso con escalera); cambian los materiales y la paleta de cada negocio. En el mapa, la fachada de cada negocio usa los colores de su interior.
+- Con el tema oscuro, el mapa pasa a noche con ventanas y faroles encendidos; los interiores solo bajan la luz.
+- Las zonas clicables y los botones de `web/index.html` ya siguen a los dibujos nuevos. Si se mueve algo en `escenas.js`, `window.escenas.zonas` da los contornos nuevos.
+- Si alguien sube una ilustración propia en «Editar oficina», esa imagen sustituye al dibujo. Las imágenes anteriores siguen en `web/` y no se descargan mientras se usa el dibujo. Borrarlas queda pendiente de que Uriel lo autorice.
+- La gente y los autos animados del mapa y del showroom solo se muestran sobre las imágenes anteriores. Volverán dibujados con el mismo pincel en la fase de personajes.
+- En celular la escena conserva su forma y se desliza de lado; abre centrada.
+
+La propuesta de abajo (imágenes generadas con una herramienta) queda como antecedente.
+
+## Propuesta anterior de dibujo
 
 Uriel la revisa al empezar la fase. La propuesta es esta:
 

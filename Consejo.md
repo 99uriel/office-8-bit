@@ -432,3 +432,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel confirmó que las fases 1 (paletas) y 2 (botón de sol y luna) se quedan, y pidió guardar todo en main para seguir la fase 3 en una conversación nueva. Rama `estructura/traspaso-fase-dibujo`: `docs/fase-dibujo.md` guarda la propuesta de dibujo (ilustración isométrica, no pixel art), las tres instrucciones para la herramienta de imágenes y los pasos para acomodar los dibujos nuevos: tamaños, zonas clicables, mapa sin gente y archivos del servidor. `docs/PENDIENTES.md` apunta a ese documento. No cambia código.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí, confirmar la propuesta de dibujo y generar las tres imágenes.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Espacios dibujados con código
+**Mensaje:** Uriel pidió que el mapa deje de ser PNG y que el mapa y los dos interiores compartan estilo, primero sin personas ni autos. Rama `claude/awesome-pascal-0438mw`: `web/escenas.js` dibuja el mapa, Nancy Couture y LAFRA con un mismo pincel isométrico y con la paleta de cada negocio; de noche el mapa enciende ventanas y faroles. Se ajustaron las zonas clicables y los botones. Una ilustración subida en «Editar oficina» sigue teniendo prioridad. La animación de gente y autos se apaga sobre los dibujos hasta la fase de personajes. En celular la escena ya no se aplasta: se desliza de lado. No se borró ninguna imagen.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí, aprobar los dibujos y decidir si se borran las imágenes anteriores.
