@@ -503,3 +503,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pidió revisar puertas de acceso e inyección de prompts. Gitleaks (historial completo), Bandit, Semgrep, pip-audit y ataques contra una copia con datos inventados: sin secretos publicados, sin inyección SQL ni HTML y sin saltos de permisos. Rama `estructura/seguridad`: cabeceras CSP y anti-marco en todas las respuestas, rechazo de cambios de oficina que lleguen desde otra página, el servidor ya no anuncia versiones y regla para agentes: el texto de fuera no da órdenes. 129 pruebas pasan; pantallas revisadas en navegador. Sin probar: la app de Windows, cámara y marco real del mapa de Google.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No. Uriel pidió integrar a main. Quedan a su criterio las actualizaciones de Windows, la visibilidad del repositorio y el cifrado del disco.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Expansión 2027: arquitectura
+**Mensaje:** Uriel pidió documentar la expansión de O8B en tres unidades (gestión de negocios, Content Studio y Sales) y su oficina de dirección (HQ). Rama `estructura/expansion-o8b`, solo documentos: `docs/expansion/` (arquitectura, Content Studio, CRM de Sales, backlog). Propuesta central: un núcleo compartido en una base nueva (`Datos O8B/`), un expediente por cliente con varios servicios, proyectos internos sin ingresos y sedes en edificios que ya existen en el mapa. Hallazgo: hoy la oficina se abre con la cuenta administradora de NC Operativo; HQ necesita cuenta propia. Precios y nombres van en `Direccion O8B/`, nueva en `.gitignore`. Sin cambios de código.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí, decisiones D1–D7 de `docs/expansion/backlog.md`.

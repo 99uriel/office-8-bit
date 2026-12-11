@@ -27,3 +27,6 @@ __pycache__/
 .env.*
 *.pem
 *.key
+
+# Dirección de O8B: precios, clientes y planes comerciales (privado)
+/Direccion O8B/

@@ -76,3 +76,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 
 - ~~¿`Escritorio/Oficina.cs` busca `server.py` en una ruta fija?~~ Resuelto: ver el paso 9.
 - ~~¿Qué versión de Python usa la PC de Windows donde corre la oficina?~~ Resuelto: `python --version` devuelve Python 3.14.7 (Consejo.md, Codex, 2026-12-08, cierre del paso 0).
+
+## Expansión 2027 (en propuesta)
+
+Arquitectura, backlog priorizado y decisiones pendientes en [docs/expansion/](docs/expansion/README.md). No se empieza ningún paso de código hasta que Uriel apruebe las decisiones D1–D6 de [backlog.md](docs/expansion/backlog.md#decisiones-pendientes). Mantener funcionando NC va siempre primero.
