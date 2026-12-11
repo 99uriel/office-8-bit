@@ -16,9 +16,16 @@
     "taller-costurera-cuerpo", "taller-costurera-manos", "taller-maquina-aguja",
   ];
   let ready = false;
+  let mounting = null;
 
   function updatePlayback() {
-    const useLayers = ready && !reduceMotion.matches && staticImage.getAttribute("src") === original;
+    // El showroom dibujado (escenas.js) aún no lleva personas: las capas animadas
+    // solo se usan sobre la ilustración en imagen.
+    const rendered = interior.classList.contains("scene-rendered");
+    if (!rendered && staticImage.getAttribute("src") === original && !mounting) {
+      mounting = mount().catch(() => console.info("El showroom usa su ilustración estática."));
+    }
+    const useLayers = ready && !rendered && !reduceMotion.matches && staticImage.getAttribute("src") === original;
     interior.classList.toggle("interior-ready", useLayers);
     interior.classList.toggle("interior-paused", !useLayers || scene.dataset.view !== "interior" || document.hidden);
   }
@@ -26,6 +33,7 @@
   const observer = new MutationObserver(updatePlayback);
   observer.observe(scene, { attributes: true, attributeFilter: ["data-view"] });
   observer.observe(staticImage, { attributes: true, attributeFilter: ["src"] });
+  observer.observe(interior, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("visibilitychange", updatePlayback);
   reduceMotion.addEventListener("change", updatePlayback);
   updatePlayback();
@@ -71,5 +79,5 @@
     ready = true;
     updatePlayback();
   }
-  mount().catch(() => console.info("El showroom usa su ilustración estática."));
+  updatePlayback();
 })();

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="office-panels.css" />
   <link rel="stylesheet" href="map-motion.css" />
   <link rel="stylesheet" href="interior-motion.css" />
+  <link rel="stylesheet" href="escenas.css" />
   <script src="office-theme.js"></script>
 </head>
 <body>
@@ -58,68 +59,71 @@
 
       <div class="office-stage" id="office-stage">
         <div class="scene" id="scene" data-view="exterior">
-          <div class="scene-layer scene-exterior" data-layer="exterior">
-            <img class="scene-image" src="mapa-lafra.jpg" alt="" width="1280" height="714" draggable="false" />
-            <img class="scene-image scene-motion-facade" src="mapa-lafra.jpg" alt="" width="1280" height="714" draggable="false" />
+          <div class="scene-layer scene-exterior scene-rendered" data-layer="exterior">
+            <svg class="scene-art" data-escena="mapa" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <img class="scene-image" src="mapa-lafra.jpg" alt="" width="1280" height="714" draggable="false" loading="lazy" />
+            <img class="scene-image scene-motion-facade" src="mapa-lafra.jpg" alt="" width="1280" height="714" draggable="false" loading="lazy" />
             <div class="scene-night-overlay" aria-hidden="true"></div>
             <svg class="scene-motion-layer" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
               <g id="motion-actors"></g>
               <g id="motion-night-lights"></g>
             </svg>
             <svg class="scene-hotspots" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
-              <polygon data-location="lafra" points="194,140 284,86 329,111 432,55 570,123 503,177 503,329 457,376 407,466 194,339" />
-              <polygon data-location="lifiore" points="877,196 1009,123 1223,254 1223,312 1010,442 878,365" />
-              <polygon data-location="nancy" points="503,176 647,101 644,74 661,51 689,42 721,51 737,75 736,102 874,176 873,514 690,619 503,517" />
+              <polygon data-location="lafra" points="90,230 214,168 352,237 352,386 228,448 90,379" />
+              <polygon data-location="lifiore" points="1010,345 1088,288 1180,242 1186,245 1286,345 1286,379 1229,408 1152,447 1148,448 1010,379" />
+              <polygon data-location="nancy" points="550,166 688,97 826,166 826,379 688,448 550,379" />
             </svg>
-            <button type="button" class="scene-pin scene-pin--main" data-location="lafra" style="--x: 22%; --y: 50%;" aria-describedby="lafra-building-alert">
+            <button type="button" class="scene-pin scene-pin--main" data-location="lafra" style="--x: 16%; --y: 61%;" aria-describedby="lafra-building-alert">
               <span class="pin-label">LAFRA</span> <span class="pin-detail">Entrar ↗</span>
               <span class="scene-alert" id="lafra-building-alert" data-alert="lafra" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin scene-pin--main" data-location="nancy" style="--x: 50%; --y: 70%;" aria-describedby="building-alert">
+            <button type="button" class="scene-pin scene-pin--main" data-location="nancy" style="--x: 50%; --y: 62%;" aria-describedby="building-alert">
               <span class="pin-label">Nancy Couture</span> <span class="pin-detail">Entrar ↗</span>
             </button>
-            <button type="button" class="scene-pin scene-pin--coming" data-location="lifiore" style="--x: 78%; --y: 49%;">
+            <button type="button" class="scene-pin scene-pin--coming" data-location="lifiore" style="--x: 83.5%; --y: 61%;">
               <span class="pin-label">LIFIORE</span> <span class="pin-detail">Próximamente</span>
             </button>
             <span class="scene-alert scene-alert--roof" id="building-alert" data-alert="nancy" aria-hidden="true" hidden></span>
           </div>
 
-          <div class="scene-layer scene-interior" data-layer="interior" inert>
-            <img class="scene-image" src="showroom-estatico.png" alt="" width="1376" height="768" draggable="false" />
+          <div class="scene-layer scene-interior scene-rendered" data-layer="interior" inert>
+            <svg class="scene-art" data-escena="nancy" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <img class="scene-image" src="showroom-estatico.png" alt="" width="1376" height="768" draggable="false" loading="lazy" />
             <svg class="interior-motion-layer" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true"></svg>
             <svg class="scene-hotspots" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
-              <polygon data-location="estudio" points="432,123 686,7 925,131 925,239 662,397 432,286" />
-              <polygon data-location="recepcion" points="167,225 432,123 432,286 662,397 662,523 788,619 852,695 755,764 564,764 156,582 156,555 167,554" />
-              <polygon data-location="taller" points="662,397 925,239 925,131 1208,242 1208,553 755,764 852,695 788,619 662,523" />
+              <polygon data-location="estudio" points="598,244 613,223 641,209 804,177 950,194 1122,370 1122,488 1079,510 856,518 598,389" />
+              <polygon data-location="recepcion" points="220,377 262,256 452,161 484,178 832,358 856,394 856,432 654,568 598,596 488,567 310,505 277,488 220,456" />
+              <polygon data-location="taller" points="624,570 684,523 756,472 775,462 1112,432 1144,435 1156,441 1156,514 796,703 757,723 654,671 624,643" />
             </svg>
-            <button type="button" class="scene-pin" data-location="estudio" style="--x: 53%; --y: 39%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="studio-alert">
+            <button type="button" class="scene-pin" data-location="estudio" style="--x: 59%; --y: 30%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="studio-alert">
               <span class="pin-label">Administración</span> <span class="pin-detail">Marketing y propuestas</span>
               <span class="scene-alert" id="studio-alert" data-alert="estudio" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin" data-location="recepcion" style="--x: 25%; --y: 64%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="reception-alert">
+            <button type="button" class="scene-pin" data-location="recepcion" style="--x: 32%; --y: 58%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="reception-alert">
               <span class="pin-label">Recepción</span> <span class="pin-detail">Ventas · CRM</span>
               <span class="scene-alert" id="reception-alert" data-alert="recepcion" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin" data-location="taller" style="--x: 81%; --y: 70%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
+            <button type="button" class="scene-pin" data-location="taller" style="--x: 67%; --y: 68%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
               <span class="pin-label">Operativo</span> <span class="pin-detail">Producción</span>
             </button>
           </div>
 
-          <div class="scene-layer scene-lafra" data-layer="lafra" inert>
-            <img class="scene-image" src="lafra-interior.jpg" alt="Taller de LAFRA con una oficina en el entrepiso y puestos de herrería, soldadura y trazado en la planta baja." width="1280" height="714" draggable="false" />
+          <div class="scene-layer scene-lafra scene-rendered" data-layer="lafra" inert>
+            <svg class="scene-art" data-escena="lafra" viewBox="0 0 1376 768" preserveAspectRatio="none" role="img" aria-label="Taller de LAFRA con una oficina en el entrepiso y puestos de herrería, soldadura y trazado en la planta baja."></svg>
+            <img class="scene-image" src="lafra-interior.jpg" alt="Taller de LAFRA con una oficina en el entrepiso y puestos de herrería, soldadura y trazado en la planta baja." width="1280" height="714" draggable="false" loading="lazy" />
             <svg class="scene-hotspots" viewBox="0 0 1376 768" preserveAspectRatio="none" aria-hidden="true">
-              <polygon data-location="lafra-estudio" points="476,161 497,122 686,17 930,154 931,231 734,346 478,227" />
-              <polygon data-location="lafra-taller" points="243,280 473,236 548,264 728,351 685,483 690,532 607,577 508,650 239,524" />
-              <polygon data-location="lafra-crm" points="606,588 691,531 696,483 726,452 751,457 784,497 818,496 902,540 902,626 698,721 603,672" />
+              <polygon data-location="lafra-estudio" points="598,244 735,142 757,131 796,151 989,269 1122,370 1122,488 1079,510 856,518 598,389" />
+              <polygon data-location="lafra-taller" points="357,149 439,108 503,140 572,217 680,386 680,451 664,458 456,456 421,439 357,372" />
+              <polygon data-location="lafra-crm" points="529,495 593,462 718,525 718,566 654,624 628,637 602,624 535,567 529,536" />
             </svg>
-            <button type="button" class="scene-pin" data-location="lafra-estudio" style="--x: 51.5%; --y: 32.5%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="lafra-studio-alert">
+            <button type="button" class="scene-pin" data-location="lafra-estudio" style="--x: 59%; --y: 30%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="lafra-studio-alert">
               <span class="pin-label">Administración y Marketing</span> <span class="pin-detail">Propuestas</span>
               <span class="scene-alert" id="lafra-studio-alert" data-alert="lafra-estudio" aria-hidden="true" hidden></span>
             </button>
-            <button type="button" class="scene-pin" data-location="lafra-taller" style="--x: 34%; --y: 71%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
+            <button type="button" class="scene-pin" data-location="lafra-taller" style="--x: 38.5%; --y: 45%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false">
               <span class="pin-label">Operativo</span> <span class="pin-detail">Producción</span>
             </button>
-            <button type="button" class="scene-pin" data-location="lafra-crm" style="--x: 58.5%; --y: 81%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="lafra-crm-alert">
+            <button type="button" class="scene-pin" data-location="lafra-crm" style="--x: 45.5%; --y: 66%;" aria-haspopup="dialog" aria-controls="station-drawer" aria-pressed="false" aria-describedby="lafra-crm-alert">
               <span class="pin-label">CRM</span> <span class="pin-detail">Cartera de clientes</span>
               <span class="scene-alert" id="lafra-crm-alert" data-alert="lafra-crm" aria-hidden="true" hidden></span>
             </button>
@@ -374,7 +378,7 @@
             <input type="file" id="office-scene-image" accept="image/png,.png" />
             <span class="office-hint" id="office-image-status"></span>
           </div>
-          <button type="button" class="btn-secondary" id="office-restore-image">Restaurar imagen original</button>
+          <button type="button" class="btn-secondary" id="office-restore-image">Restaurar el dibujo original</button>
         </section>
         <section class="office-location-editor" aria-label="Marcador y datos del negocio">
           <div class="office-field">
@@ -528,6 +532,7 @@
       </section>
     </div>
   </dialog>
+  <script src="escenas.js"></script>
   <script src="app.js"></script>
   <script src="office-editor.js"></script>
   <script src="office.js"></script>

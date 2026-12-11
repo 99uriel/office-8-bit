@@ -33,7 +33,6 @@
   const image = exterior.querySelector(".scene-image");
   const facade = exterior.querySelector(".scene-motion-facade");
   const cleanMap = new Image();
-  cleanMap.src = "mapa-limpio.png";
   cleanMap.className = "scene-image scene-motion-background";
   cleanMap.alt = "";
   cleanMap.draggable = false;
@@ -140,7 +139,11 @@
   }
 
   function updatePlayback() {
-    const usesOriginalMap = image.getAttribute("src") === facade.getAttribute("src");
+    // El mapa dibujado (escenas.js) aún no lleva gente ni autos: la animación
+    // solo corre sobre la ilustración en imagen.
+    const rendered = exterior.classList.contains("scene-rendered");
+    const usesOriginalMap = !rendered && image.getAttribute("src") === facade.getAttribute("src");
+    if (usesOriginalMap) loadActors();
     const showActors = usesOriginalMap && actors.length > 0 && !reducedMotion.matches;
     const shouldRun = showActors && scene.dataset.view === "exterior" && !document.hidden;
     exterior.classList.toggle("motion-inactive", !usesOriginalMap);
@@ -159,21 +162,28 @@
   const observer = new MutationObserver(updatePlayback);
   observer.observe(scene, { attributes: true, attributeFilter: ["data-view"] });
   observer.observe(image, { attributes: true, attributeFilter: ["src"] });
+  observer.observe(exterior, { attributes: true, attributeFilter: ["class"] });
   reducedMotion.addEventListener("change", updatePlayback);
   document.addEventListener("visibilitychange", () => {
     updateDayNight();
     updatePlayback();
   });
   new MutationObserver(updateDayNight).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
+  let loading = null;
+
+  function loadActors() {
+    if (loading) return;
+    cleanMap.src = "mapa-limpio.png";
+    loading = Promise.all([cleanMap.decode(), facade.decode(), ...routes.map(createActor)]).then(([, , ...loadedActors]) => {
+      // Keep the illustrated original visible unless the entire animated scene is ready.
+      if (cleanMap.naturalWidth !== 1376 || cleanMap.naturalHeight !== 768) return;
+      actors = loadedActors;
+      image.after(cleanMap);
+      actorsLayer.append(...actors.map(({ root }) => root));
+      updatePlayback();
+    }).catch((error) => console.warn("El mapa animado no se pudo cargar. Se conserva la ilustración original.", error));
+  }
+
   updateDayNight();
   updatePlayback();
-
-  Promise.all([cleanMap.decode(), facade.decode(), ...routes.map(createActor)]).then(([, , ...loadedActors]) => {
-    // Keep the illustrated original visible unless the entire animated scene is ready.
-    if (cleanMap.naturalWidth !== 1376 || cleanMap.naturalHeight !== 768) return;
-    actors = loadedActors;
-    image.after(cleanMap);
-    actorsLayer.append(...actors.map(({ root }) => root));
-    updatePlayback();
-  }).catch((error) => console.warn("El mapa animado no se pudo cargar. Se conserva la ilustración original.", error));
 })();

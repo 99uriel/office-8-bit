@@ -64,14 +64,26 @@ const mountOfficeEditor = ({
     selectLocation(editLocation.value);
   }
 
+  const drawings = new Map();
+  const sceneOf = { exterior: "mapa", interior: "nancy", lafra: "lafra" };
+
+  // Sin ilustración propia, la vista previa muestra el dibujo de escenas.js.
+  function drawing(view) {
+    if (!window.escenas) return originalImages[view];
+    const key = view + "-" + window.escenas.temaActual();
+    if (!drawings.has(key)) drawings.set(key, window.escenas.comoImagen(sceneOf[view], window.escenas.temaActual()));
+    return drawings.get(key);
+  }
+
   function showPreview() {
     const values = draft[editLocation.value];
     const view = editView.value;
     const pending = pendingImages[view];
-    const nextImage = pending ? pending.url : pending === null ? originalImages[view] : imageUrl(view);
+    const saved = imageUrl(view);
+    const nextImage = pending ? pending.url : pending === null || saved === originalImages[view] ? drawing(view) : saved;
     if (previewImage.getAttribute("src") !== nextImage) previewImage.src = nextImage;
     imageStatus.textContent = pending ? "Imagen seleccionada. Guarda para aplicarla." :
-      pending === null ? "Se restaurará la imagen original al guardar." : "";
+      pending === null ? "Se restaurará el dibujo original al guardar." : "";
     const points = parsePoints(values.points);
     previewPolygon.setAttribute("points", points ? formatPoints(points) : "");
     previewPin.textContent = values.label.trim() || originals[editLocation.value].label;

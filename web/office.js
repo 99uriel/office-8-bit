@@ -143,9 +143,12 @@
     return body;
   }
 
+  function hasCustomImage(view) {
+    return /^[a-f0-9]{64}$/.test(officeState.assets[view]);
+  }
+
   function imageUrl(view) {
-    const hash = officeState.assets[view];
-    return /^[a-f0-9]{64}$/.test(hash) ? `/office-assets/${hash}.png` : originalImages[view];
+    return hasCustomImage(view) ? `/office-assets/${officeState.assets[view]}.png` : originalImages[view];
   }
 
   function locationOf(id) {
@@ -183,9 +186,12 @@
       elements.polygon.setAttribute("points", formatPoints(location.points));
     }
     for (const view of Object.keys(views)) {
-      const img = scene.querySelector(`[data-layer="${view}"] img`);
+      const layer = scene.querySelector(`[data-layer="${view}"]`);
+      const img = layer.querySelector("img");
       const next = imageUrl(view);
       if (img.getAttribute("src") !== next) img.src = next;
+      // Sin ilustración propia se muestra el dibujo de escenas.js.
+      layer.classList.toggle("scene-rendered", !hasCustomImage(view));
     }
     document.dispatchEvent(new Event("officechange"));
   }
