@@ -214,6 +214,7 @@ function setScene(view) {
   const previousBusiness = ROOMS[sceneEl.dataset.view]?.business ?? "nancy";
   const room = ROOMS[view];
   sceneEl.dataset.view = view;
+  document.documentElement.dataset.negocio = room?.business ?? "nancy";
   officeMenu.open = false;
   for (const layer of sceneLayers) layer.inert = layer.dataset.layer !== view;
   if (room?.business !== previousBusiness && stationDrawer.open) stationDrawer.close();

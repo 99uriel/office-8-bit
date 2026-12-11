@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-negocio="nancy" data-tema="oscuro">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2D2520" />
+  <meta name="theme-color" content="#1A1411" />
   <title>OFFICE 8-BIT — Oficina virtual</title>
   <link rel="stylesheet" href="board.css" />
   <link rel="stylesheet" href="office-panels.css" />
   <link rel="stylesheet" href="map-motion.css" />
   <link rel="stylesheet" href="interior-motion.css" />
+  <script src="office-theme.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,6 +27,16 @@
         <span id="scene-route-station-label" aria-current="location"></span>
       </span>
     </nav>
+    <div class="theme-switch" role="group" aria-label="Tema de la oficina">
+      <button type="button" data-tema-boton="claro" aria-pressed="false" title="Tema claro">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        <span class="visually-hidden">Claro</span>
+      </button>
+      <button type="button" data-tema-boton="oscuro" aria-pressed="false" title="Tema oscuro">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a8.6 8.6 0 1 0 10.8 10.8Z"/></svg>
+        <span class="visually-hidden">Oscuro</span>
+      </button>
+    </div>
     <details class="office-menu" id="office-menu">
       <summary aria-label="Opciones de oficina" aria-describedby="office-activity-badge">
         <span aria-hidden="true">⋯</span>

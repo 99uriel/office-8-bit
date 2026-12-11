@@ -422,3 +422,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel pasó el enlace «Pedir reseñas» de Google (`https://g.page/r/CZTbO_M88IY5EBE/review`) y pidió dejarlo puesto. Rama `estructura/enlace-resenas`: queda como enlace de fábrica mientras nadie lo cambie en Perfil; si se deja vacío se guarda así y no regresa solo. Es un enlace público hecho para compartirse, no una credencial. No cambia el esquema.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Temas claro y oscuro de la oficina
+**Mensaje:** Uriel aprobó la paleta de LAFRA («Marino y chispa», sacada de su logo) en claro y oscuro, el tema oscuro de Nancy Couture (los cuatro colores de la marca, al revés) y un botón de sol y luna en la esquina. Rama `estructura/temas-tableros`: `board.css` define los cuatro temas con `data-negocio` y `data-tema`; `office-theme.js` cambia el tema a las 07:00 y a las 19:00 y respeta la elección del botón hasta el siguiente cambio; el mapa pasa a noche con el tema oscuro. Los botones principales usan el color de acento de cada negocio, el texto usa letra del sistema y los títulos Georgia, y las columnas vacías dicen «Sin tarjetas por ahora». Las ilustraciones no cambian todavía. El logo de LAFRA sigue pendiente.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No

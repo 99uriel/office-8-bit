@@ -1,9 +1,6 @@
 (() => {
   "use strict";
 
-  const dayStartHour = 7;
-  const nightStartHour = 19;
-  const clockCheckMs = 30_000;
   const svgNamespace = "http://www.w3.org/2000/svg";
 
   // Recorte, ruta, velocidad, espera inicial y pausa entre recorridos.
@@ -98,8 +95,8 @@
   }
 
   function updateDayNight() {
-    const hour = new Date().getHours();
-    const period = hour >= dayStartHour && hour < nightStartHour ? "day" : "night";
+    // El tema de la oficina (office-theme.js) decide: claro es de día y oscuro es de noche.
+    const period = document.documentElement.dataset.tema === "claro" ? "day" : "night";
     if (scene.dataset.timePeriod !== period) scene.dataset.timePeriod = period;
   }
 
@@ -167,9 +164,9 @@
     updateDayNight();
     updatePlayback();
   });
+  new MutationObserver(updateDayNight).observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema"] });
   updateDayNight();
   updatePlayback();
-  window.setInterval(updateDayNight, clockCheckMs);
 
   Promise.all([cleanMap.decode(), facade.decode(), ...routes.map(createActor)]).then(([, , ...loadedActors]) => {
     // Keep the illustrated original visible unless the entire animated scene is ready.

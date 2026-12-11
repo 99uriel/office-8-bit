@@ -30,7 +30,7 @@ No leas, edites, muevas ni subas a Git: `project_state.json`, `LAFRA/`, `office_
 ## Reglas que el código ya impone (respétalas)
 
 - `validate_state` exige la paleta Couture Luxury exacta, los cuatro carriles en orden, los departamentos Ventas, Marketing y Propuestas, y los roles de agentes. Si una tarea requiere cambiarlos, actualiza a la vez `server/`, `web/styles.css`, `project_state.example.json` y el `README`, y avisa antes.
-- `web/board.css` usa hoy una paleta oscura distinta a la de `web/styles.css`. Es un pendiente conocido: **no lo «corrijas» por tu cuenta**.
+- `web/board.css` define los temas claro y oscuro de cada negocio (`data-negocio` y `data-tema` en `<html>`), aprobados por Uriel el 2026-12-11. El tema claro de Nancy Couture usa la paleta Couture Luxury de `web/styles.css`. No cambies esos colores sin pedirlo.
 - El servidor admite PNG de primer nivel en `web/sprites/` e `web/interior-sprites/`. Las demás rutas estáticas se mantienen explícitas en `STATIC_FILES` y `operativo_api.FILES`. Comprueba que se sirvan los recursos que agregues.
 - Conserva la lista de hosts permitidos, el bloqueo de archivos, los reemplazos atómicos y `escapeHtml` en todo `innerHTML` con datos de usuario.
 - `server/office_secrets.py` usa API de Windows protegida por `os.name`. Mantén ese resguardo para que las pruebas corran también en Linux.
