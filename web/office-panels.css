@@ -760,15 +760,45 @@ body:has(.office-dialog[open]) {
   gap: 3px;
 }
 
-.station-stage strong {
+.station-slot {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border: 3px solid var(--highlights);
   border-radius: 50%;
   background-color: var(--primary-background);
-  font-size: 1.15rem;
+}
+
+.station-slot strong {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 21px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background-color: var(--alert);
+  color: var(--primary-background);
+  font-size: 0.78rem;
+}
+
+.station-icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: 5px;
+  vertical-align: -0.22em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.station-slot .station-icon {
+  width: 24px;
+  height: 24px;
+  margin: 0;
 }
 
 .station-summary-list {
