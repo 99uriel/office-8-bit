@@ -713,83 +713,159 @@ body:has(.office-dialog[open]) {
   }
 }
 
-/* Resumen al inicio de cada estación de Nancy Couture */
+/* Nancy Couture: ventana de cada estación y burbujas sobre los letreros del cuarto */
 .station-summary {
-  display: grid;
-  gap: 10px;
   margin: 10px 0 14px;
-  padding: 12px;
-  border: 1px solid var(--office-border);
-  border-radius: 10px;
-  background-color: var(--secondary-background);
+  padding: 6px;
+  border-radius: 16px;
+  background-color: var(--accent);
 }
 
-.station-summary[hidden] {
+.station-summary[hidden],
+.station-stages[hidden],
+.station-total[hidden],
+.station-summary-note:empty {
   display: none;
 }
 
-.station-stats {
+.station-ribbon {
+  margin: 0 0 6px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background-color: var(--highlights);
+  color: var(--office-gold-ink);
+  font: 700 1.05rem/1.2 system-ui, sans-serif;
+  text-align: center;
+}
+
+.station-body {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  padding: 10px;
+  border-radius: 11px;
+  background-color: var(--secondary-background);
 }
 
-.station-stat {
+.station-stages {
   display: grid;
-  gap: 2px;
-  padding: 10px 8px;
-  border-radius: 8px;
-  background-color: var(--text-and-accents);
-  color: var(--primary-background);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  font-size: 0.76rem;
+  text-align: center;
 }
 
-.station-stat strong {
-  font: 600 1.7rem/1 Georgia, serif;
+.station-stage {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
 }
 
-.station-stat span {
-  font-size: 0.78rem;
-  line-height: 1.3;
-}
-
-.station-summary-list-title {
-  margin: 0;
-  font-size: 0.9rem;
+.station-stage strong {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px solid var(--highlights);
+  border-radius: 50%;
+  background-color: var(--primary-background);
+  font-size: 1.15rem;
 }
 
 .station-summary-list {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .station-summary-list li {
-  display: grid;
-  gap: 1px;
-  padding: 7px 9px;
-  border: 1px solid var(--office-border);
-  border-inline-start: 4px solid var(--highlights);
-  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 2px solid var(--highlights);
+  border-radius: 12px;
   background-color: var(--primary-background);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
 .station-summary-list li.is-urgent {
-  border-inline-start-color: var(--alert);
+  border-color: var(--alert);
 }
 
-.station-summary-list small,
+.station-summary-list li > div {
+  display: grid;
+  min-width: 0;
+}
+
+.station-summary-list small {
+  font-size: 0.8rem;
+}
+
+.station-go {
+  flex: none;
+  padding: 5px 14px;
+  border: 2px solid var(--accent);
+  border-bottom: 4px solid var(--highlights);
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font: 700 0.85rem/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.station-go:hover {
+  filter: brightness(1.15);
+}
+
+.station-go:focus-visible {
+  outline: 2px solid var(--text-and-accents);
+  outline-offset: 2px;
+}
+
+.station-total {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.station-total strong {
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
 .station-summary-note {
   margin: 0;
-  color: var(--text-and-accents);
-  opacity: 0.8;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
+  text-align: center;
 }
 
-@media (max-width: 520px) {
-  .station-stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.pin-bubble {
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 11px;
+  border: 3px solid var(--highlights);
+  border-radius: 999px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font: 700 0.82rem/1.2 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.pin-bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  margin-left: -7px;
+  border: 7px solid transparent;
+  border-top-color: var(--highlights);
+  border-bottom: 0;
 }
