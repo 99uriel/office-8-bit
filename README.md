@@ -22,11 +22,13 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | [`web/office.js`](web/office.js) y [`web/office-editor.js`](web/office-editor.js) | Configuración compartida, fichas de negocio y editor del mapa y del interior. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
-| [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. |
+| [`web/oficina-3d/`](web/oficina-3d/) | Oficina en 3D: el mapa y los interiores de Nancy Couture y LAFRA dibujados en tiempo real con código, sin imágenes. |
+| [`web/vendor/three.min.js`](web/vendor/three.min.js) | Biblioteca three.js 0.187.0 (licencia MIT, en [`web/vendor/THREE-LICENSE.txt`](web/vendor/THREE-LICENSE.txt)) que dibuja la oficina en 3D. |
+| [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. Se usa si la computadora no puede dibujar en 3D. |
 | [`web/interior-nc.png`](web/interior-nc.png) | Interior de Nancy Couture con sus tres estaciones, con fondo transparente. |
 | [`web/interior-lafra.png`](web/interior-lafra.png) | Interior del taller de LAFRA, con fondo transparente. |
 | `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y de las personas de los interiores. |
-| [`web/map-zoom.js`](web/map-zoom.js) | Acercamiento del mapa con la ruedita, el arrastre, el pellizco y los botones. |
+| [`web/map-zoom.js`](web/map-zoom.js) | Acercamiento con la ruedita, el arrastre, el pellizco y los botones. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
 | `Ventas/` | Materiales y avances de ventas. |
@@ -90,7 +92,9 @@ La prueba crea una cuenta ficticia y recorre **Mapa → Nancy Couture → Taller
 
 ## Mapa de negocios
 
-Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. Para acercar o alejar el mapa, gira la ruedita del mouse sobre él, pellizca en pantallas táctiles o usa los botones **+**, **−** y **↺** de la esquina; con el mapa acercado, arrástralo para moverte. Los letreros conservan su tamaño y el mapa conserva su proporción en cualquier pantalla. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
+Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller; también puedes hacer clic directamente en el edificio. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. Para acercar o alejar, gira la ruedita del mouse sobre la escena, pellizca en pantallas táctiles o usa los botones **+**, **−** y **↺** de la esquina; con la escena acercada, arrástrala para moverte. Los letreros conservan su tamaño y la escena conserva su proporción en cualquier pantalla.
+
+La oficina se dibuja en 3D en tiempo real: al acercar no se pixela, el día y la noche cambian la luz con el botón de sol y luna, y al entrar a un negocio la cámara vuela hasta él y lo abre por el frente, como casa de muñecas, con la calle y los vecinos alrededor. Dentro de cada cuarto, haz clic en la zona o en su letrero para abrir la estación. Si la computadora no puede dibujar en 3D, o si se sube una ilustración propia con el editor, esa vista usa la ilustración. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
 
 | Estación | Panel de trabajo |
 | --- | --- |
