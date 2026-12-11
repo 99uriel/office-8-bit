@@ -22,12 +22,12 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | [`web/office.js`](web/office.js) y [`web/office-editor.js`](web/office-editor.js) | Configuración compartida, fichas de negocio y editor del mapa y del interior. |
 | `office_config.json` | Configuración local que se crea al guardar cambios visuales o datos del negocio. |
 | `office-assets/` | Ilustraciones que se cargan desde el editor. |
-| [`web/oficina-3d/`](web/oficina-3d/) | Oficina en 3D: el mapa y los interiores de Nancy Couture y LAFRA dibujados en tiempo real con código, sin imágenes. |
+| [`web/oficina-3d/`](web/oficina-3d/) | Oficina en 3D: el mapa y los interiores de Nancy Couture y LAFRA dibujados en tiempo real con código, sin imágenes, con su gente trabajando, peatones y autos. |
 | [`web/vendor/three.min.js`](web/vendor/three.min.js) | Biblioteca three.js 0.187.0 (licencia MIT, en [`web/vendor/THREE-LICENSE.txt`](web/vendor/THREE-LICENSE.txt)) que dibuja la oficina en 3D. |
 | [`web/mapa-lafra.jpg`](web/mapa-lafra.jpg) | Ilustración del mapa exterior de los tres negocios. Se usa si la computadora no puede dibujar en 3D. |
 | [`web/interior-nc.png`](web/interior-nc.png) | Interior de Nancy Couture con sus tres estaciones, con fondo transparente. |
 | [`web/interior-lafra.png`](web/interior-lafra.png) | Interior del taller de LAFRA, con fondo transparente. |
-| `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y de las personas de los interiores. |
+| `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y de las personas de los interiores cuando no hay 3D. |
 | [`web/map-zoom.js`](web/map-zoom.js) | Acercamiento con la ruedita, el arrastre, el pellizco y los botones. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |

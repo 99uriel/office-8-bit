@@ -16,7 +16,7 @@ Este documento sirve para retomar el trabajo en una conversación nueva. La prop
 
 ## Lo que falta de la fase 3
 
-0. **Personas y autos en 3D.** Siguen pendientes; se harán con el mismo estilo de figuras de código.
+0. ~~**Personas y autos en 3D.**~~ Hecho el 2026-12-11. Las once personas de las ilustraciones trabajan en 3D: escriben, atienden, platican, cosen, cortan, martillan con chispas y sueldan con destello azul. En la calle caminan nueve peatones por las banquetas, tres personas descansan en las bancas y nueve autos (entre ellos un taxi rosa y la camioneta azul de LAFRA con varillas) circulan por su carril y se esperan en los cruces. De noche los autos llevan los faros prendidos. Para que la gente pase, se movieron unos árboles, un pino, un arbusto y un bote de basura del mapa.
 
 1. **Mejor resolución.** La imagen de Gemini mide 1220 × 658 con los dos cuartos, así que cada uno ocupa unos 600 píxeles de ancho. Si Gemini da una descarga más grande, se repite el recorte con el mismo método.
 2. ~~**Personajes animados.**~~ Hecho el 2026-12-11: Uriel mandó los cuartos sin personas. Gemini respetó el encuadre (solo los bajó 6 píxeles), así que cada persona se recortó por diferencia entre las dos imágenes. Los letreros de la versión vacía (logo dorado de Nancy Couture y «Herrería LAFRA» en azul) quedaron en las dos versiones.
