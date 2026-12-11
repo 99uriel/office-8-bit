@@ -310,6 +310,8 @@ export function ponerNoche(esNoche) {
 // Junta todas las piezas fijas que comparten material: menos llamadas a la tarjeta de video.
 export function fusionar(raiz) {
   raiz.updateMatrixWorld(true);
+  const inversa = raiz.matrixWorld.clone().invert();
+  const relativa = new THREE.Matrix4();
   const grupos = new Map();
   const quitar = [];
   raiz.traverse((objeto) => {
@@ -322,7 +324,7 @@ export function fusionar(raiz) {
     if (!objeto.isMesh || objeto.isInstancedMesh) return;
     const clave = objeto.material.uuid + "|" + objeto.castShadow + "|" + objeto.receiveShadow;
     if (!grupos.has(clave)) grupos.set(clave, { material: objeto.material, sombra: objeto.castShadow, recibe: objeto.receiveShadow, piezas: [] });
-    const geometria = objeto.geometry.clone().applyMatrix4(objeto.matrixWorld);
+    const geometria = objeto.geometry.clone().applyMatrix4(relativa.multiplyMatrices(inversa, objeto.matrixWorld));
     grupos.get(clave).piezas.push(geometria);
     quitar.push(objeto);
   });

@@ -5,7 +5,7 @@ import {
   arbol, pino, arbusto, farol, maceta, extruir, azar, brillaDeNoche, fusionar, contorno
 } from "./kit.js";
 
-const C = {
+export const C = {
   asfalto: 0x6e6a75,
   banqueta: 0xdcd3ca,
   pasto: 0x8cc45c,
@@ -24,7 +24,7 @@ const C = {
   vitrina: 0xf7e7c8
 };
 
-const PISO = 0.22;
+export const PISO = 0.22;
 
 function rectangulo(x0, x1, z0, z1) {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0 };
@@ -32,7 +32,7 @@ function rectangulo(x0, x1, z0, z1) {
 
 // ---------- Texturas dibujadas ----------
 
-function texturaLadrillo() {
+export function texturaLadrillo() {
   return repetir(lienzo(256, 256, (ctx, w, h) => {
     ctx.fillStyle = "#9b5a42";
     ctx.fillRect(0, 0, w, h);
@@ -321,7 +321,7 @@ function tinaco(o) {
 
 // ---------- Nancy Couture ----------
 
-function marco(ancho, alto, grosor, fondo, color, o = {}) {
+export function marco(ancho, alto, grosor, fondo, color, o = {}) {
   return grupo(o,
     caja(ancho, grosor, fondo, color, { y: 0, z: fondo / 2 }),
     caja(ancho, grosor, fondo, color, { y: alto - grosor, z: fondo / 2 }),
@@ -339,7 +339,7 @@ function vestido(color, o) {
   );
 }
 
-function formaArco(ancho, alto) {
+export function formaArco(ancho, alto) {
   const forma = new THREE.Shape();
   const r = ancho / 2;
   forma.moveTo(-r, 0);
@@ -464,8 +464,9 @@ function nancyCouture(escena) {
   g.add(cilindro(0.16, 0.8, C.aceroClaro, { x: -2.5, z: -2.6, y: alto + 0.62, lados: 10 }));
   g.add(caja(1.3, 0.9, 1.3, C.techoOscuro, { x: -2.2, z: 1.8, y: alto + 0.62 }));
 
+  g.userData.fijo = false;
   escena.add(g);
-  return { techo: new THREE.Vector3(0.6, PISO + alto + 2.6, 0.6), entrada: new THREE.Vector3(4.4, PISO + 1.2, 4.4) };
+  return { grupo: g, techo: new THREE.Vector3(0.6, PISO + alto + 2.6, 0.6), entrada: new THREE.Vector3(4.4, PISO + 1.2, 4.4) };
 }
 
 // ---------- LAFRA ----------
@@ -579,14 +580,14 @@ function lafra(escena) {
   ventanaLafra(lado, 1.6, 1.9);
   g.add(lado);
 
-  // Luz de la fragua que se derrama a la banqueta.
+  // Luz de la fragua que se derrama a la banqueta (va fuera del grupo: el grupo se oculta al entrar).
   const brasa = new THREE.PointLight(0xff8a3a, 6, 9, 1.6);
-  brasa.position.set(-1.6, 1.4, D / 2 + 1.2);
-  brasa.userData.fijo = false;
-  g.add(brasa);
+  brasa.position.set(-10.6 - 1.6, PISO + 1.4, 0.15 + D / 2 + 1.2);
+  escena.add(brasa);
 
+  g.userData.fijo = false;
   escena.add(g);
-  return { entrada: new THREE.Vector3(-11.8, PISO + 2.2, 4.8), brasa, fragua };
+  return { grupo: g, entrada: new THREE.Vector3(-11.8, PISO + 2.2, 4.8), brasa, fragua };
 }
 
 function farolPared(o) {
@@ -703,8 +704,9 @@ function hidrante(o) {
   );
 }
 
-export function crearMapa() {
-  const escena = new THREE.Scene();
+// Agrega la ciudad a la escena. Los edificios de NC y LAFRA quedan como grupos aparte
+// para poder ocultarlos cuando se entra a su interior.
+export function crearMapa(escena) {
   const aleatorio = azar(2026);
   bombillasDeNoche();
   calles(escena);
@@ -744,7 +746,9 @@ export function crearMapa() {
   edificio(escena, { x: 31, z: -2, w: 9, d: 12, h: 9, color: 0xf0d7b0, acento: 0x8a5a3c, tienda: 0x5b7fa6 }, aleatorio);
   edificio(escena, { x: 31, z: -14, w: 9, d: 9, h: 11, color: 0xc98a6a, acento: 0x5a3a2c }, aleatorio);
   // Abajo
-  edificio(escena, { x: -13, z: 18, w: 9, d: 9, h: 7, color: 0xb86a4e, acento: 0x5a3a2c, tienda: 0x3f6b4c }, aleatorio);
+  // Este queda entre la cámara y LAFRA cuando se entra al taller: se oculta en esa vista.
+  const frenteLafra = edificio(escena, { x: -13, z: 18, w: 9, d: 9, h: 7, color: 0xb86a4e, acento: 0x5a3a2c, tienda: 0x3f6b4c }, aleatorio);
+  frenteLafra.userData.fijo = false;
   edificio(escena, { x: 28, z: 26, w: 12, d: 12, h: 9, color: 0xe7c79c, acento: 0x7a5a45 }, aleatorio);
   edificio(escena, { x: 17, z: 30, w: 8, d: 10, h: 7, color: 0xdcb48c, acento: 0x6a4a36 }, aleatorio);
   edificio(escena, { x: -3, z: 31, w: 12, d: 9, h: 8, color: 0xd38a6a, acento: 0x5a3a2c, tienda: 0xc94b3a }, aleatorio);
@@ -785,6 +789,9 @@ export function crearMapa() {
   ]) poste(escena, x, z, giro);
 
   fusionar(escena);
+  fusionar(nancy.grupo);
+  fusionar(taller.grupo);
+  fusionar(frenteLafra);
 
   const zonas = [
     zona("nancy", 0.15, 0.15, 9.4, 13, 9.4),
@@ -794,10 +801,12 @@ export function crearMapa() {
   zonas.forEach((z) => escena.add(z));
 
   return {
-    escena,
     zonas,
-    encuadre: { objetivo: new THREE.Vector3(-1.5, 3.2, -1.5), alto: 25, azimut: Math.PI / 4, elevacion: 0.56 },
-    luz: { sol: new THREE.Vector3(-0.55, 1, 0.35), sombra: 34, centro: new THREE.Vector3(-2, 0, 2) },
+    exteriores: { nancy: nancy.grupo, lafra: taller.grupo, frenteLafra },
+    vista: {
+      objetivo: new THREE.Vector3(-1.5, 3.2, -1.5), alto: 25, azimut: Math.PI / 4, elevacion: 0.56,
+      sol: new THREE.Vector3(-0.55, 1, 0.35), sombra: 34, centro: new THREE.Vector3(-2, 0, 2)
+    },
     anclas: {
       nancy: nancy.entrada,
       lafra: taller.entrada,
@@ -805,15 +814,16 @@ export function crearMapa() {
       techo: nancy.techo
     },
     animar(t, noche) {
+      taller.fragua.color.setScalar(0.9 + Math.sin(t * 9.3) * 0.06 + Math.sin(t * 15.1) * 0.04);
       const pulso = 0.82 + Math.sin(t * 7.1) * 0.08 + Math.sin(t * 12.7) * 0.05;
       taller.brasa.intensity = (noche ? 14 : 5) * pulso;
     }
   };
 }
 
-function zona(id, x, z, w, h, d) {
+export function zona(id, x, z, w, h, d, y = PISO) {
   const malla = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false }));
-  malla.position.set(x, PISO + h / 2, z);
-  malla.userData = { zona: id, fijo: false, huella: { x, z, w, d } };
+  malla.position.set(x, y + h / 2, z);
+  malla.userData = { zona: id, fijo: false, huella: { x, z, w, d, y } };
   return malla;
 }
