@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 internal sealed class OficinaNancyCouture : Form
 {
     private readonly WebView2 webView;
-    private readonly Label estado;
+    private readonly PantallaCarga estado;
     private Process servidor;
 
     [STAThread]
@@ -38,15 +38,7 @@ internal sealed class OficinaNancyCouture : Form
             Dock = DockStyle.Fill,
             DefaultBackgroundColor = Color.FromArgb(247, 243, 235)
         };
-        estado = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = "Abriendo el mapa de negocios…",
-            TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 14),
-            BackColor = webView.DefaultBackgroundColor,
-            ForeColor = Color.FromArgb(57, 43, 36)
-        };
+        estado = new PantallaCarga { Dock = DockStyle.Fill };
         Controls.Add(webView);
         Controls.Add(estado);
         estado.BringToFront();
@@ -105,7 +97,7 @@ internal sealed class OficinaNancyCouture : Form
                 }
                 else
                 {
-                    estado.Text = "No se pudo cargar el mapa. Cierra la oficina e inténtalo de nuevo.";
+                    estado.MostrarError("No se pudo cargar el mapa. Cierra la oficina e inténtalo de nuevo.");
                 }
             };
             webView.Source = mapa;
@@ -251,5 +243,104 @@ internal sealed class OficinaNancyCouture : Form
             if (!proceso.HasExited) throw;
         }
         proceso.WaitForExit(3000);
+    }
+}
+
+// Calle con tres locales: las ventanas se encienden mientras arranca la oficina.
+internal sealed class PantallaCarga : Control
+{
+    private static readonly Color Fondo = Color.FromArgb(43, 32, 27);
+    private static readonly Color Muro = Color.FromArgb(74, 56, 47);
+    private static readonly Color Dorado = Color.FromArgb(197, 172, 129);
+    private static readonly Color Luz = Color.FromArgb(250, 199, 117);
+    private static readonly Color Marfil = Color.FromArgb(247, 243, 235);
+    private readonly Timer reloj = new Timer { Interval = 200 };
+    private string error;
+    private int paso;
+
+    public PantallaCarga()
+    {
+        DoubleBuffered = true;
+        ResizeRedraw = true;
+        BackColor = Fondo;
+        AccessibleName = "Abriendo la oficina";
+        reloj.Tick += (control, evento) => { paso = (paso + 1) % 12; Invalidate(); };
+        // Respeta a quien apagó las animaciones de Windows: las ventanas quedan encendidas.
+        if (SystemInformation.UIEffectsEnabled) reloj.Start();
+        else paso = 11;
+    }
+
+    public void MostrarError(string mensaje)
+    {
+        error = mensaje;
+        AccessibleName = mensaje;
+        reloj.Stop();
+        Invalidate();
+    }
+
+    protected override void OnVisibleChanged(EventArgs evento)
+    {
+        base.OnVisibleChanged(evento);
+        if (!Visible) reloj.Stop();
+    }
+
+    protected override void Dispose(bool liberar)
+    {
+        if (liberar) reloj.Dispose();
+        base.Dispose(liberar);
+    }
+
+    protected override void OnPaint(PaintEventArgs evento)
+    {
+        base.OnPaint(evento);
+        var g = evento.Graphics;
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        using (var centrado = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+        using (var texto = new Font("Segoe UI", 12))
+        using (var claro = new SolidBrush(Marfil))
+        {
+            if (error != null)
+            {
+                g.DrawString(error, texto, claro, ClientRectangle, centrado);
+                return;
+            }
+
+            // Se dibuja a 96 ppp sobre un lienzo de 320 x 196 y se escala a la pantalla.
+            var escala = g.DpiX / 96f * 1.4f;
+            g.TranslateTransform((ClientSize.Width - 320 * escala) / 2, (ClientSize.Height - 196 * escala) / 2);
+            g.ScaleTransform(escala, escala);
+
+            using (var logo = new Font("Consolas", 28, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var oro = new SolidBrush(Dorado))
+            using (var oscuro = new SolidBrush(Fondo))
+            {
+                g.DrawString("OFFICE", logo, claro, new RectangleF(36, 10, 140, 40), centrado);
+                g.FillRectangle(oro, 161, 12, 100, 36);
+                g.DrawString("8-BIT", logo, oscuro, new RectangleF(161, 12, 100, 38), centrado);
+
+                Local(g, 61, 50, 1, 0);
+                Local(g, 131, 72, 2, 2);
+                Local(g, 201, 56, 1, 6);
+                g.FillRectangle(oro, 47, 180, 226, 4);
+            }
+        }
+    }
+
+    private void Local(Graphics g, int x, int alto, int filas, int primera)
+    {
+        var y = 180 - alto;
+        using (var muro = new SolidBrush(Muro))
+        using (var techo = new SolidBrush(Dorado))
+        {
+            g.FillRectangle(muro, x, y, 58, alto);
+            g.FillRectangle(techo, x, y, 58, 6);
+        }
+        for (var i = 0; i < filas * 2; i++)
+        {
+            using (var ventana = new SolidBrush(paso >= primera + i ? Luz : Color.FromArgb(40, Luz)))
+            {
+                g.FillRectangle(ventana, x + 8 + i % 2 * 24, y + 14 + i / 2 * 20, 18, 12);
+            }
+        }
     }
 }
