@@ -103,6 +103,8 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(summary["operativo"]["stats"], {"in_process": 1, "due_today": 0, "late": 0})
         self.assertEqual(summary["recepcion"]["stats"], {"ready": 0, "due_today": 0, "owed": 0})
         self.assertNotIn("Secreta", json.dumps(summary))
+        self.assertEqual(summary["operativo"]["stages"], {"pending": 1, "work": 0, "ironing": 0, "review": 0})
+        self.assertEqual(summary["recepcion"]["due_minor"], 0)
         past = store.utc_stamp(datetime.now(store.UTC) - timedelta(days=1))
         with store.database(write=True) as db:
             db.execute("UPDATE orders SET due_at=?, due_local=? WHERE id=?",
@@ -117,6 +119,12 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(summary["operativo"]["stats"]["in_process"], 0)
         self.assertEqual(summary["recepcion"]["stats"], {"ready": 1, "due_today": 0, "owed": 1})
         self.assertEqual(summary["recepcion"]["items"][0]["action"], "Cobrar saldo")
+        self.assertEqual(summary["recepcion"]["items"][0]["id"], order["id"])
+        self.assertEqual(summary["recepcion"]["items"][0]["balance_minor"], 7000)
+        self.assertEqual((summary["recepcion"]["due_minor"], summary["recepcion"]["more"]), (7000, 0))
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET due_local=? WHERE id=?", (store.local_now().date().isoformat() + "T12:00", order["id"]))
+        self.assertEqual(self.success(self.admin, "/api/stations")["operativo"]["items"], [])
         self.assertEqual(Session(self.origin).request("/api/stations")[0], 403)
 
     def test_catalog_prices(self):

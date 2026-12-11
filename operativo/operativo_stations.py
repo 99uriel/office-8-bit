@@ -1,6 +1,6 @@
 """Resumen de pedidos para las estaciones Operativo y Recepción de la oficina.
 
-Solo lee y solo devuelve conteos, folios y servicios: nunca nombres ni teléfonos de clientas.
+Solo lee y solo devuelve conteos, folios, servicios e importes: nunca nombres ni teléfonos de clientas.
 """
 from datetime import date
 
@@ -23,7 +23,7 @@ def _label(order, today):
 
 
 def _item(order, today, **extra):
-    return {"folio": folio(order["id"]), "summary": order["summary"] or "Pedido", "state": order["state"],
+    return {"id": order["id"], "balance_minor": max(order["balance"], 0), "folio": folio(order["id"]), "summary": order["summary"] or "Pedido", "state": order["state"],
             "due_local": order["due_local"], "label": _label(order, today), "late": order["due_at"] < utc_stamp()
             and order["state"] != "ready", **extra}
 
@@ -41,7 +41,7 @@ def summary(db):
     late = [o for o in orders if o["due_at"] < utc_stamp() and o["state"] != "ready"]
     ready = [o for o in orders if o["state"] == "ready"]
     owed = [o for o in orders if o["balance"] > 0 and (o["state"] == "ready" or o["due_local"][:10] <= day)]
-    focus = {o["id"]: o for o in late + due_today}.values()
+    focus = {o["id"]: o for o in late + due_today if o["state"] != "ready"}.values()
     attend = [_item(o, today, action="Cobrar saldo") for o in ready if o["balance"] > 0]
     attend += [_item(o, today, action="Entregar") for o in ready if o["balance"] <= 0]
     attend += [_item(o, today, action="Entrega hoy") for o in due_today if o["state"] != "ready"]
@@ -49,8 +49,11 @@ def summary(db):
         "day": day,
         "operativo": {
             "stats": {"in_process": len(in_process), "due_today": len(due_today), "late": len(late)},
+            "stages": {s: sum(o["state"] == s for o in in_process) for s in ("pending", "work", "ironing", "review")},
             "items": [_item(o, today) for o in sorted(focus, key=lambda o: o["due_at"])][:LIMIT]},
         "recepcion": {
             "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed)},
+            "due_minor": sum(max(o["balance"], 0) for o in ready),
+            "more": max(len(attend) - LIMIT, 0),
             "items": attend[:LIMIT]},
     }
