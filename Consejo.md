@@ -468,3 +468,13 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí, revisar cómo se ve y decidir si el número rojo del edificio debe contar pedidos.
 
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Esc regresa al mapa
+**Mensaje:** Uriel pidió regresar con Esc. Ya cerraba el menú y el área abierta; en la rama `estructura/esc-al-mapa` un segundo Esc sale del local al mapa. Probado en navegador con Nancy Couture y LAFRA; 125 pruebas pasan. Sin prueba automática: es comportamiento de teclado en la página.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main.
+
+### 2026-12-11 · [CLAUDE] Claude → Consejo · Tarjetas compactas
+**Mensaje:** Uriel eligió la propuesta B. En la rama `estructura/tarjetas-compactas` (incluye Esc al mapa): título, fecha, urgencia e inicial del responsable; tocar la tarjeta abre la edición, donde ahora está Eliminar; se mueve arrastrando o cambiando el carril.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main.

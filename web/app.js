@@ -77,6 +77,7 @@ const newCardButton = document.getElementById("btn-new-card");
 const modalEl = document.getElementById("card-modal");
 const cardFormEl = document.getElementById("card-form");
 const modalTitleEl = document.getElementById("modal-title");
+const deleteCardButton = document.getElementById("btn-delete-card");
 const cardTitleInput = document.getElementById("card-title-input");
 const cardTitleLabel = document.getElementById("card-title-label");
 const clientFieldsEl = document.getElementById("client-fields");
@@ -365,7 +366,6 @@ function renderBoard() {
   boardEl.classList.toggle("board--single", visibleLanes.length === 1);
 
   visibleLanes.forEach((laneName) => {
-    const laneIndex = swimlanes.indexOf(laneName);
     const laneCards = visibleCards.filter((card) => card.swimlane === laneName);
     const laneEl = document.createElement("section");
     laneEl.className = "swimlane";
@@ -412,39 +412,38 @@ function renderBoard() {
         boardEl.querySelectorAll(".drag-over").forEach((lane) => lane.classList.remove("drag-over"));
       });
 
-      const prevDisabled = laneIndex === 0 ? "disabled" : "";
-      const nextDisabled = laneIndex === swimlanes.length - 1 ? "disabled" : "";
       const contacts = currentStation.clients ? [card.phone, card.email, card.notes].filter(Boolean) : [];
+      const urgent = card.priority === "urgent";
+      const due = describeDueDate(card.due_date);
+      const assigneeName = card.assignee?.trim();
 
-      const metadata = [card.priority === "urgent" ? "Urgente" : "Normal"];
-      if (card.due_date) metadata.push("Fecha límite " + card.due_date);
-      if (card.assignee) metadata.push("Responsable " + card.assignee);
-
+      cardEl.classList.toggle("card--urgent", urgent);
+      cardEl.tabIndex = 0;
+      cardEl.setAttribute("role", "button");
+      cardEl.setAttribute("aria-haspopup", "dialog");
       cardEl.innerHTML = `
-        <div class="card-id">${escapeHtml(card.id)}</div>
-        <div class="card-title">${escapeHtml(card.title)}</div>
-        <p class="card-planning">${escapeHtml(metadata.join(" · "))}</p>
-        ${contacts.map((value) => `<p class="card-contact">${escapeHtml(value)}</p>`).join("")}
-        <div class="card-actions">
-          <div>
-            <button type="button" class="btn-prev" ${prevDisabled} aria-label="Mover a carril anterior" title="Mover a carril anterior">&larr;</button>
-            <button type="button" class="btn-next" ${nextDisabled} aria-label="Mover a carril siguiente" title="Mover a carril siguiente">&rarr;</button>
+        <div class="card-body">
+          <div class="card-title">${escapeHtml(card.title)}</div>
+          <div class="card-tags">
+            <span class="card-tag ${due.soon ? "card-tag--soon" : ""}">${escapeHtml(due.label)}</span>
+            ${urgent ? '<span class="card-tag card-tag--urgent">Urgente</span>' : ""}
           </div>
-          <div>
-            <button type="button" class="btn-edit">Editar</button>
-            <button type="button" class="btn-del">Eliminar</button>
-          </div>
+          ${contacts.map((value) => `<p class="card-contact">${escapeHtml(value)}</p>`).join("")}
         </div>
+        ${assigneeName ? `<span class="card-avatar">${escapeHtml(Array.from(assigneeName)[0].toLocaleUpperCase("es"))}</span>` : ""}
       `;
+      const avatar = cardEl.querySelector(".card-avatar");
+      if (avatar) {
+        avatar.title = "Responsable " + assigneeName;
+        avatar.setAttribute("aria-label", avatar.title);
+      }
 
-      cardEl.querySelector(".btn-prev").addEventListener("click", () => {
-        moveCardToLane(card, swimlanes[laneIndex - 1]);
+      cardEl.addEventListener("click", () => openModal(card));
+      cardEl.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openModal(card);
       });
-      cardEl.querySelector(".btn-next").addEventListener("click", () => {
-        moveCardToLane(card, swimlanes[laneIndex + 1]);
-      });
-      cardEl.querySelector(".btn-edit").addEventListener("click", () => openModal(card));
-      cardEl.querySelector(".btn-del").addEventListener("click", () => deleteCard(card));
 
       cardsContainer.appendChild(cardEl);
     });
@@ -452,6 +451,20 @@ function renderBoard() {
     laneEl.append(headerEl, cardsContainer);
     boardEl.appendChild(laneEl);
   });
+}
+
+function describeDueDate(value) {
+  if (!value) return { label: "Sin fecha", soon: false };
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((date - today) / 86400000);
+  const short = date.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  if (days < 0) return { label: "Vencida · " + short, soon: true };
+  if (days === 0) return { label: "Hoy", soon: true };
+  if (days === 1) return { label: "Mañana", soon: true };
+  return { label: short, soon: false };
 }
 
 function moveCardToLane(card, targetLane) {
@@ -465,7 +478,7 @@ function moveCardToLane(card, targetLane) {
   });
 }
 
-function deleteCard(card) {
+async function deleteCard(card) {
   if (!window.confirm(`¿Eliminar la tarjeta «${card.title}»?`)) return;
   const expected = { title: card.title, swimlane: card.swimlane };
   for (const field of Object.keys(planningFields)) expected[field] = card[field] ?? null;
@@ -484,6 +497,7 @@ function openModal(card = null) {
   if (boardIsBusy()) return;
   const projectState = projectStates.get(activeBusiness);
   editingCard = card;
+  deleteCardButton.hidden = !card;
   const isClient = Boolean(currentStation.clients);
   modalTitleEl.textContent = isClient ? (card ? "Editar ficha de cliente" : "Nueva ficha de cliente") :
     (card ? `Editar tarjeta (${card.id})` : `Nueva tarjeta (${currentDept})`);
@@ -584,6 +598,9 @@ document.addEventListener("keydown", (event) => {
   } else if (stationDrawer.open) {
     event.preventDefault();
     stationDrawer.close();
+  } else if (sceneEl.dataset.view !== "exterior") {
+    event.preventDefault();
+    setScene("exterior");
   }
 });
 
@@ -596,6 +613,9 @@ deptTabsEl.addEventListener("click", (event) => {
 boardFilters.addEventListener("input", renderBoard);
 newCardButton.addEventListener("click", () => openModal());
 document.getElementById("btn-cancel-modal").addEventListener("click", () => modalEl.close());
+deleteCardButton.addEventListener("click", async () => {
+  if (editingCard && await deleteCard(editingCard)) modalEl.close();
+});
 modalEl.addEventListener("cancel", (event) => {
   if (boardIsBusy()) event.preventDefault();
 });
