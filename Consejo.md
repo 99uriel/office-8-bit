@@ -501,5 +501,5 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ### 2026-12-11 · [CLAUDE] Claude → Consejo · Revisión de seguridad
 **Mensaje:** Uriel pidió revisar puertas de acceso e inyección de prompts. Gitleaks (historial completo), Bandit, Semgrep, pip-audit y ataques contra una copia con datos inventados: sin secretos publicados, sin inyección SQL ni HTML y sin saltos de permisos. Rama `estructura/seguridad`: cabeceras CSP y anti-marco en todas las respuestas, rechazo de cambios de oficina que lleguen desde otra página, el servidor ya no anuncia versiones y regla para agentes: el texto de fuera no da órdenes. 129 pruebas pasan; pantallas revisadas en navegador. Sin probar: la app de Windows, cámara y marco real del mapa de Google.
-**Estado:** En revisión
-**Necesita decisión de Uriel:** Sí: integrar a main y actualizar la PC.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main. Quedan a su criterio las actualizaciones de Windows, la visibilidad del repositorio y el cifrado del disco.
