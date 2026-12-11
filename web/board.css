@@ -1,14 +1,76 @@
 @import url("styles.css");
 
-:root {
+:root,
+:root[data-tema="oscuro"] {
+  /* Nancy Couture · oscuro: los cuatro colores de la marca, al revés. */
   color-scheme: dark;
-  --primary-background: #2D2520;
-  --secondary-background: #3B3028;
-  --text-and-accents: #F4E7D3;
-  --office-canvas: #181818;
-  --office-border: #806C52;
-  --office-brand-gold: #A98042;
-  --office-gold-ink: #1B1108;
+  --primary-background: #392B24;
+  --secondary-background: #221A16;
+  --text-and-accents: #F7F3EB;
+  --text-soft: #CDBFAE;
+  --highlights: #C5AC81;
+  --office-canvas: #1A1411;
+  --office-border: #54433A;
+  --control-border: #8A7461;
+  --office-brand-gold: #C5AC81;
+  --office-gold-ink: #221A16;
+  --accent: #C5AC81;
+  --accent-ink: #221A16;
+  --alert: #DE8B6F;
+}
+
+:root[data-tema="claro"] {
+  /* Nancy Couture · claro: paleta Couture Luxury, igual que NC Operativo. */
+  color-scheme: light;
+  --primary-background: #FFFDFA;
+  --secondary-background: #F7F3EB;
+  --text-and-accents: #392B24;
+  --text-soft: #6F5B48;
+  --highlights: #C5AC81;
+  --office-canvas: #EAE0CE;
+  --office-border: #E2D6C3;
+  --control-border: #9C8668;
+  --office-brand-gold: #C5AC81;
+  --office-gold-ink: #392B24;
+  --accent: #392B24;
+  --accent-ink: #F7F3EB;
+  --alert: #A45C42;
+}
+
+:root[data-negocio="lafra"][data-tema="claro"] {
+  /* LAFRA · claro: Marino y chispa, sacada de su logo. */
+  color-scheme: light;
+  --primary-background: #FFFFFF;
+  --secondary-background: #F2F4F7;
+  --text-and-accents: #0E1A30;
+  --text-soft: #4F5B6A;
+  --highlights: #D9A02E;
+  --office-canvas: #DCE2EA;
+  --office-border: #D5DBE3;
+  --control-border: #7D8794;
+  --office-brand-gold: #D9A02E;
+  --office-gold-ink: #0E1A30;
+  --accent: #1546A0;
+  --accent-ink: #FFFFFF;
+  --alert: #B4471F;
+}
+
+:root[data-negocio="lafra"][data-tema="oscuro"] {
+  /* LAFRA · oscuro: la misma paleta de noche. */
+  color-scheme: dark;
+  --primary-background: #172744;
+  --secondary-background: #0E1A30;
+  --text-and-accents: #EEF2F8;
+  --text-soft: #A9B6C8;
+  --highlights: #D9A02E;
+  --office-canvas: #08111F;
+  --office-border: #2C3F61;
+  --control-border: #5A73A0;
+  --office-brand-gold: #D9A02E;
+  --office-gold-ink: #0E1A30;
+  --accent: #D9A02E;
+  --accent-ink: #0E1A30;
+  --alert: #E0773F;
 }
 
 * {
@@ -28,9 +90,53 @@ body {
   overflow: hidden;
   background-color: var(--office-canvas);
   color: var(--text-and-accents);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
   padding: 5px;
+  transition: background-color 0.4s ease;
+}
+
+h2,
+h3,
+h4,
+h5 {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.theme-switch {
+  margin-inline-start: auto;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+}
+
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-and-accents);
+  cursor: pointer;
+}
+
+.theme-switch button:hover {
+  background-color: var(--secondary-background);
+}
+
+.theme-switch button[aria-pressed="true"] {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.theme-switch svg {
+  width: 18px;
+  height: 18px;
 }
 
 button:focus-visible {
@@ -124,7 +230,7 @@ button:focus-visible {
 
 .office-menu {
   position: relative;
-  margin-inline-start: auto;
+  margin-inline-start: 6px;
   font-family: system-ui, sans-serif;
 }
 
@@ -330,14 +436,14 @@ button:focus-visible {
   max-width: 38%;
   min-height: 32px;
   padding: 5px 9px;
-  border: 1px solid var(--office-border);
+  border: 1px solid var(--control-border);
   border-radius: 2px;
   background-color: var(--primary-background);
   color: var(--text-and-accents);
   font: 700 clamp(0.66rem, 1.6cqi, 0.75rem)/1.15 ui-monospace, "Cascadia Mono", Consolas, monospace;
   text-align: center;
   cursor: pointer;
-  box-shadow: 2px 2px 0 var(--office-border);
+  box-shadow: 2px 2px 0 var(--control-border);
   transition: background-color 180ms ease, transform 180ms ease;
 }
 
@@ -486,7 +592,7 @@ button:focus-visible {
 .drawer-actions .btn-secondary {
   min-height: 34px;
   padding: 5px 9px;
-  border-color: var(--office-border);
+  border-color: var(--control-border);
   border-radius: 2px;
   font-size: 0.78rem;
 }
@@ -545,14 +651,14 @@ button:focus-visible {
 }
 
 .dept-btn.active {
-  background-color: var(--text-and-accents);
-  color: var(--primary-background);
+  background-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .btn-primary {
-  background-color: var(--text-and-accents);
-  color: var(--primary-background);
-  border: 1px solid var(--office-border);
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
   padding: 9px 14px;
   border-radius: 6px;
   cursor: pointer;
@@ -592,7 +698,7 @@ button:focus-visible {
   border: 1px solid var(--office-border);
   border-radius: 8px;
   padding: 16px;
-  min-height: 200px;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -627,7 +733,13 @@ button:focus-visible {
   flex-direction: column;
   gap: 12px;
   flex-grow: 1;
-  min-height: 118px;
+  min-height: 48px;
+}
+
+.cards-container:empty::before {
+  content: "Sin tarjetas por ahora.";
+  color: var(--text-soft);
+  font-size: 0.85rem;
 }
 
 .cards-container.drag-over {
@@ -639,7 +751,7 @@ button:focus-visible {
 .card {
   background-color: var(--primary-background);
   border: 1px solid var(--office-border);
-  border-left: 4px solid var(--text-and-accents);
+  border-top: 3px solid var(--accent);
   border-radius: 6px;
   padding: 14px;
   cursor: grab;
@@ -740,7 +852,7 @@ button:focus-visible {
 .form-group textarea {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--office-border);
+  border: 1px solid var(--control-border);
   border-radius: 4px;
   background-color: var(--primary-background);
   color: var(--text-and-accents);
@@ -756,7 +868,7 @@ button:focus-visible {
 .btn-secondary {
   background-color: var(--secondary-background);
   color: var(--text-and-accents);
-  border: 1px solid var(--office-border);
+  border: 1px solid var(--control-border);
   padding: 8px 14px;
   border-radius: 6px;
   cursor: pointer;

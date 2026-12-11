@@ -101,7 +101,7 @@ En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propues
 
 El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
-El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. El mapa cambia de día a las 07:00 y de noche a las 19:00, según el reloj de la PC. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
+El mapa y el showroom usan un área de navegación de 1376 × 768. Cuando están disponibles los fondos limpios y los recortes, el mapa anima sus cinco autos y doce peatones, y el showroom anima a sus seis personajes. Si falta un recurso, se muestra la ilustración completa. La oficina cambia a tema claro a las 07:00 y a oscuro a las 19:00, según el reloj de la PC, y el mapa pasa de día a noche con ella. El botón de sol y luna, en la esquina superior derecha, cambia el tema en cualquier momento; esa elección dura hasta el siguiente cambio de las 07:00 o las 19:00. Cada negocio usa su paleta: Nancy Couture en marfil, espresso y oro, y LAFRA en blanco, marino, azul y dorado. Mantén la proporción y el encuadre al sustituir las imágenes para conservar la alineación de las zonas clicables.
 
 ## NC Operativo
 
