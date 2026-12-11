@@ -12,6 +12,7 @@ from . import operativo_cash as cash_control
 from . import operativo_finance as finance
 from . import operativo_messages as messages
 from . import operativo_reports as reports
+from . import operativo_stations as stations
 from . import operativo_store as store
 from . import operativo_surveys as surveys
 from .operativo_demo import demo_user
@@ -109,6 +110,14 @@ def office_administrator(handler):
             return True
         actor = store.lookup_session(db, read_cookie(handler))
         return bool(actor and "office.admin" in store.user_access(actor))
+
+
+def stations_summary():
+    """Resumen para la oficina; sin base inicializada devuelve None (la oficina oculta esos números)."""
+    if not store.DB_PATH.is_file():
+        return None
+    with store.database() as db:
+        return stations.summary(db) if store.initialized(db) else None
 
 
 def route(handler, write, path, query):

@@ -89,6 +89,36 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
 
+    def test_el_resumen_de_estaciones_cuenta_pedidos_sin_nombres_de_clientas(self):
+        self.assertIsNone(self.success(self.admin, "/api/stations"))
+        self.bootstrap()
+        service = next(v for v in self.success(self.admin, "config")["catalog"] if v["name"] == "Bastillas")
+        tomorrow = datetime.combine(store.local_now().date() + timedelta(days=1), datetime.min.time()).replace(hour=16)
+        payload = {"client": {"name": "Clienta Secreta Ficticia", "phone": "8100000009"}, "garments": ["Prenda ficticia"],
+                   "items": [{"catalog_id": service["id"], "description": service["name"], "quantity": 1, "unit_minor": 10000}],
+                   "due_local": tomorrow.isoformat(timespec="minutes"), "schedule_reason": "Prueba",
+                   "payment": {"kind": "advance", "method": "cash", "amount_minor": 3000}, "request_key": "estaciones-test-001"}
+        order = self.success(self.admin, "orders", payload)
+        summary = self.success(self.admin, "/api/stations")
+        self.assertEqual(summary["operativo"]["stats"], {"in_process": 1, "due_today": 0, "late": 0})
+        self.assertEqual(summary["recepcion"]["stats"], {"ready": 0, "due_today": 0, "owed": 0})
+        self.assertNotIn("Secreta", json.dumps(summary))
+        past = store.utc_stamp(datetime.now(store.UTC) - timedelta(days=1))
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET due_at=?, due_local=? WHERE id=?",
+                       (past, (store.local_now().date() - timedelta(days=1)).isoformat() + "T12:00", order["id"]))
+        summary = self.success(self.admin, "/api/stations")
+        self.assertEqual(summary["operativo"]["stats"], {"in_process": 1, "due_today": 0, "late": 1})
+        self.assertEqual(summary["operativo"]["items"][0]["label"], "Atrasado 1 día")
+        self.assertEqual(summary["recepcion"]["stats"]["owed"], 1)
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET state='ready' WHERE id=?", (order["id"],))
+        summary = self.success(self.admin, "/api/stations")
+        self.assertEqual(summary["operativo"]["stats"]["in_process"], 0)
+        self.assertEqual(summary["recepcion"]["stats"], {"ready": 1, "due_today": 0, "owed": 1})
+        self.assertEqual(summary["recepcion"]["items"][0]["action"], "Cobrar saldo")
+        self.assertEqual(Session(self.origin).request("/api/stations")[0], 403)
+
     def test_catalog_prices(self):
         self.bootstrap()
         catalog=self.success(self.admin,"config")["catalog"]

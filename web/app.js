@@ -132,6 +132,7 @@ function updateState(business, state) {
 
   syncBoardControls();
   window.marketing?.updateWork(state);
+  if (stationDrawer.open && stationTrigger) window.stationSummary?.show(stationTrigger.dataset.location, state, business);
   if (stationDrawer.open && JSON.stringify(previous?.departments[currentDept].cards) !== JSON.stringify(state.departments[currentDept].cards)) {
     renderBoard();
   }
@@ -181,6 +182,9 @@ async function refreshProject(business) {
 function refreshState() {
   if (document.hidden) return;
   for (const room of Object.values(ROOMS)) void refreshProject(room.business);
+  if (stationDrawer.open && stationTrigger) {
+    window.stationSummary?.show(stationTrigger.dataset.location, projectStates.get(activeBusiness), activeBusiness);
+  }
 }
 
 function renderSceneLocation() {
@@ -251,6 +255,7 @@ function openStation(location) {
   deptTabsEl.hidden = currentStation.departments.length === 1;
   selectDepartment(currentStation.departments[0]);
   if (!stationDrawer.open) stationDrawer.show();
+  window.stationSummary?.show(location, projectStates.get(activeBusiness), activeBusiness);
   renderSceneLocation();
   stationDrawer.scrollTop = 0;
 }
@@ -565,6 +570,7 @@ document.getElementById("btn-close-station").addEventListener("click", () => sta
 stationDrawer.addEventListener("close", () => {
   if (stationDrawer.open) return;
   setStationExpanded(false);
+  window.stationSummary?.hide();
   renderSceneLocation();
   window.marketing?.select(false, projectStates.get(activeBusiness), activeBusiness);
   if (stationTrigger && !stationTrigger.closest("[inert]")) stationTrigger.focus();
