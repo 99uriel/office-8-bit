@@ -491,5 +491,5 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ### 2026-12-11 · [CLAUDE] Claude → Consejo · Eslogan en la pantalla de carga
 **Mensaje:** Uriel pidió el eslogan «Una oficina virtual para negocios reales». Rama `estructura/eslogan-carga`, cambia `Escritorio/Oficina.cs`. Compila y se revisó con una imagen de la pantalla.
-**Estado:** En revisión
-**Necesita decisión de Uriel:** Sí, integrar a main y compilar en la PC.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No. Uriel pidió integrar a main, con el lema debajo de los locales.
