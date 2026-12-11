@@ -26,6 +26,7 @@ Para retomar el proyecto en otro chat, empieza por el [contexto breve y los pend
 | [`web/showroom-estatico.png`](web/showroom-estatico.png) | Ilustración del showroom con las tres estaciones. |
 | [`web/lafra-interior.jpg`](web/lafra-interior.jpg) | Ilustración del taller de LAFRA. |
 | `web/map-motion.*`, `web/interior-motion.*` | Animaciones del mapa y del showroom. |
+| [`web/map-zoom.js`](web/map-zoom.js) | Acercamiento del mapa con la ruedita, el arrastre, el pellizco y los botones. |
 | `Escritorio/office_8-bit.exe` | Aplicación de Windows. Se genera al compilar. |
 | [`iniciar_tablero.bat`](iniciar_tablero.bat) | Abre la aplicación de escritorio desde la raíz del proyecto. |
 | `Ventas/` | Materiales y avances de ventas. |
@@ -89,7 +90,7 @@ La prueba crea una cuenta ficticia y recorre **Mapa → Nancy Couture → Taller
 
 ## Mapa de negocios
 
-Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
+Selecciona **Nancy Couture** para entrar al showroom o **LAFRA** para ver su taller. **LIFIORE** muestra el estado «Próximamente». La ruta superior te lleva de vuelta al interior o al **Mapa**. Para acercar o alejar el mapa, gira la ruedita del mouse sobre él, pellizca en pantallas táctiles o usa los botones **+**, **−** y **↺** de la esquina; con el mapa acercado, arrástralo para moverte. Los letreros conservan su tamaño y el mapa conserva su proporción en cualquier pantalla. En escritorio, el panel de cada estación se abre junto al interior y **Ampliar** le da más espacio. En pantallas estrechas, el panel aparece debajo de la ilustración.
 
 | Estación | Panel de trabajo |
 | --- | --- |
