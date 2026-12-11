@@ -196,6 +196,14 @@ def backup_folder(path=None):
     return (DB_PATH if path is None else path).parent / "respaldos"
 
 
+def copy_database(path, target):
+    """Copia en caliente de SQLite, revisada antes de darla por buena."""
+    with closing(sqlite3.connect(path, timeout=5)) as source, closing(sqlite3.connect(target)) as copy:
+        source.backup(copy)
+        if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
+
+
 def daily_backup(path=None, day=None):
     """Copia diaria de la base en «Datos NC/respaldos»; conserva los últimos 30 días.
 
@@ -212,10 +220,7 @@ def daily_backup(path=None, day=None):
     folder.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".tmp")
     try:
-        with closing(sqlite3.connect(path, timeout=5)) as source, closing(sqlite3.connect(partial)) as copy:
-            source.backup(copy)
-            if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
+        copy_database(path, partial)
         os.replace(partial, target)
     finally:
         partial.unlink(missing_ok=True)

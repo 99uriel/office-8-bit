@@ -124,6 +124,8 @@ El editor guarda los ajustes en `office_config.json` con una revisión, un bloqu
 
 En el menú **⋯**, abre **Respaldos de la oficina** y elige la configuración del mapa, un tablero o los reportes manuales de Marketing. **Respaldar ahora** guarda una copia en esta computadora. Los guardados normales conservan la copia manual. **Restaurar respaldo** pide confirmación antes de sustituir los datos elegidos. Si aún no hay copia manual, usa el último respaldo automático.
 
+Esas copias quedan en el mismo disco. Para guardar además una copia de todo en una USB o en tu nube, haz doble clic en `elegir_respaldo.bat`; los detalles están en [la guía de NC Operativo](docs/operativo.md#respaldo-y-restauración).
+
 Para respaldar pedidos, cobros y entregas de NC Operativo, sigue el procedimiento de su base SQLite. [Guía de NC Operativo](docs/operativo.md)
 
 ## Conectar y consultar cuentas

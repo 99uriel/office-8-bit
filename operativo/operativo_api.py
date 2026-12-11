@@ -8,6 +8,7 @@ from datetime import timedelta
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
+from . import operativo_backup as backups
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
 from . import operativo_finance as finance
@@ -216,6 +217,7 @@ def operate(db, actor, write, endpoint, data, args):
             result["metrics"]["messages"] = messages.pending_count(db, actor)
         if cash_control.is_admin(actor):
             result["backup"] = store.latest_backup()
+            result["external_backup"] = backups.external_status()
         result["alerts"] = home_alerts(db, actor)
         return result
     if write and endpoint == "settings/review":

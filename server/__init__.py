@@ -503,14 +503,18 @@ def google_connection(details, provider):
 
 
 def keep_daily_backup(stop, every=1800):
-    """Mientras el servidor esté abierto, revisa cada media hora que exista el respaldo del día."""
+    """Respalda al abrir, cada media hora y una última vez al cerrar el servidor."""
+    closing_down = False
     while True:
-        try:
-            operativo_api.store.daily_backup()
-        except (OSError, sqlite3.Error) as error:
-            print(f"No se pudo crear el respaldo diario de NC Operativo: {type(error).__name__}", file=sys.stderr, flush=True)
-        if stop.wait(every):
+        for label, backup in (("el respaldo diario", operativo_api.store.daily_backup),
+                              ("la segunda copia", operativo_api.backups.external_backup)):
+            try:
+                backup()
+            except operativo_api.backups.ERRORS as error:
+                print(f"No se pudo crear {label}: {type(error).__name__}", file=sys.stderr, flush=True)
+        if closing_down:
             return
+        closing_down = stop.wait(every)
 
 
 def shutdown_when_window_closes(server):
@@ -567,10 +571,12 @@ def main():
         else:
             print(f"Tablero Nancy Couture disponible en {url}", flush=True)
         stop_backup = Event()
-        Thread(target=keep_daily_backup, args=(stop_backup,), daemon=True).start()
+        backup_thread = Thread(target=keep_daily_backup, args=(stop_backup,), daemon=True)
+        backup_thread.start()
         try:
             server.serve_forever(poll_interval=0.1)
         except KeyboardInterrupt:
             pass
         finally:
             stop_backup.set()
+            backup_thread.join(timeout=8)  # La ventana de Windows espera 12 s antes de forzar el cierre.

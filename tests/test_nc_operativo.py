@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import shutil
 import sqlite3
 import tempfile
 import threading
@@ -9,7 +10,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
@@ -20,7 +21,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 import server
-from operativo import operativo_api, operativo_messages, operativo_orders, operativo_reports
+from operativo import operativo_api, operativo_backup, operativo_messages, operativo_orders, operativo_reports
 from operativo import operativo_store as store
 
 
@@ -361,6 +362,34 @@ class OperativoTests(unittest.TestCase):
             indexes = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='index'")}
             self.assertTrue(indexes.issuperset(store.ADDED_INDEXES))
             self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog WHERE name='Servicio propio'").fetchone()[0], 1)
+
+    def test_la_segunda_copia_guarda_base_y_tableros_en_otra_carpeta(self):
+        root, usb = Path(self.temp.name) / "oficina", Path(self.temp.name) / "usb"
+        (root / "LAFRA").mkdir(parents=True)
+        usb.mkdir()
+        (root / "project_state.json").write_text("{}", encoding="utf-8")
+        (root / "LAFRA" / "project_state.json").write_text("{}", encoding="utf-8")
+        (root / "LAFRA" / "estado.lock").write_text("", encoding="utf-8")
+        (root / "server.py").write_text("# código: no es un dato", encoding="utf-8")
+        self.assertIsNone(operativo_backup.external_backup(root))  # Sin carpeta elegida no hace nada.
+        self.assertIsNone(operativo_backup.external_status())
+        operativo_backup.settings_file().write_text(str(usb), encoding="utf-8")
+        self.assertEqual(operativo_backup.external_status(), "")
+        with store.database(write=True):
+            pass
+        start = date(2026, 1, 1)
+        for offset in range(store.BACKUP_DAYS + 2):
+            target = operativo_backup.external_backup(root, start + timedelta(days=offset))
+        self.assertEqual(len(list(usb.iterdir())), store.BACKUP_DAYS)
+        with ZipFile(target) as archive:
+            self.assertEqual(sorted(archive.namelist()),
+                             ["Datos NC/test.sqlite3", "LAFRA/project_state.json", "project_state.json"])
+        last = (start + timedelta(days=store.BACKUP_DAYS + 1)).isoformat()
+        self.assertEqual(operativo_backup.external_status(), last)
+        shutil.rmtree(usb)  # La USB desconectada se nota: error al copiar y aviso en Inicio.
+        with self.assertRaises(OSError):
+            operativo_backup.external_backup(root)
+        self.assertEqual(operativo_backup.external_status(), "")
 
     def test_finance_summary(self):
         self.bootstrap()
