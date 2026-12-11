@@ -800,17 +800,11 @@ button:focus-visible {
   margin-top: 12px;
 }
 
-.board-filters .form-group,
-.card-planning {
+.board-filters .form-group {
   margin: 0;
   min-width: 0;
 }
 
-.card-planning {
-  margin-bottom: 8px;
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
-}
 
 .drawer-status {
   margin-block: 10px 16px;
@@ -933,70 +927,84 @@ button:focus-visible {
 }
 
 .card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   background-color: var(--primary-background);
   border: 1px solid var(--office-border);
-  border-top: 3px solid var(--accent);
-  border-radius: 6px;
-  padding: 14px;
-  cursor: grab;
-  transition: transform 0.15s;
+  border-left: 5px solid var(--accent);
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.card--urgent {
+  border-left-color: #791f1f;
 }
 
 .card:active {
   cursor: grabbing;
 }
 
-.card-id {
-  overflow-wrap: anywhere;
-  font-family: monospace;
-  font-size: 0.72rem;
-  color: var(--text-and-accents);
-  opacity: 0.65;
-  margin-bottom: 4px;
+.card-body {
+  min-width: 0;
 }
 
 .card-title {
   font-family: system-ui, -apple-system, sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
   word-break: break-word;
 }
 
+.card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-tag {
+  background-color: var(--secondary-background);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.card-tag--soon {
+  background-color: #fac775;
+  color: #412402;
+}
+
+.card-tag--urgent {
+  background-color: #791f1f;
+  color: #fcebeb;
+}
+
+.card-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: var(--text-and-accents);
+  color: var(--primary-background);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .card-contact {
-  margin: 4px 0;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  border-top: 1px solid var(--secondary-background);
-  padding-top: 8px;
-}
-
-.card-actions button {
-  background-color: var(--secondary-background);
-  color: var(--text-and-accents);
-  border: 1px solid var(--office-border);
-  border-radius: 4px;
-  padding: 4px 8px;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.card-actions button:hover:not(:disabled) {
-  background-color: var(--highlights);
-  color: var(--office-gold-ink);
-}
-
-.card-actions button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
+.btn-delete-card {
+  margin-right: auto;
 }
 
 .modal::backdrop {
