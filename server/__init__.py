@@ -547,6 +547,16 @@ def shutdown_when_window_closes(server):
     server.shutdown()
 
 
+# Tailscale da IP de 100.64.0.0/10: no es pública y solo la alcanzan los equipos de la cuenta.
+TAILSCALE = ipaddress.IPv4Network("100.64.0.0/10")
+
+
+def private_address(address):
+    """IP v4 de la red de la casa, de esta PC o de Tailscale; nunca una de internet."""
+    return ((address.is_private or address.is_loopback or address in TAILSCALE)
+            and not (address.is_unspecified or address.is_multicast))
+
+
 def main():
     parser = argparse.ArgumentParser(description="Servidor local de Nancy Couture.")
     parser.add_argument("--desktop", action="store_true", help="Usa un puerto local libre y cierra al recibir EOF.")
@@ -570,8 +580,7 @@ def main():
         except ValueError as error:
             parser.error(str(error))
         if (origin.scheme != "https" or not origin.hostname or origin.username is not None or
-                origin.path or origin.query or origin.fragment or not (address.is_private or address.is_loopback)
-                or address.is_unspecified or address.is_multicast):
+                origin.path or origin.query or origin.fragment or not private_address(address)):
             parser.error("Usa una IP v4 privada y el origen HTTPS exacto, sin ruta ni parámetros.")
         if not operativo_api.store.DB_PATH.is_file():
             parser.error("Crea la cuenta administradora desde la PC antes de habilitar HTTPS privado.")
