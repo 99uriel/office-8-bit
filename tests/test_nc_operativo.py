@@ -1209,6 +1209,12 @@ class OperativoTests(unittest.TestCase):
             "login", {"username": "uriel", "password": "Caso de prueba Uriel 2026"})
         self.assertEqual(status, 401, value)
 
+    def test_login_ignora_mayusculas_del_usuario(self):
+        self.bootstrap()
+        status, value = Session(self.origin).request(
+            "login", {"username": "URIEL", "password": "Caso de prueba Uriel 2026"})
+        self.assertEqual(status, 200, value)
+
     def test_duplicate_submission_shared_phone_and_permission_revocation(self):
         self.bootstrap()
         due = (store.local_now().date() + timedelta(days=2)).isoformat() + "T16:00"

@@ -95,7 +95,8 @@ def start_session(handler, db, endpoint, data):
         actor = store.one(db, "SELECT * FROM users WHERE id=?", (user_id,))
         store.audit(db, actor, "user", user_id, "setup")
     else:
-        username = store.text(data.get("username"), "usuario", 40)
+        # Los usuarios se guardan en minúsculas; "Ope_NC" y "ope_nc" son la misma cuenta.
+        username = store.text(data.get("username"), "usuario", 40).lower()
         password = store.password_value(data)
         actor = store.one(db, "SELECT * FROM users WHERE username=? AND active=1", (username,))
         if not store.verify_password(password, actor["password"] if actor else _dummy_hash) or not actor:
