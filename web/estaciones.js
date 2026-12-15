@@ -200,28 +200,80 @@
     ].filter(Boolean);
   }
 
+  const CHEST = {
+    new: (late) => ({ note: late ? "Ya puedes cerrar el cofre: falta el corte de hoy." : "El cofre se cierra (corte) después de las 6:30 p. m.",
+      action: "Cerrar", urgent: late }),
+    review: () => ({ note: "Corte enviado: falta que lo autorices.", action: "Ver" }),
+    mismatch: () => ({ note: "El corte no cuadró: vuelve a contar.", action: "Revisar", urgent: true }),
+    locked: () => ({ note: "Corte bloqueado: revísalo en NC Operativo.", action: "Ver", urgent: true }),
+    approved: () => ({ note: "Cofre cerrado: corte de hoy autorizado." })
+  };
+
+  function chestBlock(chest) {
+    if (!chest) return null;
+    const state = (CHEST[chest.status] ?? CHEST.review)(chest.after_reminder);
+    return {
+      ribbon: "Cofre del día",
+      icon: "chest",
+      half: true,
+      items: [{
+        icon: "chest",
+        title: money(chest.cash_minor + chest.transfer_minor),
+        big: true,
+        meta: `${money(chest.cash_minor)} efectivo · ${money(chest.transfer_minor)} transferencia`,
+        urgent: state.urgent,
+        action: state.action,
+        quiet: true,
+        label: "Ir al corte de caja de hoy",
+        href: "/operativo/ventas"
+      }],
+      note: state.note
+    };
+  }
+
+  function messengersBlock(counts) {
+    if (!counts) return null;
+    const rows = [
+      [counts.ready, "«ya está listo»", "sin avisar"],
+      [counts.balance, plural(counts.balance, "recordatorio", "recordatorios"), "de saldo"],
+      [counts.review, plural(counts.review, "reseña por pedir", "reseñas por pedir"), "pedidos entregados"]
+    ].filter(([n]) => n > 0);
+    return {
+      ribbon: "Mensajeros",
+      icon: "chat",
+      half: true,
+      items: rows.map(([n, what, meta]) => ({ title: `${n} ${what}`, meta, action: "Enviar", href: "/operativo/avisos" })),
+      empty: "Nadie espera aviso por WhatsApp."
+    };
+  }
+
   function counterView(data) {
     const block = data.recepcion;
+    const workshop = block.stats.in_workshop_today ?? 0;
+    const notes = [];
+    if (block.more) notes.push(`Y ${block.more} ${plural(block.more, "pedido más", "pedidos más")} en NC Operativo.`);
+    if (workshop) {
+      notes.push(`${workshop} ${plural(workshop, "clienta viene hoy y su pedido sigue", "clientas vienen hoy y sus pedidos siguen")} en el Taller.`);
+    }
     return [{
-      ribbon: "Mostrador",
+      ribbon: "Misiones del mostrador" + (block.due_minor ? ` · ${money(block.due_minor)} por ganar` : ""),
       icon: "coin",
       items: block.items.map((item) => {
-        const ready = item.state === "ready";
-        const owes = ready && item.balance_minor > 0;
-        const status = ready ? (owes ? "Debe " + money(item.balance_minor) : "Pagado") : "Entrega hoy · " + item.label;
+        const owes = item.balance_minor > 0;
         return {
           title: item.summary,
-          meta: `${item.folio} · ${status}`,
-          urgent: item.late,
-          action: ready ? (owes ? "Cobrar" : "Entregar") : "Ver",
-          href: `/operativo/${ready ? "entregas" : "pedidos"}/${item.id}`
+          meta: `${item.folio} · ${item.label}`,
+          amount: owes ? "+" + money(item.balance_minor) : "entrega",
+          urgent: item.waiting,
+          action: owes ? "Cobrar" : "Entregar",
+          quiet: !owes,
+          href: `/operativo/entregas/${item.id}`
         };
       }),
-      empty: "Nada por atender por ahora.",
-      total: block.due_minor ? { figure: money(block.due_minor), label: "por cobrar en pedidos listos" } : null,
-      note: block.more ? `Y ${block.more} ${plural(block.more, "pedido más", "pedidos más")} en NC Operativo.` : "",
-      source: ncSource()
-    }];
+      empty: "Ningún pedido listo por entregar.",
+      note: notes.join(" "),
+      source: ncSource().replace("Base NC", "Base NC · PC y celular")
+    }, chestBlock(block.chest), messengersBlock(block.messengers)].filter(Boolean);
   }
 
   // El estado se busca al hacer clic para no editar una tarjeta atrasada.
@@ -241,14 +293,14 @@
   function row(item) {
     const li = element("li", item.urgent ? "is-urgent" : "");
     const text = element("div");
-    const title = element("span", "", item.title);
+    const title = element(item.big ? "strong" : "span", item.big ? "station-figure" : "", item.title);
     if (item.icon) title.prepend(icon(item.icon));
     text.append(title, element("small", "", item.meta));
     li.append(text);
     if (item.amount) li.append(element("span", "station-amount", item.amount));
     if (!item.action) return li;
     const action = element(item.href ? "a" : "button", "station-go" + (item.quiet ? " is-quiet" : ""), item.action);
-    action.setAttribute("aria-label", `${item.action}: ${item.title}`);
+    action.setAttribute("aria-label", item.label ?? `${item.action}: ${item.title}`);
     if (item.href) {
       action.href = item.href;
     } else {
@@ -373,7 +425,11 @@
       return [{ icon: "clock", label: "Atrasados", detail: late, warn: late > 0 },
         { icon: "scissors", label: "En taller", detail: inProcess }];
     }
-    if (current.location === "recepcion") return [{ icon: "bag", label: "Listos", detail: data.recepcion.stats.ready }];
+    if (current.location === "recepcion") {
+      const chest = data.recepcion.chest;
+      return [chest && { icon: "coin", label: "Monedas de hoy", detail: money(chest.cash_minor + chest.transfer_minor) },
+        { icon: "bag", label: "Listos", detail: data.recepcion.stats.ready }].filter(Boolean);
+    }
     return [];
   }
 

@@ -98,7 +98,7 @@ La oficina se dibuja en 3D en tiempo real: al acercar no se pixela, el día y la
 
 | Estación | Panel de trabajo |
 | --- | --- |
-| Recepción | Los cuatro carriles de Ventas (CRM). |
+| Recepción | **Mostrador**: misiones con los pedidos listos por cobrar o entregar, el **Cofre del día** (cobros de hoy y estado del corte de caja) y los **Mensajeros** (avisos de WhatsApp pendientes). **Seguimiento comercial** abre los cuatro carriles de Ventas (CRM). |
 | Operativo | Los pedidos del taller: etapas, atrasados y entregas de hoy. En Nancy Couture no muestra tarjetas; en LAFRA, el carril Infraestructura Actual de cada departamento. |
 | Administración | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
 

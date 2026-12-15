@@ -15,10 +15,13 @@ const ROOMS = {
   lafra: { business: "lafra", name: "LAFRA", notice: "Selecciona una estación." }
 };
 const NANCY_STATIONS = {
+  // «views»: pestañas de la estación. La primera es la vista de juego (estaciones.js);
+  // las demás abren el tablero con los departamentos y el carril que indiquen.
   recepcion: {
     title: "Recepción",
-    summary: "Ventas · CRM",
-    departments: ["Ventas"]
+    summary: "Mostrador · ventas y clientes",
+    departments: ["Ventas"],
+    views: [{ label: "Mostrador" }, { label: "Seguimiento comercial", departments: ["Ventas"] }]
   },
   // Operativo solo muestra pedidos del taller; sus tarjetas ya están en Recepción y Administración.
   taller: {
@@ -89,6 +92,7 @@ const boardPriorityFilter = document.getElementById("board-priority-filter");
 const boardNoResults = document.getElementById("board-no-results");
 const statusBarEl = document.getElementById("status-bar");
 const deptTabsEl = document.getElementById("dept-tabs");
+const stationViewsEl = document.getElementById("station-views");
 const stationWorkEl = document.getElementById("station-work");
 const newCardButton = document.getElementById("btn-new-card");
 const modalEl = document.getElementById("card-modal");
@@ -121,6 +125,7 @@ function syncBoardControls() {
   boardEl.inert = blocked;
   boardFilters.inert = blocked;
   deptTabsEl.inert = blocked;
+  stationViewsEl.inert = blocked;
   newCardButton.disabled = blocked;
   for (const control of cardFormEl.elements) control.disabled = blocked;
 }
@@ -273,21 +278,54 @@ function openStation(location) {
   newCardButton.textContent = currentStation.clients ? "+ Nueva ficha de cliente" : "+ Nueva tarjeta";
   stationTitleEl.textContent = window.office?.nameOf(location, currentStation.title) || currentStation.title;
   stationSummaryEl.textContent = currentStation.summary;
-  for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
-    tab.hidden = !currentStation.departments.includes(tab.dataset.dept);
-  }
-  deptTabsEl.hidden = currentStation.departments.length <= 1;
-  if (currentStation.departments.length) {
-    selectDepartment(currentStation.departments[0]);
+  const views = activeBusiness === "nancy" ? currentStation.views : null;
+  stationViewsEl.replaceChildren(...(views ?? []).map((view, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dept-btn";
+    button.dataset.view = index;
+    button.textContent = view.label;
+    return button;
+  }));
+  stationViewsEl.hidden = !views;
+  if (views) {
+    selectStationView(0);
   } else {
-    currentDept = null;
-    window.marketing?.select(false, projectStates.get(activeBusiness), activeBusiness);
+    delete stationDrawer.dataset.stationView;
+    showDepartments(currentStation.departments);
   }
-  stationWorkEl.hidden = !currentStation.departments.length;
   if (!stationDrawer.open) stationDrawer.show();
   window.stationSummary?.show(location, projectStates.get(activeBusiness), activeBusiness);
   renderSceneLocation();
   stationDrawer.scrollTop = 0;
+}
+
+function showDepartments(departments) {
+  for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
+    tab.hidden = !departments.includes(tab.dataset.dept);
+  }
+  deptTabsEl.hidden = departments.length <= 1;
+  if (departments.length) {
+    selectDepartment(departments[0]);
+  } else {
+    currentDept = null;
+    window.marketing?.select(false, projectStates.get(activeBusiness), activeBusiness);
+  }
+  stationWorkEl.hidden = !departments.length;
+}
+
+// Cambia entre la vista de juego y las de tablero de una estación de Nancy Couture.
+function selectStationView(index) {
+  const base = STATIONS[stationTrigger.dataset.location];
+  const view = base.views[index];
+  for (const button of stationViewsEl.children) {
+    const active = Number(button.dataset.view) === index;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+  stationDrawer.dataset.stationView = view.departments ? "tablero" : "juego";
+  currentStation = view.departments ? { ...base, ...view } : base;
+  showDepartments(view.departments ?? []);
 }
 
 function selectDepartment(dept) {
@@ -367,6 +405,7 @@ function compareCards(first, second) {
 function renderBoard() {
   const projectState = projectStates.get(activeBusiness);
   boardEl.replaceChildren();
+  if (!currentDept) return;
   const swimlanes = projectState.swimlanes;
   const stationLanes = currentStation.swimlane ? [currentStation.swimlane] : swimlanes;
   const stationCards = projectState.departments[currentDept].cards.filter((card) => stationLanes.includes(card.swimlane));
@@ -631,6 +670,12 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     setScene("exterior");
   }
+});
+
+stationViewsEl.addEventListener("click", (event) => {
+  const button = event.target.closest(".dept-btn");
+  if (!button || boardIsBusy() || button.getAttribute("aria-pressed") === "true") return;
+  selectStationView(Number(button.dataset.view));
 });
 
 deptTabsEl.addEventListener("click", (event) => {

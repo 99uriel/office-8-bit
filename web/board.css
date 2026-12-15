@@ -958,6 +958,16 @@ button:focus-visible {
   color: var(--accent-ink);
 }
 
+/* Pestañas de estación (Mostrador / Seguimiento comercial…): la de juego oculta el tablero y viceversa. */
+.station-views {
+  margin-block-end: 8px;
+}
+
+.station-drawer[data-station-view="tablero"] .station-blocks,
+.station-drawer[data-station-view="juego"] :is(#station-work, #marketing-dashboard, #marketing-views) {
+  display: none;
+}
+
 .btn-primary {
   background-color: var(--accent);
   color: var(--accent-ink);

@@ -15,18 +15,28 @@ BALANCE = """o.total_minor-COALESCE((SELECT SUM(p.amount_minor) FROM payments p
     WHERE p.order_id=o.id AND p.reversed_at IS NULL),0)"""
 
 
+WAITING_DAYS = 3  # Un pedido listo que pasó su entrega por 3 días o más: la clienta no ha venido.
+
+
+def _waiting(order, today):
+    days = (today - date.fromisoformat(order["due_local"][:10])).days
+    return days if order["state"] == "ready" and days >= WAITING_DAYS else 0
+
+
 def _label(order, today):
     due = order["due_local"][:10]
     if order["due_at"] < utc_stamp() and order["state"] != "ready":
         days = max((today - date.fromisoformat(due)).days, 0)
         return "Atrasado" + (f" {days} día{'s' if days != 1 else ''}" if days else " hoy")
+    if _waiting(order, today):
+        return f"Esperando hace {_waiting(order, today)} días"
     return STAGES.get(order["state"], "")
 
 
 def _item(order, today, **extra):
     return {"id": order["id"], "balance_minor": max(order["balance"], 0), "folio": folio(order["id"]), "summary": order["summary"] or "Pedido", "state": order["state"],
             "due_local": order["due_local"], "label": _label(order, today), "late": order["due_at"] < utc_stamp()
-            and order["state"] != "ready", **extra}
+            and order["state"] != "ready", "waiting": _waiting(order, today) > 0, **extra}
 
 
 def summary(db):
@@ -46,9 +56,9 @@ def summary(db):
     # Entregas que vienen: pedidos aún en el taller por día de entrega, de hoy a cuatro días.
     days = [(today + timedelta(days=n)).isoformat() for n in range(UPCOMING_DAYS)]
     upcoming = [{"day": d, "count": sum(o["due_local"][:10] == d for o in in_process)} for d in days]
+    # Misiones del mostrador: pedidos listos. Los que vencen hoy y siguen en el taller solo se cuentan.
     attend = [_item(o, today, action="Cobrar saldo") for o in ready if o["balance"] > 0]
     attend += [_item(o, today, action="Entregar") for o in ready if o["balance"] <= 0]
-    attend += [_item(o, today, action="Entrega hoy") for o in due_today if o["state"] != "ready"]
     return {
         "day": day,
         "operativo": {
@@ -57,7 +67,8 @@ def summary(db):
             "items": [_item(o, today) for o in sorted(focus, key=lambda o: o["due_at"])][:LIMIT],
             "upcoming": upcoming},
         "recepcion": {
-            "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed)},
+            "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed),
+                      "in_workshop_today": sum(o["state"] != "ready" for o in due_today)},
             "due_minor": sum(max(o["balance"], 0) for o in ready),
             "more": max(len(attend) - LIMIT, 0),
             "items": attend[:LIMIT]},

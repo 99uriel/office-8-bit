@@ -368,7 +368,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
 
     def handle_get_stations(self):
         try:
-            self.send_json(200, operativo_api.stations_summary())
+            self.send_json(200, operativo_api.stations_summary(self))
         except (OSError, sqlite3.Error) as error:
             self.log_error("Error leyendo los resúmenes de estaciones: %s", type(error).__name__)
             self.send_json(503, {"error": "No se pudo leer el resumen de pedidos."})

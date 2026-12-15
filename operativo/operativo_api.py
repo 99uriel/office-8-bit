@@ -155,7 +155,7 @@ def note_bridge(kind):
             pass  # el aviso es informativo: no detiene al servidor
 
 
-def stations_summary():
+def stations_summary(handler=None):
     """Resumen para la oficina; sin base inicializada devuelve None (la oficina oculta esos números)."""
     if not store.DB_PATH.is_file():
         return None
@@ -163,8 +163,27 @@ def stations_summary():
         if not store.initialized(db):
             return None
         result = stations.summary(db)
+        actor = store.lookup_session(db, read_cookie(handler)) if handler else None
+        if actor:
+            result["recepcion"].update(counter_extras(db, actor))
     result["bridge"] = read_bridge()  # la oficina muestra la señal del celular sobre el mapa
     return result
+
+
+def counter_extras(db, actor):
+    """Cofre del día (corte de caja) y mensajeros (avisos de WhatsApp): solo importes y conteos."""
+    extra = {}
+    today = store.local_now().date()
+    access = store.user_access(actor)
+    if cash_control.is_admin(actor) or "cash.close" in access:
+        money = cash_control.totals(db, today)
+        extra["chest"] = {"cash_minor": money["cash"], "transfer_minor": money["transfer"],
+                          "status": cash_control.state(db, actor, today)["status"],
+                          "after_reminder": (store.local_now().hour, store.local_now().minute) >= CASH_REMINDER}
+    if "messages.send" in access:
+        found = messages.queue(db, actor)
+        extra["messengers"] = {kind: len(found[kind]) for kind in ("ready", "balance", "review")}
+    return extra
 
 
 def route(handler, write, path, query):

@@ -105,7 +105,11 @@ class OperativoTests(unittest.TestCase):
         order = self.success(self.admin, "orders", payload)
         summary = self.success(self.admin, "/api/stations")
         self.assertEqual(summary["operativo"]["stats"], {"in_process": 1, "due_today": 0, "late": 0})
-        self.assertEqual(summary["recepcion"]["stats"], {"ready": 0, "due_today": 0, "owed": 0})
+        self.assertEqual(summary["recepcion"]["stats"], {"ready": 0, "due_today": 0, "owed": 0, "in_workshop_today": 0})
+        # Cofre del día y mensajeros: importes y conteos, sin nombres.
+        self.assertEqual({k: summary["recepcion"]["chest"][k] for k in ("cash_minor", "transfer_minor", "status")},
+                         {"cash_minor": 3000, "transfer_minor": 0, "status": "new"})
+        self.assertEqual(summary["recepcion"]["messengers"]["ready"], 0)
         self.assertNotIn("Secreta", json.dumps(summary))
         self.assertEqual(summary["operativo"]["stages"], {"pending": 1, "work": 0, "ironing": 0, "review": 0})
         self.assertEqual(summary["recepcion"]["due_minor"], 0)
@@ -124,7 +128,9 @@ class OperativoTests(unittest.TestCase):
             db.execute("UPDATE orders SET state='ready' WHERE id=?", (order["id"],))
         summary = self.success(self.admin, "/api/stations")
         self.assertEqual(summary["operativo"]["stats"]["in_process"], 0)
-        self.assertEqual(summary["recepcion"]["stats"], {"ready": 1, "due_today": 0, "owed": 1})
+        self.assertEqual(summary["recepcion"]["stats"], {"ready": 1, "due_today": 0, "owed": 1, "in_workshop_today": 0})
+        self.assertEqual(summary["recepcion"]["messengers"]["ready"], 1)
+        self.assertFalse(summary["recepcion"]["items"][0]["waiting"])
         self.assertEqual(summary["recepcion"]["items"][0]["action"], "Cobrar saldo")
         self.assertEqual(summary["recepcion"]["items"][0]["id"], order["id"])
         self.assertEqual(summary["recepcion"]["items"][0]["balance_minor"], 7000)
@@ -132,6 +138,16 @@ class OperativoTests(unittest.TestCase):
         with store.database(write=True) as db:
             db.execute("UPDATE orders SET due_local=? WHERE id=?", (store.local_now().date().isoformat() + "T12:00", order["id"]))
         self.assertEqual(self.success(self.admin, "/api/stations")["operativo"]["items"], [])
+        with store.database(write=True) as db:  # Listo desde hace 5 días: la clienta no ha venido.
+            db.execute("UPDATE orders SET due_local=?, due_at=? WHERE id=?",
+                       ((store.local_now().date() - timedelta(days=5)).isoformat() + "T12:00", past, order["id"]))
+        waiting = self.success(self.admin, "/api/stations")["recepcion"]["items"][0]
+        self.assertEqual((waiting["label"], waiting["waiting"]), ("Esperando hace 5 días", True))
+        with store.database(write=True) as db:  # Vence hoy y sigue en el taller: no es misión del mostrador.
+            db.execute("UPDATE orders SET state='work', due_local=? WHERE id=?",
+                       (store.local_now().date().isoformat() + "T23:00", order["id"]))
+        counter = self.success(self.admin, "/api/stations")["recepcion"]
+        self.assertEqual((counter["stats"]["in_workshop_today"], counter["items"]), (1, []))
         self.assertEqual(Session(self.origin).request("/api/stations")[0], 401)
 
     def test_catalog_prices(self):
