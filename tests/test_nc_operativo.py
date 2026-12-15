@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -252,6 +253,34 @@ class OperativoTests(unittest.TestCase):
         operativo_api.note_bridge("server")
         self.assertEqual(operativo_api.read_bridge()["phone"], first["phone"])
         self.assertEqual(self.success(self.admin, "home")["bridge"]["phone"], first["phone"])
+
+    def test_el_celular_baja_solo_los_pedidos_que_cambiaron(self):
+        self.bootstrap()
+        service = next(v for v in self.success(self.admin, "config")["catalog"] if v["name"] == "Bastillas")
+        tomorrow = datetime.combine(store.local_now().date() + timedelta(days=1), datetime.min.time()).replace(hour=16)
+        before = store.utc_stamp()
+        order = self.success(self.admin, "orders", {
+            "client": {"name": "Clienta Cambios", "phone": "8100000077"}, "garments": ["Prenda ficticia"],
+            "items": [{"catalog_id": service["id"], "description": service["name"], "quantity": 1, "unit_minor": 10000}],
+            "due_local": tomorrow.isoformat(timespec="minutes"), "schedule_reason": "Prueba", "request_key": "cambios-test-001",
+            "payment": {"kind": "advance", "method": "cash", "amount_minor": 3000}})
+        since = lambda stamp: "orders?" + urllib.parse.urlencode({"since": stamp})
+        listed = self.success(self.admin, since(before))
+        self.assertEqual([o["id"] for o in listed["orders"]], [order["id"]])
+        self.assertEqual(listed["orders"][0]["version"], order["version"])
+        self.assertLess(listed["next_since"], store.utc_stamp())  # deja un margen para no perder escrituras
+        quiet = store.utc_stamp()
+        self.assertEqual(self.success(self.admin, since(quiet))["orders"], [])
+        with store.database(write=True) as db:  # La clienta cambió de nombre: el pedido vuelve a bajar.
+            db.execute("UPDATE clients SET name='Clienta Renombrada', updated_at=? WHERE id=?", (store.utc_stamp(), order["client_id"]))
+        self.assertEqual(self.success(self.admin, since(quiet))["orders"][0]["name"], "Clienta Renombrada")
+        later = store.utc_stamp()
+        self.success(self.admin, f"orders/{order['id']}/cancel", {"version": order["version"], "reason": "Prueba de cambios"})
+        changed = self.success(self.admin, since(later))["orders"]  # También llega lo cancelado.
+        self.assertEqual([(o["id"], o["state"]) for o in changed], [(order["id"], "cancelled")])
+        for bad in ("ayer", before.replace("+00:00", "")):
+            self.assertEqual(self.admin.request(since(bad))[0], 400)
+        self.assertEqual(self.admin.request(since(before) + "&state=pending")[0], 400)
 
     def test_dos_servidores_leen_mientras_otro_escribe(self):
         # La app de Windows y el servidor del celular abren la misma base.

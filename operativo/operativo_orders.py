@@ -2,7 +2,7 @@
 import json
 import re
 import secrets
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from .operativo_store import (
     MAX_MONEY, OperativoError, audit, clean_name, clean_phone, due_date, local_now, number,
@@ -10,7 +10,10 @@ from .operativo_store import (
 )
 
 OPEN = "o.state NOT IN ('delivered','cancelled')"
-ORDER_LIST = """SELECT o.id, o.state, o.due_local, o.due_at, o.created_at, c.name,
+# Margen de «since»: una escritura que empezó antes de la consulta y terminó después no se pierde.
+SINCE_OVERLAP = timedelta(minutes=2)
+STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00")
+ORDER_LIST = """SELECT o.id, o.state, o.due_local, o.due_at, o.created_at, o.version, c.name,
     (SELECT group_concat(description, ' · ') FROM order_items WHERE order_id=o.id) AS summary,
     (SELECT group_concat(DISTINCT l.code) FROM garments g JOIN locations l ON g.location_id=l.id
         WHERE g.order_id=o.id AND g.delivered_at IS NULL) AS locations
@@ -42,9 +45,17 @@ def search_orders(db, user, query):
     state = query.get("state", "all")
     if state not in PRODUCTION_STATES and state not in {"all", "pending", "late", "today", "tomorrow", "overdue"}:
         raise OperativoError(400, "El filtro de pedidos no es válido.")
+    next_since = utc_stamp(datetime.now(UTC) - SINCE_OVERLAP)
     scope_clause, scope_args = assigned_scope(user)
     conditions = [scope_clause]
     params = list(scope_args)
+    since = query.get("since")
+    if since is not None:
+        # Solo lo que cambió (pedido o clienta), en cualquier estado: así el celular ve también entregas y cancelaciones.
+        if not isinstance(since, str) or not STAMP.fullmatch(since) or state != "all" or search:
+            raise OperativoError(400, "El filtro de cambios no es válido.")
+        conditions.append("(o.updated_at>? OR c.updated_at>?)")
+        params.extend((since, since))
     if search:
         match = re.fullmatch(r"(?:NC-)?(\d{1,12})", search, re.IGNORECASE)
         name = clean_name(search)
@@ -83,7 +94,7 @@ def search_orders(db, user, query):
         ORDER BY CASE WHEN o.state IN ('delivered','cancelled') THEN 2 WHEN o.due_at<? THEN 0 ELSE 1 END,
           CASE WHEN o.state IN ('delivered','cancelled') THEN o.created_at END DESC, o.due_at, o.id
         LIMIT 51 OFFSET ?""", (*params, utc_stamp(), (int(page) - 1) * 50))
-    return {"orders": [summarize(row) for row in found[:50]], "more": len(found) > 50}
+    return {"orders": [summarize(row) for row in found[:50]], "more": len(found) > 50, "next_since": next_since}
 
 
 def ready_orders(db, actor):
