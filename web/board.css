@@ -435,6 +435,121 @@ button:focus-visible {
   gap: 4px;
 }
 
+/* Señal del celular y contadores sobre la escena: fichas de juego que no reciben clics. */
+.scene-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.scene-hud[hidden],
+.scene-hud-note[hidden] {
+  display: none;
+}
+
+.scene-hud-top,
+.scene-hud-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+}
+
+.scene-hud-bottom {
+  grid-row: 3;
+  justify-content: center;
+  padding-inline: 48px;
+}
+
+.scene-hud-note {
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  max-width: 24rem;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px dashed var(--alert);
+  border-radius: 8px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 2px solid var(--highlights);
+  border-radius: 8px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  box-shadow: 2px 2px 0 var(--office-gold-ink);
+  font: 700 0.78rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: nowrap;
+}
+
+.hud-chip small {
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.hud-chip.is-warn {
+  border-color: var(--alert);
+}
+
+.hud-chip.is-warn :is(b, .station-icon, .hud-signal) {
+  color: var(--alert);
+}
+
+.hud-chip .station-icon {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.hud-signal {
+  display: inline-flex;
+  align-items: end;
+  gap: 2px;
+  height: 14px;
+}
+
+.hud-signal i {
+  width: 4px;
+  height: 5px;
+  background-color: currentColor;
+  opacity: 0.25;
+}
+
+.hud-signal i:nth-child(2) {
+  height: 9px;
+}
+
+.hud-signal i:nth-child(3) {
+  height: 14px;
+}
+
+.hud-signal[data-level="1"] i:nth-child(-n + 1),
+.hud-signal[data-level="2"] i:nth-child(-n + 2),
+.hud-signal[data-level="3"] i {
+  opacity: 1;
+}
+
+@container (max-width: 560px) {
+  .scene-hud-note,
+  .scene-hud-bottom,
+  .hud-chip small {
+    display: none;
+  }
+}
+
 .scene:not([data-view="exterior"]) .map-zoom {
   display: none;
 }

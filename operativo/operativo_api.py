@@ -160,7 +160,11 @@ def stations_summary():
     if not store.DB_PATH.is_file():
         return None
     with store.database() as db:
-        return stations.summary(db) if store.initialized(db) else None
+        if not store.initialized(db):
+            return None
+        result = stations.summary(db)
+    result["bridge"] = read_bridge()  # la oficina muestra la señal del celular sobre el mapa
+    return result
 
 
 def route(handler, write, path, query):

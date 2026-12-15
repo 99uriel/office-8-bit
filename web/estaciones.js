@@ -24,6 +24,8 @@
     scroll: '<path d="M7 4h11v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h12M7 4a2 2 0 0 0-2 2v10M10 8h5M10 12h5"/>'
   };
   const panel = document.getElementById("station-summary-panel");
+  const scene = document.getElementById("scene");
+  const hud = document.getElementById("scene-hud");
   if (!panel) return;
   let orders;
   let loadedAt = 0;
@@ -105,7 +107,52 @@
     return [missionsBlock(state)];
   }
 
-  const ncSource = () => `Base NC · leída ${clock(loadedAt)}`;
+  // Señal del celular: el servidor HTTPS del celular anota cuándo sigue encendido y cuándo lo
+  // buscó el celular por última vez (puente-celular.json). Encendido = anotó hace 3 min o menos.
+  const minutesSince = (stamp) => (Date.now() - Date.parse(stamp)) / 60000;
+  function ago(minutes) {
+    if (minutes < 1) return "hace un momento";
+    if (minutes < 60) return `hace ${Math.round(minutes)} min`;
+    if (minutes < 48 * 60) return `hace ${Math.floor(minutes / 60)} h`;
+    return `hace ${Math.floor(minutes / 1440)} días`;
+  }
+  function when(stamp) {
+    const moment = new Date(stamp);
+    const today = new Date();
+    const days = Math.round((new Date(today.toDateString()) - new Date(moment.toDateString())) / 86400000);
+    const day = days === 0 ? "hoy" : days === 1 ? "ayer"
+      : moment.toLocaleDateString("es-MX", { day: "numeric", month: "short" }).replace(".", "");
+    return `${day} ${clock(moment)}`;
+  }
+
+  function signal(bridge) {
+    if (!bridge) return null;
+    const serverOn = Boolean(bridge.server) && minutesSince(bridge.server) <= 3;
+    const minutes = bridge.phone ? minutesSince(bridge.phone) : Infinity;
+    const level = minutes <= 15 ? 3 : minutes <= 180 ? 2 : minutes <= 1440 ? 1 : 0;
+    return { serverOn, minutes, level, lost: level === 0 };
+  }
+
+  function bridgeChips(bridge) {
+    const s = signal(bridge);
+    if (!s) return { chips: [], note: "" };
+    const phone = !bridge.phone ? "sin conectar todavía"
+      : s.lost ? `sin señal desde ${when(bridge.phone)} · ${ago(s.minutes)}`
+        : (s.level === 3 ? "en línea · " : "") + ago(s.minutes);
+    const chips = [
+      { signal: s.level, label: "Celular", detail: phone, warn: s.lost },
+      s.serverOn ? { icon: "bolt", label: "Servidor", detail: "encendido" }
+        : { icon: "bolt", label: "Servidor", detail: "apagado" + (bridge.server ? ` desde ${when(bridge.server)}` : ""), warn: true }
+    ];
+    const note = !s.serverOn ? "Servidor apagado: el celular no puede mandar a la PC lo que capture."
+      : s.lost && bridge.phone ? `Sin señal: lo que se capturó en el celular desde ${when(bridge.phone)} puede no estar aquí todavía.` : "";
+    return { chips, note };
+  }
+
+  function ncSource() {
+    const s = signal(orders?.bridge);
+    return `Base NC · leída ${clock(loadedAt)}` + (s?.lost && orders.bridge.phone ? ` · celular sin señal ${ago(s.minutes).replace("hace ", "")}` : "");
+  }
 
   function wavesBlock(days) {
     if (!days?.length) return null;
@@ -290,13 +337,68 @@
       panel.hidden = true;
       return;
     }
-    if (location === "estudio") return reveal(location, adminView(state));
+    if (location === "estudio") {
+      paintHud();
+      return reveal(location, adminView(state));
+    }
     if (panel.dataset.location !== location) panel.hidden = true;
     const data = await loadOrders();
     if (current?.location !== location) return;
+    paintHud();
     if (!data) return reveal(location, null);
     reveal(location, location === "taller" ? workshopView(data) : counterView(data));
   }
+
+  function chip(item) {
+    const node = element("span", "hud-chip" + (item.warn ? " is-warn" : ""));
+    if (item.signal !== undefined) {
+      const bars = element("span", "hud-signal");
+      bars.dataset.level = item.signal;
+      bars.setAttribute("aria-hidden", "true");
+      bars.append(element("i"), element("i"), element("i"));
+      node.append(bars);
+    } else if (item.icon) {
+      node.append(icon(item.icon));
+    }
+    node.append(element("b", "", item.label));
+    if (item.detail !== undefined) node.append(" ", element("small", "", String(item.detail)));
+    return node;
+  }
+
+  // Contadores al pie del mapa para la estación abierta.
+  function stationChips(data) {
+    if (!data || current?.business !== "nancy") return [];
+    if (current.location === "taller") {
+      const { late, in_process: inProcess } = data.operativo.stats;
+      return [{ icon: "clock", label: "Atrasados", detail: late, warn: late > 0 },
+        { icon: "scissors", label: "En taller", detail: inProcess }];
+    }
+    if (current.location === "recepcion") return [{ icon: "bag", label: "Listos", detail: data.recepcion.stats.ready }];
+    return [];
+  }
+
+  let hudKey = "";
+  function paintHud() {
+    if (!hud) return;
+    const view = scene?.dataset.view;
+    const visible = view === "exterior" || view === "interior";
+    const { chips, note } = visible ? bridgeChips(orders?.bridge) : { chips: [], note: "" };
+    const bottom = view === "interior" ? stationChips(orders) : [];
+    const key = JSON.stringify([chips, note, bottom]);
+    if (key === hudKey) return;
+    hudKey = key;
+    hud.querySelector(".scene-hud-top").replaceChildren(...chips.map(chip));
+    hud.querySelector(".scene-hud-bottom").replaceChildren(...bottom.map(chip));
+    const noteEl = hud.querySelector(".scene-hud-note");
+    noteEl.hidden = !note;
+    noteEl.replaceChildren();
+    if (note) {
+      const [lead, ...rest] = note.split(": ");
+      noteEl.append(element("b", "", lead + ":"), " " + rest.join(": "));
+    }
+    hud.hidden = !chips.length && !bottom.length;
+  }
+  if (scene) new MutationObserver(paintHud).observe(scene, { attributes: true, attributeFilter: ["data-view"] });
 
   function setBubble(location, name, text, hint = "") {
     const pin = document.querySelector(`.scene-interior .scene-pin[data-location="${location}"]`);
@@ -325,7 +427,14 @@
     }
     setBubble("recepcion", "coin", owed ? money(owed) : "", " por cobrar");
     setBubble("taller", "clock", late ? `${late} tarde` : "");
+    paintHud();
   }
 
-  window.stationSummary = { show, bubbles, lateOrders: () => lateSeen, hide() { current = null; panel.hidden = true; } };
+  function hide() {
+    current = null;
+    panel.hidden = true;
+    paintHud();
+  }
+
+  window.stationSummary = { show, bubbles, hide, lateOrders: () => lateSeen };
 })();

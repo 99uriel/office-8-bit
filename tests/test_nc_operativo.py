@@ -246,6 +246,7 @@ class OperativoTests(unittest.TestCase):
         self.enterContext(mock.patch.dict(operativo_api._bridge, clear=True))
         self.bootstrap()
         self.assertIsNone(self.success(self.admin, "home")["bridge"])  # Sin servidor del celular, no hay aviso.
+        self.assertIsNone(self.success(self.admin, "/api/stations")["bridge"])
         operativo_api.note_bridge("server")
         operativo_api.note_bridge("phone")
         first = operativo_api.read_bridge()
@@ -256,6 +257,7 @@ class OperativoTests(unittest.TestCase):
         operativo_api.note_bridge("server")
         self.assertEqual(operativo_api.read_bridge()["phone"], first["phone"])
         self.assertEqual(self.success(self.admin, "home")["bridge"]["phone"], first["phone"])
+        self.assertEqual(self.success(self.admin, "/api/stations")["bridge"], operativo_api.read_bridge())
 
     def test_el_celular_baja_solo_los_pedidos_que_cambiaron(self):
         self.bootstrap()
