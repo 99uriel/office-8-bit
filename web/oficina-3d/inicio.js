@@ -66,7 +66,9 @@ function iniciar() {
   function dibujar(ahora = performance.now()) {
     pendiente = null;
     if (!enPantalla || document.hidden) return;
-    let intervalo = pocoMovimiento.matches ? Infinity : INTERVALOS[vista.vista] ?? Infinity;
+    // Con un panel abierto la escena se queda quieta: nadie la está mirando.
+    const quieta = pocoMovimiento.matches || document.querySelector("dialog[open]");
+    let intervalo = quieta ? Infinity : INTERVALOS[vista.vista] ?? Infinity;
     if (vista.viajando) intervalo = 0;
     if (forzar || ahora - ultimo >= intervalo) {
       forzar = false;
@@ -130,6 +132,9 @@ function iniciar() {
     if (enPantalla) pedirDibujo();
   }).observe(scene);
   document.addEventListener("visibilitychange", pedirDibujo);
+  for (const panel of document.querySelectorAll("dialog")) {
+    new MutationObserver(pedirDibujo).observe(panel, { attributes: true, attributeFilter: ["open"] });
+  }
   pocoMovimiento.addEventListener("change", pedirDibujo);
 
   // Clic en un edificio o en una zona del cuarto: se comporta como el letrero correspondiente.
