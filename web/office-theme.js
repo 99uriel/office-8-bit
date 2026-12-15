@@ -40,13 +40,9 @@
 
   function savedChoice(now) {
     if (validChoice(pageChoice, now)) return pageChoice.tema;
-    try {
-      const stored = JSON.parse(window.localStorage.getItem(storageKey));
-      if (validChoice(stored, now)) return stored.tema;
-    } catch {
-      // Sin almacenamiento local: vale la elección de esta página o el reloj.
-    }
-    return null;
+    // Cookie y no localStorage: la app de Windows abre cada vez en otro puerto y las cookies no dependen de él.
+    const stored = document.cookie.match(new RegExp("(?:^|; )" + storageKey + "=(claro|oscuro)(?:;|$)"));
+    return stored ? stored[1] : null;
   }
 
   function apply() {
@@ -62,11 +58,8 @@
 
   function choose(theme) {
     pageChoice = { tema: theme, hasta: nextChange(new Date()) };
-    try {
-      window.localStorage.setItem(storageKey, JSON.stringify(pageChoice));
-    } catch {
-      // Sin almacenamiento local, la elección dura mientras la página siga abierta.
-    }
+    // La cookie vence sola en el siguiente cambio de turno.
+    document.cookie = `${storageKey}=${theme}; Path=/; SameSite=Strict; Expires=${new Date(pageChoice.hasta).toUTCString()}`;
     apply();
   }
 
