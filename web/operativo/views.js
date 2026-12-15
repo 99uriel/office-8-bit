@@ -3,6 +3,15 @@ import { paths } from "./icons.js";
 export const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[ch]));
+// Puente con el celular del taller: lo escribe el servidor HTTPS (operativo_api.note_bridge).
+const stampText = value => new Date(value).toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"});
+const minutesSince = value => value ? (Date.now()-Date.parse(value))/60000 : Infinity;
+export const bridgeStatus = b => {
+  const server = minutesSince(b.server) <= 3, phone = minutesSince(b.phone) <= 24*60;
+  return `<small class="${server?"":"red"}">${server ? "Servidor del celular encendido." :
+      "El servidor del celular está apagado"+(b.server ? " desde el "+esc(stampText(b.server)) : "")+": el celular no puede sincronizar."}</small>
+    <small class="${phone?"":"red"}">${b.phone ? "Último contacto del celular: "+esc(stampText(b.phone)) : "El celular todavía no se ha conectado."}</small>`;
+};
 export const money = value => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format((value ?? 0) / 100);
 export const ic = (name, cls = "") => `<svg aria-hidden="true" class="icon ${cls}" viewBox="0 0 24 24">${paths[name] || paths.clipboard}</svg>`;
 export const field = (label, name, value = "", attrs = "") =>
@@ -107,6 +116,7 @@ export function home(s) {
       s.data.external_backup===null ? "Falta la segunda copia: abre «elegir_respaldo» en la carpeta de la oficina." :
       s.data.external_backup ? "Segunda copia: "+esc(s.data.external_backup) :
       "La segunda copia no se está haciendo: revisa que la USB o la carpeta estén conectadas."}</small>` : ""}
+    ${s.data.bridge ? bridgeStatus(s.data.bridge) : ""}
     ${demo?"":demoLink}<hr><nav class="nav" aria-label="Navegación operativa">${nav.filter(item=>item[3]).map(([icon,label,url]) =>
       `<a class="iconbutton" href="${url}" data-page>${ic(icon)}<small>${label}</small></a>`).join("")}</nav>`;
 }

@@ -1,5 +1,7 @@
 """HTTP routes for the integrated NC workflow."""
 import hmac
+import json
+import os
 import re
 import sqlite3
 import threading
@@ -116,6 +118,43 @@ def office_administrator(handler):
         return None if not actor else "office.admin" in store.user_access(actor)
 
 
+BRIDGE_EVERY = 60  # segundos entre escrituras del archivo del puente
+_bridge = {}
+_bridge_lock = threading.Lock()
+
+
+def bridge_file():
+    return store.DB_PATH.parent / "puente-celular.json"
+
+
+def read_bridge():
+    """Horas del servidor del celular: «server» (sigue encendido) y «phone» (último contacto remoto)."""
+    try:
+        data = json.loads(bridge_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return {key: data.get(key) if isinstance(data.get(key), str) else None for key in ("server", "phone")}
+
+
+def note_bridge(kind):
+    """Solo lo llama el servidor HTTPS del celular; la oficina lee el archivo para avisar si el puente falla."""
+    now = time.monotonic()
+    with _bridge_lock:
+        if now - _bridge.get(kind + "_at", -BRIDGE_EVERY) < BRIDGE_EVERY:
+            return
+        if "server" not in _bridge:
+            _bridge.update(read_bridge() or {"server": None, "phone": None})
+        _bridge[kind + "_at"] = now
+        _bridge[kind] = store.utc_stamp()
+        target = bridge_file()
+        partial = target.with_name(target.name + ".tmp")
+        try:
+            partial.write_text(json.dumps({key: _bridge[key] for key in ("server", "phone")}), encoding="utf-8")
+            os.replace(partial, target)
+        except OSError:
+            pass  # el aviso es informativo: no detiene al servidor
+
+
 def stations_summary():
     """Resumen para la oficina; sin base inicializada devuelve None (la oficina oculta esos números)."""
     if not store.DB_PATH.is_file():
@@ -160,6 +199,8 @@ def route(handler, write, path, query):
                     response, cookie = session_result(db, None, clear=True, demo=demo)
                 else:
                     response = operate(db, actor, write, endpoint, data, args)
+                    if not demo and getattr(handler.server, "operativo_origin", None):
+                        note_bridge("phone")
         if endpoint == "sales/period.xlsx":
             workbook = sales_workbook(response)
             prefix = "demo-" if demo else ""
@@ -220,6 +261,7 @@ def operate(db, actor, write, endpoint, data, args):
         if cash_control.is_admin(actor):
             result["backup"] = store.latest_backup()
             result["external_backup"] = backups.external_status()
+            result["bridge"] = read_bridge()
         result["alerts"] = home_alerts(db, actor)
         return result
     if write and endpoint == "settings/review":

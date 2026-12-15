@@ -238,6 +238,21 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")  # un solo archivo
         self.assertEqual(self.success(self.admin, "home")["backup"], today)
 
+    def test_inicio_muestra_el_puente_con_el_celular(self):
+        self.enterContext(mock.patch.dict(operativo_api._bridge, clear=True))
+        self.bootstrap()
+        self.assertIsNone(self.success(self.admin, "home")["bridge"])  # Sin servidor del celular, no hay aviso.
+        operativo_api.note_bridge("server")
+        operativo_api.note_bridge("phone")
+        first = operativo_api.read_bridge()
+        self.assertTrue(first["server"] and first["phone"])
+        operativo_api.note_bridge("phone")  # Menos de un minuto después no vuelve a escribir.
+        self.assertEqual(operativo_api.read_bridge(), first)
+        operativo_api._bridge.clear()  # Al reiniciar el servidor conserva el último contacto del celular.
+        operativo_api.note_bridge("server")
+        self.assertEqual(operativo_api.read_bridge()["phone"], first["phone"])
+        self.assertEqual(self.success(self.admin, "home")["bridge"]["phone"], first["phone"])
+
     def test_dos_servidores_leen_mientras_otro_escribe(self):
         # La app de Windows y el servidor del celular abren la misma base.
         self.bootstrap()

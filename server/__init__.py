@@ -529,6 +529,14 @@ def google_connection(details, provider):
     return result
 
 
+def keep_bridge_alive(stop):
+    """El servidor del celular anota cada minuto que sigue encendido; la oficina lo muestra en Inicio."""
+    while True:
+        operativo_api.note_bridge("server")
+        if stop.wait(operativo_api.BRIDGE_EVERY):
+            return
+
+
 def keep_daily_backup(stop, every=1800):
     """Respalda al abrir, cada media hora y una última vez al cerrar el servidor."""
     closing_down = False
@@ -609,6 +617,8 @@ def main():
         stop_backup = Event()
         backup_thread = Thread(target=keep_daily_backup, args=(stop_backup,), daemon=True)
         backup_thread.start()
+        if tls:
+            Thread(target=keep_bridge_alive, args=(stop_backup,), daemon=True).start()
         try:
             server.serve_forever(poll_interval=0.1)
         except KeyboardInterrupt:
