@@ -511,5 +511,5 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 
 ### 2026-12-15 · [CLAUDE] Claude → Consejo · Arreglos 5, 6, 8, 10, 12 y 13 de la auditoría
 **Mensaje:** Rama `estructura/auditoria-5-13`. La oficina distingue sesión vencida (401) de permiso negado (403) y muestra el aviso «Tu sesión venció» con botón para volver a entrar; cancelar un pedido con cobros avisa del importe y de revertir el cobro; el buscador de tarjetas busca título, teléfono y correo, y el título de edición ya no muestra el UUID; el mapa animado 2D no se descarga si hay 3D; el 3D deja de dibujar con un panel abierto; el tema se guarda en una cookie porque la app de Windows usa otro puerto cada vez. 132 pruebas pasan; probado en navegador con la copia de datos inventados (NC-prueba). Sin probar: la app de Windows.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Integrar a main; punto 7 (ganancia por lo vendido o lo cobrado), punto 9 (borrar Spec Kit) y punto 11 (borrar ramas integradas y resumir `Consejo.md`).
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No para lo arreglado: Uriel pidió integrar a main. Sí para el punto 7 (ganancia por lo vendido o lo cobrado), punto 9 (borrar Spec Kit) y punto 11 (borrar ramas integradas y resumir `Consejo.md`).
