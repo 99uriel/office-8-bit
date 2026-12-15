@@ -200,6 +200,8 @@ def copy_database(path, target):
     """Copia en caliente de SQLite, revisada antes de darla por buena."""
     with closing(sqlite3.connect(path, timeout=5)) as source, closing(sqlite3.connect(target)) as copy:
         source.backup(copy)
+        # La copia queda en un solo archivo aunque la base use WAL.
+        copy.execute("PRAGMA journal_mode=DELETE")
         if copy.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
 
@@ -243,6 +245,8 @@ def database(write=False, *, path=None):
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA foreign_keys=ON")
+        # WAL: la oficina y el servidor del celular leen mientras el otro escribe, sin «base bloqueada».
+        connection.execute("PRAGMA journal_mode=WAL")
         price_list_missing = not connection.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='catalog_prices'").fetchone()
         if connection.execute("PRAGMA user_version").fetchone()[0] < 4:

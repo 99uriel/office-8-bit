@@ -235,7 +235,17 @@ class OperativoTests(unittest.TestCase):
         with closing(sqlite3.connect(copies[-1])) as db:
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")  # un solo archivo
         self.assertEqual(self.success(self.admin, "home")["backup"], today)
+
+    def test_dos_servidores_leen_mientras_otro_escribe(self):
+        # La app de Windows y el servidor del celular abren la misma base.
+        self.bootstrap()
+        with store.database(write=True) as db:
+            db.execute("UPDATE users SET name=name")
+            with store.database() as other:
+                self.assertEqual(other.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+                self.assertEqual(other.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
 
     def test_inicio_recuerda_el_corte_y_el_presupuesto(self):
         at = lambda day, hour, minute: mock.patch.object(
