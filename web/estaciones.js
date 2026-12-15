@@ -25,6 +25,7 @@
   let loading = null;
   let current = null;
   let painted = "";
+  let lateSeen = 0;
 
   async function loadOrders() {
     if (loading) return loading;
@@ -226,9 +227,13 @@
     const data = await loadOrders();
     const late = data?.operativo?.stats.late ?? 0;
     const owed = data?.recepcion?.due_minor ?? 0;
+    if (late !== lateSeen) {
+      lateSeen = late;
+      document.dispatchEvent(new Event("stationsupdate")); // el techo del edificio cuenta los atrasados
+    }
     setBubble("recepcion", "coin", owed ? money(owed) : "", " por cobrar");
     setBubble("taller", "clock", late ? `${late} tarde` : "");
   }
 
-  window.stationSummary = { show, bubbles, hide() { current = null; panel.hidden = true; } };
+  window.stationSummary = { show, bubbles, lateOrders: () => lateSeen, hide() { current = null; panel.hidden = true; } };
 })();

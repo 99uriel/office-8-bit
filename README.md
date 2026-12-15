@@ -99,12 +99,12 @@ La oficina se dibuja en 3D en tiempo real: al acercar no se pixela, el día y la
 | Estación | Panel de trabajo |
 | --- | --- |
 | Recepción | Los cuatro carriles de Ventas (CRM). |
-| Operativo | El carril Infraestructura Actual de Ventas, Marketing o Propuestas, según el departamento seleccionado. |
+| Operativo | Los pedidos del taller: etapas, atrasados y entregas de hoy. En Nancy Couture no muestra tarjetas; en LAFRA, el carril Infraestructura Actual de cada departamento. |
 | Administración | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
 
 En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propuestas. Los puestos de herrería y soldadura a la izquierda abren **Operativo**. La mesa de planos abajo a la derecha abre **CRM y cartera de clientes**, donde se pueden guardar el nombre, teléfono, correo y notas de seguimiento de cada ficha.
 
-El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
+El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**; el de Nancy Couture suma además los pedidos atrasados. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
 En el cuarto de Nancy Couture, una burbuja sobre cada letrero avisa lo que urge: propuestas que vencen en 7 días, dinero por cobrar en pedidos listos y pedidos atrasados. Al abrir la estación, su ventana muestra la lista: **Cobrar**, **Entregar** y **Ver** abren el pedido en NC Operativo; desde la oficina no se registra dinero. Los avisos de pedidos aparecen cuando ya existe la cuenta de NC Operativo.
 

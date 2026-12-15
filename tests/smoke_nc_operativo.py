@@ -93,13 +93,14 @@ def check_office(origin):
         )
         page.locator('button[data-location="taller"]').click()
         expect(page.locator("#station-drawer[open]")).to_be_visible()
-        expect(page.locator("#board .swimlane").first).to_be_visible()
+        expect(page.locator("#station-summary-panel")).to_be_visible()
+        expect(page.locator("#station-work")).to_be_hidden()  # Operativo ya no muestra tarjetas.
         page.get_by_role("link", name="NC Operativo", exact=True).click()
         expect(page).to_have_url(f"{origin}/operativo")
         expect(dashboard).to_be_visible()
         check_whatsapp(page, origin)
         browser.close()
-    print("Mapa, showroom, tablero de Taller, NC Operativo y plantillas de WhatsApp verificados.")
+    print("Mapa, showroom, resumen de Taller, NC Operativo y plantillas de WhatsApp verificados.")
 
 
 def check_whatsapp(page, origin):

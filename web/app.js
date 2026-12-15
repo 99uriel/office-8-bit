@@ -20,11 +20,11 @@ const NANCY_STATIONS = {
     summary: "Ventas · CRM",
     departments: ["Ventas"]
   },
+  // Operativo solo muestra pedidos del taller; sus tarjetas ya están en Recepción y Administración.
   taller: {
     title: "Operativo",
-    summary: "Infraestructura Actual · Producción",
-    departments: ["Ventas", "Marketing", "Propuestas"],
-    swimlane: INFRASTRUCTURE_LANE
+    summary: "Producción · pedidos del taller",
+    departments: []
   },
   estudio: {
     title: "Administración",
@@ -36,7 +36,13 @@ const NANCY_STATIONS = {
 const STATIONS = {
   ...NANCY_STATIONS,
   "lafra-estudio": { ...NANCY_STATIONS.estudio, business: "lafra", title: "Administración y Marketing" },
-  "lafra-taller": { ...NANCY_STATIONS.taller, business: "lafra" },
+  "lafra-taller": {
+    title: "Operativo",
+    summary: "Infraestructura Actual · Producción",
+    departments: ["Ventas", "Marketing", "Propuestas"],
+    swimlane: INFRASTRUCTURE_LANE,
+    business: "lafra"
+  },
   "lafra-crm": {
     ...NANCY_STATIONS.recepcion,
     business: "lafra",
@@ -83,6 +89,7 @@ const boardPriorityFilter = document.getElementById("board-priority-filter");
 const boardNoResults = document.getElementById("board-no-results");
 const statusBarEl = document.getElementById("status-bar");
 const deptTabsEl = document.getElementById("dept-tabs");
+const stationWorkEl = document.getElementById("station-work");
 const newCardButton = document.getElementById("btn-new-card");
 const modalEl = document.getElementById("card-modal");
 const cardFormEl = document.getElementById("card-form");
@@ -144,7 +151,7 @@ function updateState(business, state) {
   syncBoardControls();
   window.marketing?.updateWork(state);
   if (stationDrawer.open && stationTrigger) window.stationSummary?.show(stationTrigger.dataset.location, state, business);
-  if (stationDrawer.open && JSON.stringify(previous?.departments[currentDept].cards) !== JSON.stringify(state.departments[currentDept].cards)) {
+  if (stationDrawer.open && currentDept && JSON.stringify(previous?.departments[currentDept].cards) !== JSON.stringify(state.departments[currentDept].cards)) {
     renderBoard();
   }
 }
@@ -155,15 +162,19 @@ function renderAlerts() {
     const station = STATIONS[id];
     const state = projectStates.get(station ? station.business ?? "nancy" : id);
     const departments = station?.departments ?? Object.keys(state?.departments ?? {});
-    const count = state ? departments.reduce((total, dept) =>
+    const cards = state ? departments.reduce((total, dept) =>
       total + state.departments[dept].cards.filter((card) => PENDING_LANES.has(card.swimlane)).length, 0) : 0;
+    // El techo de Nancy Couture suma también los pedidos atrasados del taller.
+    const late = id === "nancy" ? window.stationSummary?.lateOrders() ?? 0 : 0;
+    const count = cards + late;
     alert.classList.toggle("has-pending", count > 0);
     alert.hidden = count === 0;
     alert.textContent = count || "";
     if (count > 0) {
       const description = document.createElement("span");
       description.className = "visually-hidden";
-      description.textContent = count === 1 ? " tarjeta por atender" : " tarjetas por atender";
+      description.textContent = late ? (count === 1 ? " pendiente por atender" : " pendientes por atender")
+        : (count === 1 ? " tarjeta por atender" : " tarjetas por atender");
       alert.appendChild(description);
     }
   }
@@ -265,8 +276,14 @@ function openStation(location) {
   for (const tab of deptTabsEl.querySelectorAll(".dept-btn")) {
     tab.hidden = !currentStation.departments.includes(tab.dataset.dept);
   }
-  deptTabsEl.hidden = currentStation.departments.length === 1;
-  selectDepartment(currentStation.departments[0]);
+  deptTabsEl.hidden = currentStation.departments.length <= 1;
+  if (currentStation.departments.length) {
+    selectDepartment(currentStation.departments[0]);
+  } else {
+    currentDept = null;
+    window.marketing?.select(false, projectStates.get(activeBusiness), activeBusiness);
+  }
+  stationWorkEl.hidden = !currentStation.departments.length;
   if (!stationDrawer.open) stationDrawer.show();
   window.stationSummary?.show(location, projectStates.get(activeBusiness), activeBusiness);
   renderSceneLocation();
@@ -642,4 +659,5 @@ syncBoardControls();
 refreshState();
 document.addEventListener("visibilitychange", refreshState);
 document.addEventListener("officechange", renderSceneLocation);
+document.addEventListener("stationsupdate", renderAlerts);
 window.setInterval(refreshState, 10000);
