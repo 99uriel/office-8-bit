@@ -254,7 +254,7 @@
               </div>
               <div class="board-filters" id="board-filters" role="group" aria-label="Filtros de tarjetas">
                 <div class="form-group">
-                  <label for="board-search">Buscar título o folio</label>
+                  <label for="board-search">Buscar título, teléfono o correo</label>
                   <input type="search" id="board-search" />
                 </div>
                 <div class="form-group">
@@ -549,6 +549,20 @@
       </section>
     </div>
   </dialog>
+  <dialog class="office-dialog" id="session-expired" aria-labelledby="session-expired-title">
+    <div class="office-dialog-heading">
+      <h2 id="session-expired-title">Tu sesión venció</h2>
+    </div>
+    <div class="office-business-body">
+      <p class="office-hint">Por seguridad, la sesión dura 12 horas. Si estabas guardando algo, no se guardó: vuelve a entrar y repítelo.</p>
+    </div>
+    <footer class="office-dialog-footer">
+      <div class="office-footer-actions">
+        <button type="button" class="btn-primary" id="session-login" autofocus>Volver a entrar</button>
+      </div>
+    </footer>
+  </dialog>
+
   <script src="app.js"></script>
   <script src="office-editor.js"></script>
   <script src="office.js"></script>

@@ -1,3 +1,13 @@
+// El servidor responde 401 a la oficina cuando la sesión de 12 h venció: avisar en vez de fallar en silencio.
+const officeFetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const response = await officeFetch(...args);
+  const dialog = document.getElementById("session-expired");
+  if (response.status === 401 && !dialog.open) dialog.showModal();
+  return response;
+};
+document.getElementById("session-login").addEventListener("click", () => location.assign("/operativo?panel=oficina"));
+
 const INFRASTRUCTURE_LANE = "Infraestructura Actual";
 const PENDING_LANES = new Set(["Proyectos Pendientes", "Cosas por Modificar"]);
 const ROOMS = {
@@ -362,7 +372,7 @@ function renderBoard() {
     (!lane || card.swimlane === lane) &&
     (!assignee || normalizeSearch(card.assignee ?? "") === assignee) &&
     (!priority || (card.priority ?? "normal") === priority) &&
-    (!query || normalizeSearch(card.title).includes(query) || normalizeSearch(card.id).includes(query))
+    (!query || [card.title, card.phone, card.email].some((value) => normalizeSearch(value ?? "").includes(query)))
   ).sort(compareCards);
   boardNoResults.hidden = visibleCards.length > 0 || !(lane || assignee || priority || query);
   boardEl.classList.toggle("board--single", visibleLanes.length === 1);
@@ -502,7 +512,7 @@ function openModal(card = null) {
   deleteCardButton.hidden = !card;
   const isClient = Boolean(currentStation.clients);
   modalTitleEl.textContent = isClient ? (card ? "Editar ficha de cliente" : "Nueva ficha de cliente") :
-    (card ? `Editar tarjeta (${card.id})` : `Nueva tarjeta (${currentDept})`);
+    (card ? "Editar tarjeta" : `Nueva tarjeta (${currentDept})`);
   cardTitleLabel.textContent = isClient ? "Nombre del cliente o empresa" : "Título de la tarjeta";
   cardTitleInput.placeholder = isClient ? "" : "Ej. Catálogo Primavera-Verano";
   cardTitleInput.value = card?.title ?? "";
