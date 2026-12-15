@@ -156,7 +156,8 @@
           action: "Ver", quiet: true, href: `/operativo/ventas?date=${event.day}` };
       }
       if (event.kind === "budget") {
-        return { title: event.text.replace(/ (de )?su presupuesto del mes\.$/, ""),
+        // Espacio sin corte antes de «%» para que el signo no quede solo en otro renglón.
+        return { title: event.text.replace(/ (de )?su presupuesto del mes\.$/, "").replace(/ %/g, "\u00a0%"),
           meta: `del presupuesto · ${money(event.actual_minor)} de ${money(event.planned_minor)}`,
           action: "Ver", quiet: true, href: "/operativo/finanzas" };
       }
