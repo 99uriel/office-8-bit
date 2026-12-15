@@ -106,13 +106,14 @@ def start_session(handler, db, endpoint, data):
 
 
 def office_administrator(handler):
+    """True si puede abrir la oficina, False si su usuario no tiene permiso y None si no hay sesión vigente."""
     if not store.DB_PATH.is_file():
         return True
     with store.database() as db:
         if not store.initialized(db):
             return True
         actor = store.lookup_session(db, read_cookie(handler))
-        return bool(actor and "office.admin" in store.user_access(actor))
+        return None if not actor else "office.admin" in store.user_access(actor)
 
 
 def stations_summary():

@@ -226,6 +226,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_header("Location", "/operativo?panel=oficina")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
+        elif allowed is None:
+            self.send_json(401, {"error": "Tu sesión venció. Vuelve a entrar a la oficina."})
         else:
             self.send_json(403, {"error": "Entra a la oficina con un usuario autorizado."})
         return True

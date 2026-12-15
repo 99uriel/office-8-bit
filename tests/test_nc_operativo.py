@@ -128,7 +128,7 @@ class OperativoTests(unittest.TestCase):
         with store.database(write=True) as db:
             db.execute("UPDATE orders SET due_local=? WHERE id=?", (store.local_now().date().isoformat() + "T12:00", order["id"]))
         self.assertEqual(self.success(self.admin, "/api/stations")["operativo"]["items"], [])
-        self.assertEqual(Session(self.origin).request("/api/stations")[0], 403)
+        self.assertEqual(Session(self.origin).request("/api/stations")[0], 401)
 
     def test_catalog_prices(self):
         self.bootstrap()
@@ -568,7 +568,7 @@ class OperativoTests(unittest.TestCase):
         (assets / image).write_bytes(b"Imagen de prueba")
         route = f"/{server.OFFICE_ASSET_DIR}/{image}"
         with mock.patch.object(server, "BASE_DIR", str(private)):
-            self.assertEqual(Session(self.origin).request(route)[0], 403)
+            self.assertEqual(Session(self.origin).request(route)[0], 401)
             self.assertEqual(self.success(self.admin, route), b"Imagen de prueba")
 
     def test_workflow_and_shared_data(self):
