@@ -713,19 +713,41 @@ body:has(.office-dialog[open]) {
   }
 }
 
-/* Nancy Couture: ventana de cada estación y burbujas sobre los letreros del cuarto */
-.station-summary {
+/* Nancy Couture: ventana de cada estación (pila de bloques) y burbujas sobre los letreros del cuarto */
+.station-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 10px 0 14px;
+}
+
+.station-blocks[hidden] {
+  display: none;
+}
+
+.station-summary {
+  grid-column: 1 / -1;
   padding: 6px;
   border-radius: 16px;
   background-color: var(--accent);
 }
 
-.station-summary[hidden],
-.station-stages[hidden],
-.station-total[hidden],
-.station-summary-note:empty {
-  display: none;
+.station-summary.is-half {
+  grid-column: auto;
+}
+
+@container (max-width: 520px) {
+  .station-summary.is-half {
+    grid-column: 1 / -1;
+  }
+}
+
+.station-source {
+  margin: 4px 8px 0;
+  color: var(--accent-ink);
+  font: 0.72rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-align: end;
+  opacity: 0.85;
 }
 
 .station-ribbon {
@@ -748,7 +770,7 @@ body:has(.office-dialog[open]) {
 
 .station-stages {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--stages, 4), minmax(0, 1fr));
   gap: 4px;
   font-size: 0.76rem;
   text-align: center;
@@ -771,6 +793,16 @@ body:has(.office-dialog[open]) {
   background-color: var(--primary-background);
 }
 
+.station-stage.is-done .station-slot {
+  border-color: var(--highlights);
+  background-color: var(--highlights);
+  color: var(--office-gold-ink);
+}
+
+.station-stage.is-done .station-slot strong {
+  background-color: var(--text-and-accents);
+}
+
 .station-slot strong {
   position: absolute;
   top: -6px;
@@ -781,6 +813,10 @@ body:has(.office-dialog[open]) {
   background-color: var(--alert);
   color: var(--primary-background);
   font-size: 0.78rem;
+}
+
+.station-ribbon .station-icon {
+  margin-inline-end: 8px;
 }
 
 .station-icon {
@@ -846,6 +882,59 @@ body:has(.office-dialog[open]) {
   font: 700 0.85rem/1.2 system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
+}
+
+.station-go.is-quiet {
+  border-color: var(--text-and-accents);
+  border-bottom-color: var(--highlights);
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+}
+
+.station-amount {
+  flex: none;
+  margin-inline-start: auto;
+  font: 700 0.85rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--office-gold-ink);
+}
+
+/* Próximas oleadas: entregas por día, como barras de vida */
+.station-bars {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: 10px;
+  height: 92px;
+  padding: 0 4px;
+}
+
+.station-bar {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  text-align: center;
+}
+
+.station-bar span {
+  align-self: end;
+  height: calc(var(--size) * 100%);
+  min-height: 6px;
+  border: 2px solid var(--office-gold-ink);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  background-color: var(--highlights);
+}
+
+.station-bar.is-peak span {
+  background-color: var(--alert);
+}
+
+.station-bar small {
+  padding-top: 3px;
+  border-top: 2px solid var(--office-gold-ink);
+  font: 700 0.72rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.04em;
 }
 
 .station-go:hover {

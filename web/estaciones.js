@@ -1,25 +1,30 @@
 // Nancy Couture: burbujas sobre los letreros del cuarto y ventana de cada estación.
+// La ventana es una pila de bloques de juego (listón dorado + cuerpo) armados con textContent.
 (() => {
   const PENDING = new Set(["Proyectos Pendientes", "Cosas por Modificar"]);
   const STAGES = [["pending", "Recibido", "box"], ["work", "Costura", "scissors"],
     ["ironing", "Plancha", "shirt"], ["review", "Revisión", "eye"]];
+  const STAGE_NAMES = { pending: "Recibido", work: "Costura", ironing: "Plancha", review: "Revisión", ready: "Listo" };
+  const WEEKDAYS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+  const WEEKDAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   const ICONS = {
     box: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
     scissors: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 19 19M8.6 15.4 19 5"/>',
     shirt: '<path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3c0 3-6 3-6 0z"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
     coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.5-.6-3-1.6M12 5.5v2M12 16.5v2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
     calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
-    megaphone: '<path d="M4 10v4h3l9 5V5l-9 5zM19 9.5a4 4 0 0 1 0 5"/>'
+    megaphone: '<path d="M4 10v4h3l9 5V5l-9 5zM19 9.5a4 4 0 0 1 0 5"/>',
+    chest: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 12h18M10 12v3h4v-3M7 7a5 5 0 0 1 10 0"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    scroll: '<path d="M7 4h11v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h12M7 4a2 2 0 0 0-2 2v10M10 8h5M10 12h5"/>'
   };
   const panel = document.getElementById("station-summary-panel");
   if (!panel) return;
-  const ribbonEl = panel.querySelector(".station-ribbon");
-  const stagesEl = panel.querySelector(".station-stages");
-  const listEl = panel.querySelector(".station-summary-list");
-  const totalEl = panel.querySelector(".station-total");
-  const noteEl = panel.querySelector(".station-summary-note");
   let orders;
   let loadedAt = 0;
   let loading = null;
@@ -41,6 +46,8 @@
   const plural = (n, one, many) => (n === 1 ? one : many);
   const money = (minor) => new Intl.NumberFormat("es-MX",
     { style: "currency", currency: "MXN", minimumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100);
+  const clock = (ms) => new Date(ms).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+  const localDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -63,14 +70,12 @@
     const today = new Date();
     const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
     const open = (name) => (state?.departments?.[name]?.cards ?? []).filter((card) => PENDING.has(card.swimlane));
-    const due = open("Propuestas").filter((card) => card.due_date).map((card) => {
-      const [y, m, d] = card.due_date.split("-").map(Number);
-      return { card, date: new Date(y, m - 1, d) };
-    }).filter((entry) => entry.date <= limit).sort((a, b) => a.date - b.date);
+    const due = open("Propuestas").filter((card) => card.due_date).map((card) => ({ card, date: localDate(card.due_date) }))
+      .filter((entry) => entry.date <= limit).sort((a, b) => a.date - b.date);
     return { due: due.map((entry) => entry.card), marketing: open("Marketing").length };
   }
 
-  function adminView(state) {
+  function missionsBlock(state) {
     const { due, marketing } = pendingWork(state);
     const items = due.slice(0, 5).map((card) => {
       const { label, soon } = describeDueDate(card.due_date);
@@ -88,31 +93,71 @@
     const more = due.length - 5;
     return {
       ribbon: "Misiones de la semana",
+      icon: "scroll",
       items,
       empty: "Ninguna propuesta vence esta semana.",
-      note: more > 0 ? `Y ${more} ${plural(more, "propuesta más", "propuestas más")} en el tablero.` : ""
+      note: more > 0 ? `Y ${more} ${plural(more, "propuesta más", "propuestas más")} en el tablero.` : "",
+      source: "tableros · captura en PC"
     };
   }
 
-  function workshopView(block) {
+  function adminView(state) {
+    return [missionsBlock(state)];
+  }
+
+  const ncSource = () => `Base NC · leída ${clock(loadedAt)}`;
+
+  function wavesBlock(days) {
+    if (!days?.length) return null;
+    const top = Math.max(...days.map((d) => d.count), 1);
+    const [today, ...rest] = days;
+    const peak = rest.reduce((best, d) => (d.count > best.count ? d : best), { count: 0 });
+    const wave = peak.count >= 3 && peak.count > today.count;
     return {
-      ribbon: "Taller",
-      stages: STAGES.map(([key, label, name]) => [block.stages[key], label, name]),
-      items: block.items.map((item) => ({
-        title: item.summary,
-        meta: `${item.folio} · ${item.label}`,
-        urgent: item.late,
-        action: "Ver",
-        href: `/operativo/pedidos/${item.id}`
+      ribbon: "Próximas oleadas",
+      icon: "calendar",
+      bars: days.map((d, i) => ({
+        label: `${i ? WEEKDAYS[localDate(d.day).getDay()] : "HOY"} ${d.count}`,
+        size: d.count / top,
+        peak: wave && d === peak
       })),
-      empty: "Sin entregas para hoy ni atrasos.",
-      note: ""
+      note: wave ? `El ${WEEKDAY_NAMES[localDate(peak.day).getDay()]} llegan ${peak.count} entregas: adelanta trabajo hoy.`
+        : "Sin oleadas a la vista."
     };
   }
 
-  function counterView(block) {
-    return {
+  function workshopView(data) {
+    const block = data.operativo;
+    const ready = data.recepcion?.stats.ready ?? 0;
+    return [
+      {
+        ribbon: "Línea del taller",
+        icon: "scissors",
+        stages: [...STAGES.map(([key, label, name]) => ({ n: block.stages[key], label, icon: name })),
+          { n: ready, label: "Listo → Recepción", icon: "bag", done: true }]
+      },
+      {
+        ribbon: "Rescates de hoy",
+        icon: "clock",
+        items: block.items.map((item) => ({
+          title: item.summary,
+          meta: `${item.folio} · ${item.label}${item.late ? " · " + STAGE_NAMES[item.state] : ""}`,
+          urgent: item.late,
+          action: "Ver",
+          href: `/operativo/pedidos/${item.id}`
+        })),
+        empty: "Sin entregas para hoy ni atrasos.",
+        source: ncSource()
+      },
+      wavesBlock(block.upcoming)
+    ].filter(Boolean);
+  }
+
+  function counterView(data) {
+    const block = data.recepcion;
+    return [{
       ribbon: "Mostrador",
+      icon: "coin",
       items: block.items.map((item) => {
         const ready = item.state === "ready";
         const owes = ready && item.balance_minor > 0;
@@ -126,9 +171,10 @@
         };
       }),
       empty: "Nada por atender por ahora.",
-      total: block.due_minor ? money(block.due_minor) : "",
-      note: block.more ? `Y ${block.more} ${plural(block.more, "pedido más", "pedidos más")} en NC Operativo.` : ""
-    };
+      total: block.due_minor ? { figure: money(block.due_minor), label: "por cobrar en pedidos listos" } : null,
+      note: block.more ? `Y ${block.more} ${plural(block.more, "pedido más", "pedidos más")} en NC Operativo.` : "",
+      source: ncSource()
+    }];
   }
 
   // El estado se busca al hacer clic para no editar una tarjeta atrasada.
@@ -151,7 +197,10 @@
     const title = element("span", "", item.title);
     if (item.icon) title.prepend(icon(item.icon));
     text.append(title, element("small", "", item.meta));
-    const action = element(item.href ? "a" : "button", "station-go", item.action);
+    li.append(text);
+    if (item.amount) li.append(element("span", "station-amount", item.amount));
+    if (!item.action) return li;
+    const action = element(item.href ? "a" : "button", "station-go" + (item.quiet ? " is-quiet" : ""), item.action);
     action.setAttribute("aria-label", `${item.action}: ${item.title}`);
     if (item.href) {
       action.href = item.href;
@@ -159,35 +208,78 @@
       action.type = "button";
       action.addEventListener("click", () => openFromWindow(item.proposal));
     }
-    li.append(text, action);
+    li.append(action);
     return li;
   }
 
-  function paint(view) {
-    // Se repinta solo si algo cambió, para no quitar el foco en cada refresco.
-    const key = JSON.stringify(view);
-    if (key === painted) return;
-    painted = key;
-    ribbonEl.textContent = view?.ribbon ?? "Sin datos de NC Operativo";
-    stagesEl.replaceChildren(...(view?.stages ?? []).map(([n, label, name]) => {
-      const stage = element("div", "station-stage");
+  function stagesPart(stages) {
+    const wrap = element("div", "station-stages");
+    wrap.style.setProperty("--stages", stages.length);
+    for (const stage of stages) {
+      const node = element("div", "station-stage" + (stage.done ? " is-done" : ""));
       const slot = element("span", "station-slot");
-      slot.append(icon(name), element("strong", "", String(n)));
-      stage.append(slot, element("span", "", label));
-      return stage;
-    }));
-    stagesEl.hidden = !view?.stages;
-    listEl.replaceChildren(...(view?.items ?? []).map(row));
-    if (view && !view.items.length) listEl.append(element("li", "station-summary-empty", view.empty));
-    totalEl.hidden = !view?.total;
-    const figure = element("strong", "", view?.total ?? "");
-    figure.prepend(icon("coin"));
-    totalEl.replaceChildren(figure, element("span", "", "por cobrar en pedidos listos"));
-    noteEl.textContent = view ? view.note : "Crea la cuenta administradora en NC Operativo para ver aquí los pedidos del día.";
+      slot.append(icon(stage.icon), element("strong", "", String(stage.n)));
+      node.append(slot, element("span", "", stage.label));
+      wrap.append(node);
+    }
+    return wrap;
   }
 
-  function reveal(location, view) {
-    paint(view);
+  function barsPart(bars) {
+    const wrap = element("div", "station-bars");
+    for (const bar of bars) {
+      const node = element("div", "station-bar" + (bar.peak ? " is-peak" : ""));
+      const fill = element("span");
+      fill.style.setProperty("--size", Math.max(bar.size, 0.06).toFixed(3));
+      node.append(fill, element("small", "", bar.label));
+      wrap.append(node);
+    }
+    return wrap;
+  }
+
+  function block(view) {
+    const section = element("section", "station-summary" + (view.half ? " is-half" : ""));
+    const ribbon = element("h3", "station-ribbon", view.ribbon);
+    if (view.icon) ribbon.prepend(icon(view.icon));
+    const body = element("div", "station-body");
+    if (view.stages) body.append(stagesPart(view.stages));
+    if (view.items) {
+      const list = element("ul", "station-summary-list");
+      list.append(...view.items.map(row));
+      if (!view.items.length) list.append(element("li", "station-summary-empty", view.empty));
+      body.append(list);
+    }
+    if (view.bars) body.append(barsPart(view.bars));
+    if (view.total) {
+      const total = element("p", "station-total");
+      const figure = element("strong", "", view.total.figure);
+      figure.prepend(icon("coin"));
+      total.append(figure, element("span", "", view.total.label));
+      body.append(total);
+    }
+    if (view.note) body.append(element("p", "station-summary-note", view.note));
+    section.append(ribbon, body);
+    if (view.source) {
+      const source = element("p", "station-source", "fuente: ");
+      source.append(element("b", "", view.source));
+      section.append(source);
+    }
+    return section;
+  }
+
+  function paint(views) {
+    // Se repinta solo si algo cambió, para no quitar el foco en cada refresco.
+    const key = JSON.stringify(views);
+    if (key === painted) return;
+    painted = key;
+    panel.replaceChildren(...(views ?? [{
+      ribbon: "Sin datos de NC Operativo",
+      note: "Crea la cuenta administradora en NC Operativo para ver aquí los pedidos del día."
+    }]).map(block));
+  }
+
+  function reveal(location, views) {
+    paint(views);
     panel.dataset.location = location;
     panel.hidden = false;
   }
@@ -202,8 +294,8 @@
     if (panel.dataset.location !== location) panel.hidden = true;
     const data = await loadOrders();
     if (current?.location !== location) return;
-    const block = data?.[location === "taller" ? "operativo" : "recepcion"];
-    reveal(location, block ? (location === "taller" ? workshopView(block) : counterView(block)) : null);
+    if (!data) return reveal(location, null);
+    reveal(location, location === "taller" ? workshopView(data) : counterView(data));
   }
 
   function setBubble(location, name, text, hint = "") {

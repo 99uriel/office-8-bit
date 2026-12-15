@@ -109,6 +109,9 @@ class OperativoTests(unittest.TestCase):
         self.assertNotIn("Secreta", json.dumps(summary))
         self.assertEqual(summary["operativo"]["stages"], {"pending": 1, "work": 0, "ironing": 0, "review": 0})
         self.assertEqual(summary["recepcion"]["due_minor"], 0)
+        upcoming = summary["operativo"]["upcoming"]
+        self.assertEqual([d["day"] for d in upcoming][:2], [store.local_now().date().isoformat(), tomorrow.date().isoformat()])
+        self.assertEqual([d["count"] for d in upcoming], [0, 1, 0, 0, 0])
         past = store.utc_stamp(datetime.now(store.UTC) - timedelta(days=1))
         with store.database(write=True) as db:
             db.execute("UPDATE orders SET due_at=?, due_local=? WHERE id=?",
