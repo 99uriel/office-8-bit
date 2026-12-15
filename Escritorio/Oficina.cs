@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Net;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -62,20 +63,25 @@ internal sealed class OficinaNancyCouture : Form
             var entorno = await CoreWebView2Environment.CreateAsync(null, datosWeb);
             if (IsDisposed) return;
 
-            servidor = IniciarServidor(proyecto);
-            servidor.BeginErrorReadLine();
-            var direccion = servidor.StandardOutput.ReadLineAsync();
-            if (await Task.WhenAny(direccion, Task.Delay(10000)) != direccion)
-            {
-                throw new TimeoutException("El servidor local tardó demasiado en arrancar.");
-            }
+            // Si el servidor del celular está encendido, la oficina usa ese mismo proceso.
+            Uri mapa = await OficinaCompartida();
             if (IsDisposed) return;
-
-            Uri mapa;
-            if (!Uri.TryCreate(await direccion, UriKind.Absolute, out mapa) ||
-                mapa.Scheme != "http" || mapa.Host != "127.0.0.1")
+            if (mapa == null)
             {
-                throw new InvalidOperationException("El servidor local no devolvió la dirección del mapa.");
+                servidor = IniciarServidor(proyecto);
+                servidor.BeginErrorReadLine();
+                var direccion = servidor.StandardOutput.ReadLineAsync();
+                if (await Task.WhenAny(direccion, Task.Delay(10000)) != direccion)
+                {
+                    throw new TimeoutException("El servidor local tardó demasiado en arrancar.");
+                }
+                if (IsDisposed) return;
+
+                if (!Uri.TryCreate(await direccion, UriKind.Absolute, out mapa) ||
+                    mapa.Scheme != "http" || mapa.Host != "127.0.0.1")
+                {
+                    throw new InvalidOperationException("El servidor local no devolvió la dirección del mapa.");
+                }
             }
 
             await webView.EnsureCoreWebView2Async(entorno);
@@ -157,11 +163,45 @@ internal sealed class OficinaNancyCouture : Form
         }
     }
 
+    private static readonly Uri OficinaFija = new Uri("http://127.0.0.1:8080/");
+
+    // El servidor del celular también atiende 127.0.0.1:8080; se reconoce por el manifiesto de NC Operativo.
+    private static async Task<Uri> OficinaCompartida()
+    {
+        try
+        {
+            var peticion = (HttpWebRequest)WebRequest.Create(new Uri(OficinaFija, "operativo/manifest.webmanifest"));
+            peticion.Proxy = null;
+            var respuesta = peticion.GetResponseAsync();
+            if (await Task.WhenAny(respuesta, Task.Delay(3000)) != respuesta)
+            {
+                peticion.Abort();
+                return null;
+            }
+            using (var contestacion = (HttpWebResponse)await respuesta)
+            using (var lector = new StreamReader(contestacion.GetResponseStream()))
+            {
+                return (await lector.ReadToEndAsync()).Contains("Nancy Couture") ? OficinaFija : null;
+            }
+        }
+        catch (WebException)
+        {
+            return null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
     private static Process IniciarServidor(string proyecto)
     {
+        // En Windows 11 «python.exe» puede ser el atajo de la Microsoft Store: primero la instalación de Python.
+        var instalado = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Python", "bin", "python.exe");
         var configuracion = new ProcessStartInfo
         {
-            FileName = "python.exe",
+            FileName = File.Exists(instalado) ? instalado : "python.exe",
             Arguments = "-u -B server.py --desktop",
             WorkingDirectory = proyecto,
             UseShellExecute = false,

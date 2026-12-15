@@ -282,6 +282,19 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(self.admin.request(since(bad))[0], 400)
         self.assertEqual(self.admin.request(since(before) + "&state=pending")[0], 400)
 
+    def test_la_oficina_de_la_pc_usa_el_proceso_del_servidor_del_celular(self):
+        self.enterContext(mock.patch("builtins.print"))
+        local = server.open_local_office(None, port=0)
+        self.addCleanup(local.server_close)
+        self.addCleanup(local.shutdown)
+        office = Session(f"http://127.0.0.1:{local.server_port}")
+        status, manifest = office.request("/operativo/manifest.webmanifest")
+        self.assertEqual(status, 200)
+        self.assertIn("Nancy Couture", manifest.decode("utf-8"))  # la app de Windows lo reconoce por esto
+        self.assertEqual(office.request("/api/operativo/me")[0], 200)
+        # Con el puerto tomado no abre otro encima: la app de Windows arranca su propio servidor.
+        self.assertIsNone(server.open_local_office(None, port=local.server_port))
+
     def test_dos_servidores_leen_mientras_otro_escribe(self):
         # La app de Windows y el servidor del celular abren la misma base.
         self.bootstrap()

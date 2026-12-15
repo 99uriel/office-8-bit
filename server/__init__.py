@@ -3,6 +3,7 @@ import json
 import ipaddress
 import os
 import re
+import socket
 import sqlite3
 import ssl
 import sys
@@ -529,6 +530,31 @@ def google_connection(details, provider):
     return result
 
 
+class LocalOfficeServer(ThreadingHTTPServer):
+    """Oficina de la PC dentro del servidor del celular: así hay un solo proceso con la base abierta."""
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            # En Windows, sin esto otro programa podría escuchar en el mismo puerto.
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def open_local_office(demo_db_path, port=PORT):
+    """127.0.0.1:8080 para la app de Windows; si el puerto está ocupado, la app abre su propio servidor."""
+    try:
+        local = LocalOfficeServer(("127.0.0.1", port), CoutureHandler)
+    except OSError:
+        print(f"El puerto {port} está ocupado: la oficina de la PC usará su propio servidor.", flush=True)
+        return None
+    local.operativo_origin = None
+    local.demo_db_path = demo_db_path
+    Thread(target=local.serve_forever, kwargs={"poll_interval": 0.1}, daemon=True).start()
+    print(f"Oficina de la PC disponible en http://127.0.0.1:{local.server_port}", flush=True)
+    return local
+
+
 def keep_bridge_alive(stop):
     """El servidor del celular anota cada minuto que sigue encendido; la oficina lo muestra en Inicio."""
     while True:
@@ -617,12 +643,17 @@ def main():
         stop_backup = Event()
         backup_thread = Thread(target=keep_daily_backup, args=(stop_backup,), daemon=True)
         backup_thread.start()
+        local = None
         if tls:
             Thread(target=keep_bridge_alive, args=(stop_backup,), daemon=True).start()
+            local = open_local_office(server.demo_db_path)
         try:
             server.serve_forever(poll_interval=0.1)
         except KeyboardInterrupt:
             pass
         finally:
+            if local:
+                local.shutdown()
+                local.server_close()
             stop_backup.set()
             backup_thread.join(timeout=8)  # La ventana de Windows espera 12 s antes de forzar el cierre.
