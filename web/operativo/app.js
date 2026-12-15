@@ -536,7 +536,8 @@ screen.addEventListener("submit",event=>{
     },
   };
   if (tasks[action]) {
-    if (action==="cancel" && !window.confirm("¿Confirmar la cancelación de este pedido?")) return;
+    const paid=state.data?.paid_minor||0, refund=paid?`\n\nEste pedido tiene ${view.money(paid)} cobrados. Cancelar no devuelve el dinero: si se lo regresas a la clienta, revierte también el cobro.`:"";
+    if (action==="cancel" && !window.confirm("¿Confirmar la cancelación de este pedido?"+refund)) return;
     if (action==="reverse" && !window.confirm("¿Confirmar la reversión de este cobro?")) return;
     if (action==="reverse-expense" && !window.confirm("¿Confirmar la anulación de este gasto?")) return;
     save(tasks[action],event.submitter);
