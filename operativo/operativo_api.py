@@ -166,8 +166,30 @@ def stations_summary(handler=None):
         actor = store.lookup_session(db, read_cookie(handler)) if handler else None
         if actor:
             result["recepcion"].update(counter_extras(db, actor))
+            if cash_control.is_admin(actor):
+                result["admin"] = admin_summary(db, actor)
     result["bridge"] = read_bridge()  # la oficina muestra la señal del celular sobre el mapa
     return result
+
+
+def admin_summary(db, actor):
+    """Administración: caja del mes contra su meta, eventos y escudos (respaldos). Solo administración."""
+    today = store.local_now().date()
+    start = today.replace(day=1)
+    report = finance.summary(db, actor, start, today)
+    budget = report["budget"] or {}
+    planned = budget.get("configured", False)
+    expenses_budget = budget["cash_expenses_minor"] + sum(budget["book_categories"].values()) if planned else None
+    next_month = (start + timedelta(days=32)).replace(day=1)
+    owing = store.one(db, f"""SELECT COUNT(DISTINCT o.client_id) AS n FROM orders o
+        WHERE o.state<>'cancelled' AND ({stations.BALANCE})>0""")["n"]
+    return {"month": start.isoformat()[:7], "days_left": (next_month - today).days - 1,
+            "received_minor": report["received_minor"],
+            "expenses_minor": report["confirmed_expenses_minor"] + report["book_expenses_minor"],
+            "net_minor": report["net_recorded_minor"], "sales_minor": report["sales_minor"],
+            "sales_goal_minor": budget["sales_minor"] if planned else None, "expenses_budget_minor": expenses_budget,
+            "balance_minor": report["balance_minor"], "owing_clients": owing,
+            "events": home_alerts(db, actor), "backup": store.latest_backup(), "second_copy": backups.external_status()}
 
 
 def counter_extras(db, actor):

@@ -100,7 +100,7 @@ La oficina se dibuja en 3D en tiempo real: al acercar no se pixela, el día y la
 | --- | --- |
 | Recepción | **Mostrador**: misiones con los pedidos listos por cobrar o entregar, el **Cofre del día** (cobros de hoy y estado del corte de caja) y los **Mensajeros** (avisos de WhatsApp pendientes). **Seguimiento comercial** abre los cuatro carriles de Ventas (CRM). |
 | Operativo | Los pedidos del taller: etapas, atrasados y entregas de hoy. En Nancy Couture no muestra tarjetas; en LAFRA, el carril Infraestructura Actual de cada departamento. |
-| Administración | Los cuatro carriles de Marketing o Propuestas, según el departamento seleccionado. |
+| Administración | **Resumen**: la meta del mes (caja = cobrado − gastos, contra la meta del presupuesto de NC Operativo), lo vendido y lo que falta cobrar, las misiones de la semana (propuestas que vencen y tareas de Marketing), los eventos (corte pendiente, efectivo fuera del corte, presupuesto por agotarse) y los escudos (respaldo de hoy y segunda copia). **Propuestas** y **Marketing** abren sus tableros; **Infraestructura** reúne el carril Infraestructura Actual de los tres departamentos. |
 
 En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propuestas. Los puestos de herrería y soldadura a la izquierda abren **Operativo**. La mesa de planos abajo a la derecha abre **CRM y cartera de clientes**, donde se pueden guardar el nombre, teléfono, correo y notas de seguimiento de cada ficha.
 

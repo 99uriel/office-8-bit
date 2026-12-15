@@ -6,6 +6,8 @@
     ["ironing", "Plancha", "shirt"], ["review", "Revisión", "eye"]];
   const STAGE_NAMES = { pending: "Recibido", work: "Costura", ironing: "Plancha", review: "Revisión", ready: "Listo" };
   const WEEKDAYS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+  const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+    "octubre", "noviembre", "diciembre"];
   const WEEKDAY_NAMES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
   const ICONS = {
     box: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>',
@@ -103,8 +105,70 @@
     };
   }
 
-  function adminView(state) {
-    return [missionsBlock(state)];
+  // Meta del mes: la caja (cobrado − gastos) contra la meta del presupuesto (ventas − gastos presupuestados).
+  function cashGoal(admin) {
+    if (admin.sales_goal_minor == null || admin.expenses_budget_minor == null) return null;
+    const goal = admin.sales_goal_minor - admin.expenses_budget_minor;
+    return goal > 0 ? goal : null;
+  }
+
+  function metaBlock(admin, day) {
+    const goal = cashGoal(admin);
+    const meters = [{ value: admin.net_minor, goal, detail: "caja del mes: cobrado − gastos", big: true }];
+    if (admin.expenses_budget_minor) {
+      meters.push({ value: admin.expenses_minor, goal: admin.expenses_budget_minor, detail: "gastos del mes", alert: true });
+    }
+    const left = goal ? goal - admin.net_minor : 0;
+    const date = localDate(day);
+    return {
+      ribbon: `Meta de ${MONTHS[Number(admin.month.slice(5)) - 1]}`,
+      icon: "coin",
+      meters,
+      tiles: [
+        { icon: "coin", figure: money(admin.balance_minor),
+          label: `por cobrar · ${admin.owing_clients} ${plural(admin.owing_clients, "clienta", "clientas")}` },
+        { icon: "bag", figure: money(admin.sales_minor), label: "vendido del mes" }
+      ],
+      note: !goal ? "Guarda el presupuesto del mes en NC Operativo → Finanzas para tener meta."
+        : left > 0 ? `Faltan ${money(left)} en ${admin.days_left} ${plural(admin.days_left, "día", "días")}.` : "¡Meta de caja cumplida!",
+      source: `Base NC · PC y celular · al ${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}, leída ${clock(loadedAt)}`
+    };
+  }
+
+  function shields(admin, day) {
+    const week = localDate(day);
+    week.setDate(week.getDate() - 7);
+    const copy = admin.second_copy;
+    return [
+      admin.backup === day ? { ok: true, text: "Respaldo de hoy" }
+        : { text: admin.backup ? `Último respaldo: ${admin.backup}` : "Todavía no hay respaldo" },
+      copy === null ? { text: "Segunda copia sin carpeta" }
+        : copy === "" ? { text: "Segunda copia: no se encuentra la carpeta" }
+          : { ok: localDate(copy) >= week, text: `Segunda copia del ${copy}` }
+    ];
+  }
+
+  function eventsBlock(admin, day) {
+    const items = admin.events.map((event) => {
+      if (event.kind === "late") {
+        const [, m, d] = event.day.split("-");
+        return { title: "Efectivo fuera del corte", meta: `${d}/${m} · ${money(event.amount_minor)}`, urgent: true,
+          action: "Ver", quiet: true, href: `/operativo/ventas?date=${event.day}` };
+      }
+      if (event.kind === "budget") {
+        return { title: event.text.replace(/ (de )?su presupuesto del mes\.$/, ""),
+          meta: `del presupuesto · ${money(event.actual_minor)} de ${money(event.planned_minor)}`,
+          action: "Ver", quiet: true, href: "/operativo/finanzas" };
+      }
+      return { title: "Falta el corte de hoy", meta: "ya pasaron las 6:30 p. m.", urgent: true, action: "Ver", quiet: true, href: "/operativo/ventas" };
+    });
+    return { ribbon: "Eventos", icon: "bolt", half: true, items, empty: "Sin eventos: todo en orden.", lines: shields(admin, day) };
+  }
+
+  function adminView(state, data) {
+    const missions = missionsBlock(state);
+    if (!data?.admin) return [missions];
+    return [metaBlock(data.admin, data.day), { ...missions, half: true }, eventsBlock(data.admin, data.day)];
   }
 
   // Señal del celular: el servidor HTTPS del celular anota cuándo sigue encendido y cuándo lo
@@ -277,16 +341,21 @@
   }
 
   // El estado se busca al hacer clic para no editar una tarjeta atrasada.
+  // Abre la pestaña de un departamento (Propuestas o Marketing) de Administración.
+  function openTab(dept) {
+    selectStationView(STATIONS.estudio.views.findIndex((view) => view.departments?.join() === dept));
+  }
+
   function openFromWindow(proposal) {
     if (!proposal) {
-      selectDepartment("Marketing");
+      openTab("Marketing");
       document.querySelector('[data-marketing-view="work"]')?.click();
       document.getElementById("station-work")?.scrollIntoView({ block: "nearest" });
       return;
     }
     const card = current?.state?.departments?.Propuestas?.cards.find((entry) => entry.id === proposal);
     if (!card) return;
-    selectDepartment("Propuestas");
+    openTab("Propuestas");
     openModal(card);
   }
 
@@ -336,12 +405,56 @@
     return wrap;
   }
 
+  function metersPart(meters) {
+    const wrap = element("div", "station-meters");
+    for (const meter of meters) {
+      const node = element("div", "station-meter" + (meter.big ? " is-big" : "") + (meter.alert ? " is-alert" : ""));
+      if (meter.goal) {
+        const bar = element("span", "meter-bar");
+        const fill = element("i");
+        fill.style.setProperty("--fill", Math.min(Math.max(meter.value / meter.goal, 0), 1).toFixed(3));
+        bar.append(fill);
+        node.append(bar);
+      }
+      const legend = element("div", "meter-legend");
+      legend.append(element("strong", "", money(meter.value) + (meter.goal ? " / " + money(meter.goal) : "")),
+        element("small", "", meter.detail));
+      node.append(legend);
+      wrap.append(node);
+    }
+    return wrap;
+  }
+
+  function tilesPart(tiles) {
+    const wrap = element("div", "station-tiles");
+    for (const tile of tiles) {
+      const node = element("div", "station-tile");
+      const text = element("div");
+      text.append(element("strong", "", tile.figure), element("small", "", tile.label));
+      node.append(icon(tile.icon), text);
+      wrap.append(node);
+    }
+    return wrap;
+  }
+
+  function linesPart(lines) {
+    const list = element("ul", "station-lines");
+    for (const line of lines) {
+      const item = element("li", line.ok ? "" : "is-warn", line.text);
+      item.prepend(icon("shield"));
+      list.append(item);
+    }
+    return list;
+  }
+
   function block(view) {
     const section = element("section", "station-summary" + (view.half ? " is-half" : ""));
     const ribbon = element("h3", "station-ribbon", view.ribbon);
     if (view.icon) ribbon.prepend(icon(view.icon));
     const body = element("div", "station-body");
     if (view.stages) body.append(stagesPart(view.stages));
+    if (view.meters) body.append(metersPart(view.meters));
+    if (view.tiles) body.append(tilesPart(view.tiles));
     if (view.items) {
       const list = element("ul", "station-summary-list");
       list.append(...view.items.map(row));
@@ -349,6 +462,7 @@
       body.append(list);
     }
     if (view.bars) body.append(barsPart(view.bars));
+    if (view.lines) body.append(linesPart(view.lines));
     if (view.total) {
       const total = element("p", "station-total");
       const figure = element("strong", "", view.total.figure);
@@ -389,14 +503,11 @@
       panel.hidden = true;
       return;
     }
-    if (location === "estudio") {
-      paintHud();
-      return reveal(location, adminView(state));
-    }
     if (panel.dataset.location !== location) panel.hidden = true;
     const data = await loadOrders();
     if (current?.location !== location) return;
     paintHud();
+    if (location === "estudio") return reveal(location, adminView(state, data));
     if (!data) return reveal(location, null);
     reveal(location, location === "taller" ? workshopView(data) : counterView(data));
   }
@@ -424,6 +535,12 @@
       const { late, in_process: inProcess } = data.operativo.stats;
       return [{ icon: "clock", label: "Atrasados", detail: late, warn: late > 0 },
         { icon: "scissors", label: "En taller", detail: inProcess }];
+    }
+    if (current.location === "estudio" && data.admin) {
+      const goal = cashGoal(data.admin);
+      const safe = shields(data.admin, data.day).filter((line) => line.ok).length;
+      return [goal && { icon: "coin", label: "Meta del mes", detail: `${Math.max(Math.round(data.admin.net_minor * 100 / goal), 0)} %` },
+        { icon: "shield", label: "Escudos", detail: `${safe} de 2`, warn: safe < 2 }].filter(Boolean);
     }
     if (current.location === "recepcion") {
       const chest = data.recepcion.chest;
@@ -473,8 +590,10 @@
 
   async function bubbles(state) {
     const due = pendingWork(state).due.length;
-    setBubble("estudio", "calendar", due ? `${due} ${plural(due, "vence", "vencen")}` : "");
     const data = await loadOrders();
+    const events = data?.admin?.events.length ?? 0;
+    setBubble("estudio", "calendar", [due && `${due} ${plural(due, "vence", "vencen")}`,
+      events && `${events} ${plural(events, "evento", "eventos")}`].filter(Boolean).join(" · "));
     const late = data?.operativo?.stats.late ?? 0;
     const owed = data?.recepcion?.due_minor ?? 0;
     if (late !== lateSeen) {

@@ -31,14 +31,21 @@ const NANCY_STATIONS = {
   },
   estudio: {
     title: "Administración",
-    summary: "Marketing y Propuestas",
+    summary: "Dinero y misiones",
     departments: ["Marketing", "Propuestas"],
-    marketing: true
+    marketing: true,
+    views: [
+      { label: "Resumen" },
+      { label: "Propuestas", departments: ["Propuestas"] },
+      { label: "Marketing", departments: ["Marketing"] },
+      // El carril Infraestructura Actual de los tres tableros (antes estaba en Operativo).
+      { label: "Infraestructura", departments: ["Ventas", "Marketing", "Propuestas"], swimlane: INFRASTRUCTURE_LANE, marketing: false }
+    ]
   }
 };
 const STATIONS = {
   ...NANCY_STATIONS,
-  "lafra-estudio": { ...NANCY_STATIONS.estudio, business: "lafra", title: "Administración y Marketing" },
+  "lafra-estudio": { ...NANCY_STATIONS.estudio, business: "lafra", title: "Administración y Marketing", summary: "Marketing y Propuestas" },
   "lafra-taller": {
     title: "Operativo",
     summary: "Infraestructura Actual · Producción",

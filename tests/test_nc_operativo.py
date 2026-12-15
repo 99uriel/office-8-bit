@@ -110,6 +110,16 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual({k: summary["recepcion"]["chest"][k] for k in ("cash_minor", "transfer_minor", "status")},
                          {"cash_minor": 3000, "transfer_minor": 0, "status": "new"})
         self.assertEqual(summary["recepcion"]["messengers"]["ready"], 0)
+        admin = summary["admin"]  # Administración: caja del mes, eventos y escudos.
+        self.assertEqual((admin["received_minor"], admin["net_minor"], admin["sales_minor"]), (3000, 3000, 10000))
+        self.assertEqual((admin["balance_minor"], admin["owing_clients"]), (7000, 1))
+        self.assertIsNone(admin["sales_goal_minor"])  # Sin presupuesto no hay meta.
+        self.assertTrue({"events", "backup", "second_copy", "days_left"} <= set(admin))
+        categories = {key: 0 for key in store.EXPENSE_CATEGORIES} | {"materials": 500}
+        self.success(self.admin, "finance/budget", {"month": store.local_now().strftime("%Y-%m"), "sales_minor": 20000,
+                                                    "cash_expenses_minor": 1000, "book_categories": categories, "version": 0})
+        admin = self.success(self.admin, "/api/stations")["admin"]
+        self.assertEqual((admin["sales_goal_minor"], admin["expenses_budget_minor"]), (20000, 1500))
         self.assertNotIn("Secreta", json.dumps(summary))
         self.assertEqual(summary["operativo"]["stages"], {"pending": 1, "work": 0, "ironing": 0, "review": 0})
         self.assertEqual(summary["recepcion"]["due_minor"], 0)
