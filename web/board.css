@@ -368,6 +368,16 @@ button:focus-visible {
   border-radius: 0;
 }
 
+/* En 3D la escena llena todo su espacio: la cámara agrega calle en vez de dejar franjas vacías.
+   Las ilustraciones planas (sin 3D o subidas con el editor) conservan su proporción. */
+@media (min-width: 800px) {
+  .scene.is-3d:not(.is-3d-imagen) {
+    width: 100cqw;
+    height: 100cqh;
+    aspect-ratio: auto;
+  }
+}
+
 .scene-layer,
 .scene-image,
 .scene-hotspots {

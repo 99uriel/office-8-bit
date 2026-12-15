@@ -5,6 +5,7 @@ import { THREE, lienzo as dibujarLienzo, ponerNoche } from "./kit.js";
 const DIA = { cielo: 0xfff3df, suelo: 0x8f7f72, hemisferio: 1.45, sol: 0xfff0d2, fuerza: 2.3 };
 const NOCHE = { cielo: 0x5a6aa8, suelo: 0x221c2c, hemisferio: 0.75, sol: 0x9db2ff, fuerza: 0.55 };
 const DURACION = 900;
+const ASPECTO = 1376 / 768;
 
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -87,8 +88,11 @@ export function crearVista(contenedor, mundo) {
     camara.up.set(0, 1, 0);
     camara.lookAt(pose.objetivo);
 
-    const aspecto = ancho && alto ? ancho / alto : 1376 / 768;
-    const mitadAlto = pose.alto / 2;
+    // El encuadre de cada vista está pensado para 1376 × 768. Si el lienzo es más angosto
+    // (el panel abierto a la derecha), se conserva todo el ancho y se ve más calle arriba y abajo.
+    const aspecto = ancho && alto ? ancho / alto : ASPECTO;
+    let mitadAlto = pose.alto / 2;
+    if (aspecto < ASPECTO) mitadAlto *= ASPECTO / aspecto;
     const mitadAncho = mitadAlto * aspecto;
     // Ventana visible, en fracciones del encuadre completo (igual que el acercamiento del mapa plano).
     const { valor, pan, origen } = zoom;
