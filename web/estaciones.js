@@ -200,16 +200,22 @@
   function bridgeChips(bridge) {
     const s = signal(bridge);
     if (!s) return { chips: [], note: "" };
+    // «queue»: lo que el celular dijo tener sin subir en su último contacto (apps anteriores no lo mandan).
+    const queue = bridge.queue;
+    const waiting = queue?.pending ?? 0;
     const phone = !bridge.phone ? "sin conectar todavía"
       : s.lost ? `sin señal desde ${when(bridge.phone)} · ${ago(s.minutes)}`
-        : (s.level === 3 ? "en línea · " : "") + ago(s.minutes);
+        : (s.level === 3 ? "en línea · " : "") + ago(s.minutes) + (queue && !waiting ? " · 0 por subir" : "");
     const chips = [
       { signal: s.level, label: "Celular", detail: phone, warn: s.lost },
+      waiting && { icon: "box", label: `${waiting} ${plural(waiting, "paquete", "paquetes")}`, detail: "por subir del celular", warn: true },
+      queue?.review && { icon: "eye", label: `${queue.review} por revisar`, detail: "en el celular", warn: true },
       s.serverOn ? { icon: "bolt", label: "Servidor", detail: "encendido" }
         : { icon: "bolt", label: "Servidor", detail: "apagado" + (bridge.server ? ` desde ${when(bridge.server)}` : ""), warn: true }
-    ];
+    ].filter(Boolean);
     const note = !s.serverOn ? "Servidor apagado: el celular no puede mandar a la PC lo que capture."
-      : s.lost && bridge.phone ? `Sin señal: lo que se capturó en el celular desde ${when(bridge.phone)} puede no estar aquí todavía.` : "";
+      : s.lost && waiting ? `Sin señal: el celular tenía ${waiting} ${plural(waiting, "paquete", "paquetes")} sin subir desde ${when(bridge.phone)}.`
+        : s.lost && bridge.phone ? `Sin señal: lo que se capturó en el celular desde ${when(bridge.phone)} puede no estar aquí todavía.` : "";
     return { chips, note };
   }
 

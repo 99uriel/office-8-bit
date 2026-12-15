@@ -127,29 +127,59 @@ def bridge_file():
     return store.DB_PATH.parent / "puente-celular.json"
 
 
+QUEUE_HEADERS = {"pending": "X-NC-Pendientes", "review": "X-NC-Revisar"}
+QUEUE_LIMIT = 10000
+
+
+def _queue(value):
+    if not isinstance(value, dict):
+        return None
+    counts = {key: value.get(key) for key in QUEUE_HEADERS}
+    valid = all(type(n) is int and 0 <= n <= QUEUE_LIMIT for n in counts.values())
+    return counts if valid else None
+
+
+def phone_queue(handler):
+    """Lo que el celular dice tener sin subir («pending») y rechazado por revisar («review»).
+    None si no lo manda (versión anterior de la app) o si no son números válidos."""
+    try:
+        return _queue({key: int(handler.headers.get(name, "")) for key, name in QUEUE_HEADERS.items()})
+    except ValueError:
+        return None
+
+
 def read_bridge():
-    """Horas del servidor del celular: «server» (sigue encendido) y «phone» (último contacto remoto)."""
+    """Horas del servidor del celular: «server» (sigue encendido) y «phone» (último contacto remoto),
+    y «queue», el último conteo de envíos pendientes que mandó el celular."""
     try:
         data = json.loads(bridge_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return {key: data.get(key) if isinstance(data.get(key), str) else None for key in ("server", "phone")}
+    if not isinstance(data, dict):
+        return None
+    result = {key: data.get(key) if isinstance(data.get(key), str) else None for key in ("server", "phone")}
+    result["queue"] = _queue(data.get("queue"))
+    return result
 
 
-def note_bridge(kind):
-    """Solo lo llama el servidor HTTPS del celular; la oficina lee el archivo para avisar si el puente falla."""
+def note_bridge(kind, queue=None):
+    """Solo lo llama el servidor HTTPS del celular; la oficina lee el archivo para avisar si el puente falla.
+    Escribe a lo más una vez por minuto, salvo que el celular mande un conteo de pendientes distinto."""
     now = time.monotonic()
     with _bridge_lock:
-        if now - _bridge.get(kind + "_at", -BRIDGE_EVERY) < BRIDGE_EVERY:
-            return
         if "server" not in _bridge:
-            _bridge.update(read_bridge() or {"server": None, "phone": None})
+            _bridge.update(read_bridge() or {"server": None, "phone": None, "queue": None})
+        changed = queue is not None and queue != _bridge.get("queue")
+        if not changed and now - _bridge.get(kind + "_at", -BRIDGE_EVERY) < BRIDGE_EVERY:
+            return
         _bridge[kind + "_at"] = now
         _bridge[kind] = store.utc_stamp()
+        if queue is not None:
+            _bridge["queue"] = queue
         target = bridge_file()
         partial = target.with_name(target.name + ".tmp")
         try:
-            partial.write_text(json.dumps({key: _bridge[key] for key in ("server", "phone")}), encoding="utf-8")
+            partial.write_text(json.dumps({key: _bridge.get(key) for key in ("server", "phone", "queue")}), encoding="utf-8")
             os.replace(partial, target)
         except OSError:
             pass  # el aviso es informativo: no detiene al servidor
@@ -245,7 +275,7 @@ def route(handler, write, path, query):
                 else:
                     response = operate(db, actor, write, endpoint, data, args)
                     if not demo and getattr(handler.server, "operativo_origin", None):
-                        note_bridge("phone")
+                        note_bridge("phone", phone_queue(handler))
         if endpoint == "sales/period.xlsx":
             workbook = sales_workbook(response)
             prefix = "demo-" if demo else ""

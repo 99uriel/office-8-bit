@@ -284,6 +284,24 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(operativo_api.read_bridge()["phone"], first["phone"])
         self.assertEqual(self.success(self.admin, "home")["bridge"]["phone"], first["phone"])
         self.assertEqual(self.success(self.admin, "/api/stations")["bridge"], operativo_api.read_bridge())
+        # El celular manda cuántos envíos tiene sin subir: si cambia, se anota aunque no pase el minuto.
+        self.assertIsNone(first["queue"])
+        operativo_api.note_bridge("phone", {"pending": 2, "review": 1})
+        self.assertEqual(operativo_api.read_bridge()["queue"], {"pending": 2, "review": 1})
+        operativo_api.note_bridge("phone", {"pending": 0, "review": 1})
+        self.assertEqual(operativo_api.read_bridge()["queue"], {"pending": 0, "review": 1})
+        operativo_api.note_bridge("phone")  # Sin conteo (app anterior) se conserva el último.
+        self.assertEqual(operativo_api.read_bridge()["queue"], {"pending": 0, "review": 1})
+
+    def test_el_conteo_del_celular_solo_acepta_numeros(self):
+        def queue(**headers):
+            return operativo_api.phone_queue(mock.Mock(headers=headers))
+        self.assertEqual(queue(**{"X-NC-Pendientes": "3", "X-NC-Revisar": "0"}), {"pending": 3, "review": 0})
+        self.assertIsNone(queue())
+        self.assertIsNone(queue(**{"X-NC-Pendientes": "3"}))
+        self.assertIsNone(queue(**{"X-NC-Pendientes": "-1", "X-NC-Revisar": "0"}))
+        self.assertIsNone(queue(**{"X-NC-Pendientes": "99999", "X-NC-Revisar": "0"}))
+        self.assertIsNone(queue(**{"X-NC-Pendientes": "dos", "X-NC-Revisar": "0"}))
 
     def test_el_celular_baja_solo_los_pedidos_que_cambiaron(self):
         self.bootstrap()
