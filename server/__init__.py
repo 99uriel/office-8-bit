@@ -50,6 +50,7 @@ STATIC_FILES = {
     "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
     "/office-editor.js", "/office-theme.js", "/map-zoom.js",
     "/marketing.js", "/estaciones.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
+    "/icono.png",
     "/interior-motion.css", "/interior-motion.js",
     "/interior-nc.png", "/interior-lafra.png", "/interior-nc-limpio.png", "/interior-lafra-limpio.png",
     "/interior-sprites/personas.json",

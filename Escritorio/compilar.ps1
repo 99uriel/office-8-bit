@@ -8,6 +8,7 @@ $hashWebView2 = '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF
 $nuget = "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$versionWebView2/microsoft.web.webview2.$versionWebView2.nupkg"
 $compilador = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $fuente = Join-Path $PSScriptRoot 'Oficina.cs'
+$icono = Join-Path $PSScriptRoot 'office_8-bit.ico'
 $nombreExe = 'office_8-bit.exe'
 $archivosSdk = [ordered]@{
     'Microsoft.Web.WebView2.Core.dll' = 'lib/net462/Microsoft.Web.WebView2.Core.dll'
@@ -22,6 +23,9 @@ if (-not (Test-Path -LiteralPath $compilador -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $fuente -PathType Leaf)) {
     throw 'Oficina.cs debe estar junto a compilar.ps1.'
+}
+if (-not (Test-Path -LiteralPath $icono -PathType Leaf)) {
+    throw 'office_8-bit.ico debe estar junto a compilar.ps1.'
 }
 
 $temporal = Join-Path ([IO.Path]::GetTempPath()) ('nancy-compilar-' + [guid]::NewGuid().ToString('N'))
@@ -61,6 +65,7 @@ try {
         '/optimize+'
         '/codepage:65001'
         "/out:$exe"
+        "/win32icon:$icono"
         '/reference:System.Windows.Forms.dll'
         '/reference:System.Drawing.dll'
         "/reference:$(Join-Path $temporal 'Microsoft.Web.WebView2.Core.dll')"
