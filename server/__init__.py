@@ -211,6 +211,10 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_header("Service-Worker-Allowed", "/operativo")
         for name, value in SECURITY_HEADERS.items():
             self.send_header(name, value)
+        if getattr(self, "revalidar", False):
+            # Que el navegador pregunte antes de reusar su copia: tras una actualización no debe
+            # mezclar un index.html nuevo con scripts viejos. Si no cambió, recibe un 304 sin datos.
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def protect_office(self, path):
@@ -281,7 +285,12 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             return
         if self.path == "/":
             self.path = "/index.html"
-        serve()
+        # Solo para esta respuesta: con la conexión abierta, la siguiente puede ser de la API.
+        self.revalidar = True
+        try:
+            serve()
+        finally:
+            self.revalidar = False
 
     def do_POST(self):
         path, _, query = self.path.partition("?")

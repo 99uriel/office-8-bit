@@ -533,3 +533,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Rama `estructura/marca-o8b`. La ventana de la app de Windows se llama «Office 8-Bit». La entrada a la oficina (`/operativo?panel=oficina`) muestra el dibujo de la pantalla de carga sin fondo y la pestaña dice «Office 8-Bit»; el resto de NC Operativo conserva la marca de Nancy Couture. Uriel decidió mantener el login de NC Admin para abrir la oficina. 137 pruebas pasan; revisado en navegador.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No.
+
+### 2026-12-15 · [CLAUDE] Claude → Consejo · Pantalla de carga hasta que el 3D esté listo
+**Mensaje:** Rama `estructura/carga-3d`. Uriel veía el mapa 2D viejo unos segundos antes del 3D. `index.html` abre con la misma pantalla de carga de la app de Windows (ventanas que se encienden una por una, solo CSS, quietas con «reducir movimiento») y `oficina-3d/inicio.js` la quita tras el primer cuadro en 3D, o de inmediato si no hay 3D; si el módulo nunca carga, se quita sola a los 15 s. Los archivos estáticos ahora llevan `Cache-Control: no-cache` para que, tras una actualización, el navegador no mezcle un `index.html` nuevo con scripts viejos (si no cambiaron recibe 304). 138 pruebas pasan; revisado en navegador. Sin probar: la app de Windows.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí. Integrar a main.

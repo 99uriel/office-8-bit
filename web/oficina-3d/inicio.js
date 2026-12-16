@@ -166,6 +166,14 @@ function iniciar() {
   pedirDibujo();
 }
 
+// Quita la pantalla de carga de index.html cuando la oficina ya se ve (en 3D o con las ilustraciones).
+function quitarCarga() {
+  const carga = document.getElementById("carga-oficina");
+  if (!carga) return;
+  carga.classList.add("is-lista");
+  setTimeout(() => carga.remove(), pocoMovimiento.matches ? 0 : 400);
+}
+
 if (puedeDibujar3D()) {
   try {
     iniciar();
@@ -175,3 +183,5 @@ if (puedeDibujar3D()) {
     console.info("La oficina se queda con las ilustraciones: no se pudo dibujar en 3D.", error);
   }
 }
+// Espera un cuadro para que el primer dibujo en 3D ya esté en pantalla al quitar la carga.
+requestAnimationFrame(quitarCarga);

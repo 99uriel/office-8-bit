@@ -147,6 +147,18 @@ class StaticServingTests(unittest.TestCase):
     def status(self, path):
         return self.response(path)[0]
 
+    def test_los_archivos_de_la_pagina_se_revisan_antes_de_reusar_la_copia(self):
+        for path in ("/oficina-3d/inicio.js", "/board.css"):
+            status, headers, _ = self.response(path)
+            self.assertEqual(status, 200, path)
+            self.assertEqual(headers.get_all("Cache-Control"), ["no-cache"], path)
+            # Sin cambios, el navegador recibe un 304 y sigue pidiendo que se revise.
+            status, headers, _ = self.response(path, headers={"If-Modified-Since": headers["Last-Modified"]})
+            self.assertEqual(status, 304, path)
+            self.assertEqual(headers.get_all("Cache-Control"), ["no-cache"], path)
+        _, headers, _ = self.response("/api/office")
+        self.assertEqual(headers.get_all("Cache-Control"), ["no-store"])
+
     def test_api_office_acepta_parametros_en_la_url(self):
         status, _, body = self.response("/api/office?x=1")
         self.assertEqual(status, 200, body)

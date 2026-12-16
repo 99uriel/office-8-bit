@@ -1238,3 +1238,67 @@ button:focus-visible {
     opacity: 0.8;
   }
 }
+
+/* Pantalla de carga de la oficina: la misma de la app de Windows. Las ventanas se encienden
+   una por una, como barra de carga, hasta que la oficina en 3D está lista. */
+.carga-oficina {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #2b201b;
+  transition: opacity 0.35s ease;
+  /* Por si la oficina en 3D nunca avisa (un archivo que no cargó): no se queda tapando la página. */
+  animation: carga-salida 0.35s 15s forwards;
+}
+
+.carga-oficina.is-lista {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.carga-oficina svg {
+  width: min(448px, 90vw);
+  height: auto;
+}
+
+.carga-logo {
+  font: 700 28px Consolas, monospace;
+}
+
+.carga-lema {
+  font: 13px "Segoe UI", sans-serif;
+}
+
+.carga-ventanas rect {
+  fill: rgba(250, 199, 117, 0.16);
+  animation: 2.4s step-end infinite;
+}
+
+.carga-ventanas rect:nth-child(1) { fill: #fac775; animation: none; }
+.carga-ventanas rect:nth-child(2) { animation-name: carga-luz-2; }
+.carga-ventanas rect:nth-child(3) { animation-name: carga-luz-3; }
+.carga-ventanas rect:nth-child(4) { animation-name: carga-luz-4; }
+.carga-ventanas rect:nth-child(5) { animation-name: carga-luz-5; }
+.carga-ventanas rect:nth-child(6) { animation-name: carga-luz-6; }
+.carga-ventanas rect:nth-child(7) { animation-name: carga-luz-7; }
+.carga-ventanas rect:nth-child(8) { animation-name: carga-luz-8; }
+
+/* Cada ventana se enciende un paso (de 12) después de la anterior y todas se apagan juntas. */
+@keyframes carga-luz-2 { 8.333% { fill: #fac775; } }
+@keyframes carga-luz-3 { 16.667% { fill: #fac775; } }
+@keyframes carga-luz-4 { 25% { fill: #fac775; } }
+@keyframes carga-luz-5 { 33.333% { fill: #fac775; } }
+@keyframes carga-luz-6 { 41.667% { fill: #fac775; } }
+@keyframes carga-luz-7 { 50% { fill: #fac775; } }
+@keyframes carga-luz-8 { 58.333% { fill: #fac775; } }
+
+@keyframes carga-salida {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carga-oficina { transition: none; }
+  .carga-ventanas rect { fill: #fac775; animation: none; }
+}
