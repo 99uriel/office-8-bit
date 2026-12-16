@@ -7,6 +7,8 @@
   const panel = document.getElementById("station-crm");
   if (!panel) return;
   const API = "/api/operativo/";
+  // La app de Windows solo deja abrir esta bandeja de business.facebook.com (Oficina.cs).
+  const INBOX = "https://business.facebook.com/latest/inbox/all";
   const KINDS = {
     ready: { label: "Pedido listo", meta: "avisar que ya puede recoger" },
     balance: { label: "Saldo pendiente", meta: "recordatorio de pago" },
@@ -145,12 +147,14 @@
       });
       const data = response.ok ? await response.json() : null;
       if (data?.status !== "connected") {
-        return row("Facebook", "Conecta la página en Editar oficina para ver los mensajes sin leer.");
+        return row("Facebook", "Conecta la página en Editar oficina para contar los mensajes sin leer.",
+          [link("Bandeja", INBOX, "Abrir la bandeja de mensajes de Meta Business")]);
       }
       const unread = data.activity?.unread_messages;
       const meta = unread == null ? "No se pudieron contar los mensajes."
         : unread ? `${unread} ${unread === 1 ? "mensaje sin leer" : "mensajes sin leer"} en Messenger` : "Sin mensajes por leer";
-      return row("Facebook", meta, [link("Abrir", data.link, "Abrir la página de Facebook para contestar")], unread > 0);
+      return row("Facebook", meta, [link("Bandeja", INBOX, "Abrir la bandeja de mensajes de Meta Business"),
+        link("Página", data.link, "Abrir la página de Facebook", true)], unread > 0);
     } catch {
       return row("Facebook", "Sin conexión con Facebook.");
     }

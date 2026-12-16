@@ -155,6 +155,10 @@ internal sealed class OficinaNancyCouture : Form
             case "m.facebook.com":
             case "maps.google.com":
                 return true;
+            // Bandeja de mensajes de la página en Meta Business Suite (Recepción · Clientas).
+            case "business.facebook.com":
+                return destino.AbsolutePath == "/latest/inbox" ||
+                    destino.AbsolutePath.StartsWith("/latest/inbox/", StringComparison.Ordinal);
             case "www.google.com":
                 return destino.AbsolutePath == "/maps" ||
                     destino.AbsolutePath.StartsWith("/maps/", StringComparison.Ordinal);
