@@ -66,8 +66,9 @@ function iniciar() {
   function dibujar(ahora = performance.now()) {
     pendiente = null;
     if (!enPantalla || document.hidden) return;
-    // Con un panel abierto la escena se queda quieta: nadie la está mirando.
-    const quieta = pocoMovimiento.matches || document.querySelector("dialog[open]");
+    // Con una ventana que tapa todo (editar tarjeta, respaldos…) la escena se queda quieta: nadie la
+    // está mirando. El panel de una estación no la tapa, así que la escena sigue moviéndose.
+    const quieta = pocoMovimiento.matches || document.querySelector("dialog:modal");
     let intervalo = quieta ? Infinity : INTERVALOS[vista.vista] ?? Infinity;
     if (vista.viajando) intervalo = 0;
     if (forzar || ahora - ultimo >= intervalo) {

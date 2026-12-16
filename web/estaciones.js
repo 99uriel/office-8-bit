@@ -69,18 +69,18 @@
     return svg;
   }
 
-  // Propuestas abiertas que ya vencieron o vencen en 7 días, y tareas abiertas de Marketing.
+  // Propuestas abiertas que ya vencieron o vencen en 7 días.
   function pendingWork(state) {
     const today = new Date();
     const limit = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
     const open = (name) => (state?.departments?.[name]?.cards ?? []).filter((card) => PENDING.has(card.swimlane));
     const due = open("Propuestas").filter((card) => card.due_date).map((card) => ({ card, date: localDate(card.due_date) }))
       .filter((entry) => entry.date <= limit).sort((a, b) => a.date - b.date);
-    return { due: due.map((entry) => entry.card), marketing: open("Marketing").length };
+    return due.map((entry) => entry.card);
   }
 
   function missionsBlock(state) {
-    const { due, marketing } = pendingWork(state);
+    const due = pendingWork(state);
     const items = due.slice(0, 5).map((card) => {
       const { label, soon } = describeDueDate(card.due_date);
       return {
@@ -91,9 +91,6 @@
         proposal: card.id
       };
     });
-    if (marketing) {
-      items.push({ title: "Marketing", icon: "megaphone", meta: `${marketing} ${plural(marketing, "tarea pendiente", "tareas pendientes")}`, action: "Ver" });
-    }
     const more = due.length - 5;
     return {
       ribbon: "Misiones de la semana",
@@ -347,22 +344,12 @@
     }, chestBlock(block.chest), messengersBlock(block.messengers)].filter(Boolean);
   }
 
-  // El estado se busca al hacer clic para no editar una tarjeta atrasada.
-  // Abre la pestaña de un departamento (Propuestas o Marketing) de Administración.
-  function openTab(dept) {
-    selectStationView(STATIONS.estudio.views.findIndex((view) => view.departments?.join() === dept));
-  }
-
+  // El estado se busca al hacer clic para no editar una tarjeta atrasada. Administración ya no
+  // tiene pestaña de Propuestas: la tarjeta se abre directo y se guarda en ese departamento.
   function openFromWindow(proposal) {
-    if (!proposal) {
-      openTab("Marketing");
-      document.querySelector('[data-marketing-view="work"]')?.click();
-      document.getElementById("station-work")?.scrollIntoView({ block: "nearest" });
-      return;
-    }
-    const card = current?.state?.departments?.Propuestas?.cards.find((entry) => entry.id === proposal);
+    const card = proposal && current?.state?.departments?.Propuestas?.cards.find((entry) => entry.id === proposal);
     if (!card) return;
-    openTab("Propuestas");
+    currentDept = "Propuestas";
     openModal(card);
   }
 
@@ -596,7 +583,7 @@
   }
 
   async function bubbles(state) {
-    const due = pendingWork(state).due.length;
+    const due = pendingWork(state).length;
     const data = await loadOrders();
     const events = data?.admin?.events.length ?? 0;
     setBubble("estudio", "calendar", [due && `${due} ${plural(due, "vence", "vencen")}`,

@@ -1302,3 +1302,24 @@ button:focus-visible {
   .carga-oficina { transition: none; }
   .carga-ventanas rect { fill: #fac775; animation: none; }
 }
+
+/* En 3D no se ven las tarjetas con el nombre de cada edificio o estación: al pasar el cursor
+   se ilumina y con un clic se entra. Siguen ahí para el teclado (reaparecen al enfocarlas)
+   y para los lectores de pantalla; sus avisos y globos se siguen viendo. */
+.scene.is-3d .scene-layer:not(.usa-imagen) > .scene-pin:not(:focus-visible) {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.scene.is-3d .scene-layer:not(.usa-imagen) > .scene-pin:not(:focus-visible) :is(.pin-label, .pin-detail) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

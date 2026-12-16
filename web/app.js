@@ -34,13 +34,9 @@ const NANCY_STATIONS = {
     summary: "Dinero y misiones",
     departments: ["Marketing", "Propuestas"],
     marketing: true,
-    views: [
-      { label: "Resumen" },
-      { label: "Propuestas", departments: ["Propuestas"] },
-      { label: "Marketing", departments: ["Marketing"] },
-      // El carril Infraestructura Actual de los tres tableros (antes estaba en Operativo).
-      { label: "Infraestructura", departments: ["Ventas", "Marketing", "Propuestas"], swimlane: INFRASTRUCTURE_LANE, marketing: false }
-    ]
+    // Uriel quitó las pestañas Propuestas, Marketing e Infraestructura: solo queda el Resumen.
+    // Las propuestas de las misiones se siguen abriendo desde el Resumen (estaciones.js).
+    views: [{ label: "Resumen" }]
   }
 };
 const STATIONS = {
@@ -294,7 +290,8 @@ function openStation(location) {
     button.textContent = view.label;
     return button;
   }));
-  stationViewsEl.hidden = !views;
+  // Con una sola pestaña no hace falta la barra.
+  stationViewsEl.hidden = !views || views.length < 2;
   if (views) {
     selectStationView(0);
   } else {
