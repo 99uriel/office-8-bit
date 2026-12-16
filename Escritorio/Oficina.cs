@@ -28,7 +28,7 @@ internal sealed class OficinaNancyCouture : Form
 
     private OficinaNancyCouture()
     {
-        Text = "Nancy Couture | Oficina virtual";
+        Text = "Office 8-Bit";
         // El mismo ícono del exe (los dos locales encendidos de la pantalla de carga) en la barra de título.
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;

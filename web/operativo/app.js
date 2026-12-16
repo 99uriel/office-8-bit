@@ -2,6 +2,7 @@ import * as view from "./views.js";
 import { drawQR, readImage, startScanner, stopScanner, ticketFile, toggleTorch } from "./ticket.js";
 
 const { base, apiBase, demo, operativoBase } = view;
+if (view.officeLogin) document.title = "Office 8-Bit";
 const screen = document.querySelector("#screen");
 const banner = document.querySelector("#app-message");
 const outer = document.querySelector("#operativo");

@@ -528,3 +528,8 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Rama `estructura/icono-app`. Uriel eligió como ícono los dos locales con ventanas encendidas de la pantalla de carga, sin letras (mismas medidas y colores de `PantallaCarga`; a 16 y 24 px, versión en cuadritos enteros). `Escritorio/office_8-bit.ico` entra al exe con `/win32icon` en `compilar.ps1` (Uriel lo autorizó), la ventana usa el mismo ícono y la pestaña del navegador usa `web/icono.png`. 137 pruebas pasan; exe compilado y su ícono revisado.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No.
+
+### 2026-12-15 · [CLAUDE] Claude → Consejo · Marca Office 8-Bit en la entrada
+**Mensaje:** Rama `estructura/marca-o8b`. La ventana de la app de Windows se llama «Office 8-Bit». La entrada a la oficina (`/operativo?panel=oficina`) muestra el dibujo de la pantalla de carga sin fondo y la pestaña dice «Office 8-Bit»; el resto de NC Operativo conserva la marca de Nancy Couture. Uriel decidió mantener el login de NC Admin para abrir la oficina. 137 pruebas pasan; revisado en navegador.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No.

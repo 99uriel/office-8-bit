@@ -25,6 +25,23 @@ export const demo = pathname===demoBase || pathname?.startsWith(demoBase+"/")===
 export const base = demo ? demoBase : operativoBase;
 export const apiBase = demo ? "/api/operativo-demo/" : "/api/operativo/";
 const demoLink = `<a class="btn outline" href="${demoBase}">Modo demo</a>`;
+// La entrada a Office 8-bit (/operativo?panel=oficina) lleva la marca de la oficina, no la de Nancy Couture.
+export const officeLogin = !demo && new URLSearchParams(globalThis.location?.search ?? "").get("panel") === "oficina";
+// El dibujo de la pantalla de carga de la app de Windows (PantallaCarga en Oficina.cs), sin fondo.
+const officeLocal = (x, alto, filas, luz) => {
+  const y = 180 - alto;
+  let s = `<rect x="${x}" y="${y}" width="58" height="${alto}" fill="#4a382f"/><rect x="${x}" y="${y}" width="58" height="6" fill="#c5ac81"/>`;
+  for (let i = 0; i < filas * 2; i++) s += `<rect x="${x + 8 + i % 2 * 24}" y="${y + 14 + Math.floor(i / 2) * 20}" width="18" height="12" fill="${luz}"/>`;
+  return s;
+};
+const officeBrand = () => `<div class="brand office-brand"><svg viewBox="0 0 320 218" role="img" aria-label="Office 8-bit. Una oficina virtual para negocios reales">
+  <text x="106" y="40" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="28" fill="#2b201b">OFFICE</text>
+  <rect x="161" y="12" width="100" height="36" fill="#c5ac81"/>
+  <text x="211" y="40" text-anchor="middle" font-family="Consolas, monospace" font-weight="700" font-size="28" fill="#2b201b">8-BIT</text>
+  ${officeLocal(61, 50, 1, "#fac775")}${officeLocal(131, 72, 2, "#fac775")}${officeLocal(201, 56, 1, "#8a6f55")}
+  <rect x="47" y="180" width="226" height="4" fill="#c5ac81"/>
+  <text x="160" y="210" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="13" fill="#9a7b4f">Una oficina virtual para negocios reales</text>
+</svg></div><hr>`;
 const path = key => key ? `${base}/${key}` : base;
 const link = (title, target, icon = "", css = "dark") =>
   `<a class="btn ${css}" href="${target}" data-page>${icon ? ic(icon) : ""}${title}</a>`;
@@ -81,7 +98,7 @@ export function auth(session) {
   if (demo) return brand() + `<div class="card"><h2>Modo demo</h2><p>Practica con pedidos y clientas de ejemplo.</p>
     ${form("start-demo",submit("Comenzar práctica","scissors"))}</div>`;
   const setup = session.setup;
-  return brand("NC OPERATIVO · DESDE 1996") + `<div class="card"><h2>${setup ? "Crear cuenta administradora" : "Iniciar sesión"}</h2>${form(setup ? "setup" : "login",
+  return (officeLogin ? officeBrand() : brand("NC OPERATIVO · DESDE 1996")) + `<div class="card"><h2>${setup ? "Crear cuenta administradora" : "Iniciar sesión"}</h2>${form(setup ? "setup" : "login",
     (setup ? field("Nombre", "name", "", "required autocomplete=name maxlength=100") : "") +
     field("Usuario", "username", "", "required autocomplete=username maxlength=40") +
     field("Contraseña", "password", "", `required type=password maxlength=256 autocomplete=${setup ? "new-password minlength=12" : "current-password"}`) +
