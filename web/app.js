@@ -21,7 +21,8 @@ const NANCY_STATIONS = {
     title: "Recepción",
     summary: "Mostrador · ventas y clientes",
     departments: ["Ventas"],
-    views: [{ label: "Mostrador" }, { label: "Seguimiento comercial", departments: ["Ventas"] }]
+    // «Clientas» es el CRM del mostrador (crm.js): avisos por WhatsApp, Facebook, reseñas y buscador.
+    views: [{ label: "Mostrador" }, { label: "Clientas", crm: true }, { label: "Seguimiento comercial", departments: ["Ventas"] }]
   },
   // Operativo solo muestra pedidos del taller; sus tarjetas ya están en Recepción y Administración.
   taller: {
@@ -296,6 +297,7 @@ function openStation(location) {
     selectStationView(0);
   } else {
     delete stationDrawer.dataset.stationView;
+    window.crm?.show(false);
     showDepartments(currentStation.departments);
   }
   if (!stationDrawer.open) stationDrawer.show();
@@ -327,7 +329,8 @@ function selectStationView(index) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   }
-  stationDrawer.dataset.stationView = view.departments ? "tablero" : "juego";
+  stationDrawer.dataset.stationView = view.crm ? "crm" : view.departments ? "tablero" : "juego";
+  window.crm?.show(view.crm === true);
   currentStation = view.departments ? { ...base, ...view } : base;
   showDepartments(view.departments ?? []);
 }

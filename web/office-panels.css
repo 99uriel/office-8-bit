@@ -1098,3 +1098,28 @@ body:has(.office-dialog[open]) {
   border-top-color: var(--highlights);
   border-bottom: 0;
 }
+
+/* Recepción · Clientas (crm.js): dos botones por renglón y el buscador. */
+.crm-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.crm-search input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 2px solid var(--control-border);
+  border-radius: 999px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font: inherit;
+}
+
+.station-crm .station-go:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
