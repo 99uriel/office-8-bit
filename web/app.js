@@ -35,9 +35,9 @@ const NANCY_STATIONS = {
     summary: "Dinero y misiones",
     departments: ["Marketing", "Propuestas"],
     marketing: true,
-    // Uriel quitó las pestañas Propuestas, Marketing e Infraestructura: solo queda el Resumen.
+    // Uriel quitó Propuestas e Infraestructura; Marketing volvió por la campaña de la semana.
     // Las propuestas de las misiones se siguen abriendo desde el Resumen (estaciones.js).
-    views: [{ label: "Resumen" }]
+    views: [{ label: "Resumen" }, { label: "Marketing", departments: ["Marketing"] }]
   }
 };
 const STATIONS = {

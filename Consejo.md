@@ -569,3 +569,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Uriel decidió usar solo Claude Code para escribir la publicidad y quitar Ollama. Se quitaron la conexión a Ollama, su variable `NANCY_OLLAMA_MODEL` y sus avisos. La tarjeta 1 indica abrir Claude Code y escribir `/publicidad`. El botón de la oficina arma un texto de respaldo con la plantilla. Por orden de Uriel («no abras un PR, pásalo directo a Main»), la rama `claude/pensive-carson-2knhid` se integró a `main` sin PR, después de pasar las pruebas y Ruff en local.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** Sí. Actualizar ROCKET, aprobar el texto en la oficina y programarlo para probar.
+
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · Main local unido con GitHub y Marketing de vuelta
+**Mensaje:** main de la PC tenía 4 commits sin subir (carga 3D, oficina limpia, CRM de Recepción y bandeja de Meta). Se unieron con main de GitHub conservando los dos lados. Como Administración había quedado solo con Resumen, la campaña no se podía abrir: por orden de Uriel volvió la pestaña Marketing (Propuestas e Infraestructura siguen fuera). 165 pruebas pasan.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No.
