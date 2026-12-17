@@ -18,6 +18,7 @@ Oficina virtual de Nancy Couture para Windows: mapa de negocios, showroom, table
 ```powershell
 python server.py                               # abre http://127.0.0.1:8080
 python -m unittest discover -s tests -v        # pruebas; deben pasar antes de terminar
+python o8b.py campana cifras                   # publicidad: cifras agregadas (ver /publicidad)
 ```
 
 ## Prohibido tocar (datos e instalación local)

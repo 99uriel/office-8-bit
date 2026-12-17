@@ -5,6 +5,8 @@
   const history = byId("marketing-history");
   const historyList = byId("marketing-history-list");
   const stationWork = byId("station-work");
+  const campaign = byId("marketing-campaign");
+  const campaignButton = views.querySelector("[data-marketing-view='campaign']");
   const refreshButton = byId("marketing-refresh");
   const syncStatus = byId("marketing-sync");
   const recordDialog = byId("marketing-record-dialog");
@@ -81,10 +83,14 @@
   };
 
   function setView(next) {
-    mode = next;
+    // La campaña (tres tarjetas) por ahora solo redacta para Nancy Couture.
+    mode = next === "campaign" && scope.business !== "nancy" ? "results" : next;
+    campaignButton.hidden = scope.business !== "nancy";
     views.hidden = !active;
     dashboard.hidden = !active || mode !== "results";
-    stationWork.hidden = active && mode === "results";
+    campaign.hidden = !active || mode !== "campaign";
+    stationWork.hidden = active && mode !== "work";
+    if (active && mode === "campaign") window.marketingCampaign?.show();
     for (const button of views.querySelectorAll("[data-marketing-view]")) {
       button.setAttribute("aria-pressed", String(button.dataset.marketingView === mode));
     }

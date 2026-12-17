@@ -6,7 +6,7 @@ import re
 import sqlite3
 import threading
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
@@ -201,6 +201,61 @@ def stations_summary(handler=None):
     result["bridge"] = read_bridge()  # la oficina muestra la señal del celular sobre el mapa
     return result
 
+
+
+def office_actor_name(handler):
+    """Nombre de quien tiene abierta la oficina, para anotar quién aprobó una publicación."""
+    if not store.DB_PATH.is_file():
+        return "Administración"
+    with store.database() as db:
+        if not store.initialized(db):
+            return "Administración"
+        actor = store.lookup_session(db, read_cookie(handler))
+    return (actor or {}).get("name") or "Administración"
+
+
+def marketing_signals():
+    """Cifras agregadas para recomendar publicidad: servicios, canales, motivos y días. Nunca nombres."""
+    if not store.DB_PATH.is_file():
+        return None
+    with store.database() as db:
+        if not store.initialized(db):
+            return None
+        today = store.local_now().date()
+        start = today - timedelta(days=59)
+        current = finance.commercial_breakdown(db, start, today)
+        before = finance.commercial_breakdown(db, start - timedelta(days=60), start - timedelta(days=1))
+        names = {row["id"]: row["name"] for row in store.rows(db, "SELECT id, name FROM catalog")}
+        previous = {row["catalog_id"]: row["quantity"] for row in before if row["catalog_id"] is not None}
+        services = [{"name": names[row["catalog_id"]], "quantity": row["quantity"],
+                     "previous": previous.get(row["catalog_id"], 0)}
+                    for row in current if row["catalog_id"] in names]
+        survey = surveys.channel_report(db, start, today)
+        lower, upper = store.day_bounds(today - timedelta(days=55), today + timedelta(days=1))
+        weekdays = [0] * 7
+        zone = store.business_zone()
+        for row in store.rows(db, """SELECT created_at FROM orders
+                                     WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (lower, upper)):
+            weekdays[datetime.fromisoformat(row["created_at"]).astimezone(zone).weekday()] += 1
+    return {"services": services[:12],
+            "channels": [{"channel": row["channel"], "clients": row["clients"]} for row in survey["channels"]],
+            "reasons": [{"reason": row["reason"], "clients": row["clients"]} for row in survey["reasons"]],
+            "weekdays": weekdays}
+
+
+def mentions_client(text):
+    """True si el texto trae el nombre completo de alguna clienta registrada (se revisa en la PC)."""
+    if not store.DB_PATH.is_file():
+        return False
+    folded = " ".join(text.casefold().split())
+    with store.database() as db:
+        if not store.initialized(db):
+            return False
+        for row in store.rows(db, "SELECT name FROM clients"):
+            name = " ".join(row["name"].casefold().split())
+            if len(name) >= 5 and " " in name and name in folded:
+                return True
+    return False
 
 def admin_summary(db, actor):
     """Administración: caja del mes contra su meta, eventos y escudos (respaldos). Solo administración."""

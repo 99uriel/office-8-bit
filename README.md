@@ -164,6 +164,30 @@ Cuando una cuenta aún no devuelve métricas, usa **Registrar cifras** para capt
 
 La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Marketing/reportes.json` para LAFRA. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing usan el tablero de cada negocio.
 
+### Campaña de la semana
+
+**Campaña** (solo Nancy Couture) es una misión de tres tarjetas. La barra de arriba muestra el paso y la racha de semanas seguidas con una campaña mandada a Facebook.
+
+1. **Recomendación de publicidad.** La oficina lee las cifras de NC Operativo de los últimos 60 días: el servicio que más creció, cuántas clientas que contestaron la encuesta llegaron por Facebook, lo que más valoran y el día con menos pedidos nuevos. No usa nombres ni teléfonos. Con eso propone qué promover y el día y la hora para publicar. Claude Code escribe el texto con `/publicidad` (ver abajo). **Usar la plantilla de la oficina** arma uno de respaldo. Puedes **Editar texto** y agregar una foto JPEG o PNG de hasta 4 MB.
+2. **Aprobación.** La oficina revisa que el texto no tenga precios, descuentos, teléfonos ni el nombre completo de una clienta registrada. Para aprobar, marca que leíste el texto y, si hay foto, que es del taller. Queda anotado quién aprobó y cuándo. **Pedir cambios** regresa a la tarjeta 1.
+3. **Publicación en Facebook.** Elige el día y la hora y pulsa **Programar**, o **Publicar ahora**. Facebook guarda la publicación programada y la publica aunque la PC esté apagada. Se programa entre 10 minutos y 30 días adelante. Si Facebook no responde, revisa la página antes de reintentar para no publicar dos veces.
+
+Para publicar, el token de la Página (`NANCY_FACEBOOK_TOKEN_NANCY_COUTURE`) necesita el permiso `pages_manage_posts` y el ID de la página debe estar en **Datos del negocio**. La campaña se guarda en `Marketing/campana.json` y la foto en `Marketing/campana-fotos/`. Ambos quedan fuera de Git.
+
+#### Claude escribe la publicidad (sin costo)
+
+En Claude Code dentro de esta PC (con el plan de Claude que ya pagas, sin la API), escribe `/publicidad`. Claude lee las cifras, te propone tres textos y deja el que elijas en la tarjeta 1 con la etiqueta **Escrito por Claude**. Tú lo apruebas y lo publicas en la oficina: Claude no aprueba ni publica.
+
+Claude usa el comando `o8b`, que también puedes usar tú en una terminal, en la carpeta de la oficina:
+
+| Comando | Qué hace |
+| --- | --- |
+| `python o8b.py campana cifras` | Cifras de 60 días, sin nombres ni teléfonos, la sugerencia de la oficina y las reglas del texto. |
+| `python o8b.py campana ver` | Paso de la misión, racha y campaña abierta. |
+| `python o8b.py campana proponer --archivo texto.txt` | Deja el texto en la tarjeta 1. Acepta `--servicio` y `--cuando AAAA-MM-DDTHH:MM`, y rechaza precios, descuentos, teléfonos y nombres de clientas. |
+
+Los tres aceptan `--json`. `proponer` no cambia una campaña ya aprobada.
+
 ## Flujo de trabajo
 
 Cada departamento usa los mismos cuatro carriles visuales, en el orden de `swimlanes`.

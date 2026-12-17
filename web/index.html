@@ -186,6 +186,7 @@
               </div>
               <div class="marketing-views" id="marketing-views" role="group" aria-label="Vista de Marketing" hidden>
                 <button type="button" data-marketing-view="results" aria-pressed="true" aria-controls="marketing-dashboard">Resultados</button>
+                <button type="button" data-marketing-view="campaign" aria-pressed="false" aria-controls="marketing-campaign">Campaña</button>
                 <button type="button" data-marketing-view="work" aria-pressed="false" aria-controls="station-work">Plan de trabajo</button>
               </div>
             </div>
@@ -269,6 +270,7 @@
                 <div class="marketing-history-list" id="marketing-history-list"></div>
               </section>
             </section>
+            <section class="campaign" id="marketing-campaign" aria-labelledby="campaign-title" hidden></section>
             <div id="station-work">
               <div class="controls drawer-controls">
                 <button type="button" class="btn-primary" id="btn-new-card" disabled>+ Nueva tarjeta</button>
@@ -587,6 +589,7 @@
   <script src="app.js"></script>
   <script src="office-editor.js"></script>
   <script src="office.js"></script>
+  <script src="marketing-campana.js"></script>
   <script src="marketing.js"></script>
   <script src="estaciones.js"></script>
   <script src="crm.js"></script>
