@@ -76,37 +76,25 @@ class RecommendationTests(unittest.TestCase):
 
 
 class WriterTests(unittest.TestCase):
-    rec = {"service": "Ajuste de vestido", "angle": "quality"}
+    def test_office_button_uses_the_template(self):
+        text, writer = campaigns.write_text({"service": "ajuste de vestido", "angle": "quality"})
+        self.assertEqual(writer, "plantilla")
+        self.assertTrue(text.startswith("Ajuste de vestido"))
 
-    def test_ollama_text_is_used_and_cleaned(self):
-        text, writer = campaigns.write_text(self.rec, lambda prompt: '  "Tu vestido, a tu medida.\r\n\r\n\r\nEscríbenos."  ')
-        self.assertEqual((text, writer), ("Tu vestido, a tu medida.\n\nEscríbenos.", "ollama"))
-
-    def test_falls_back_to_template(self):
-        for reply in (None, "", "Ajuste por $150", "Con 20 % de descuento", "Llama al 81 1234 5678", "x" * 800):
-            with self.subTest(reply=reply):
-                self.assertEqual(campaigns.write_text(self.rec, lambda prompt, reply=reply: reply)[1], "plantilla")
-
-        def broken(prompt):
-            raise OSError("sin Ollama")
-        self.assertEqual(campaigns.write_text(self.rec, broken)[1], "plantilla")
-        self.assertEqual(campaigns.write_text(self.rec, None)[1], "plantilla")
-
-    def test_prompt_has_no_client_data_and_the_rules(self):
-        prompt = campaigns.writer_prompt(self.rec)
-        self.assertIn("Ajuste de vestido", prompt)
-        self.assertIn("No menciones precios", prompt)
+    def test_clean_text(self):
+        self.assertEqual(campaigns.clean_text('  "Tu vestido.\r\n\r\n\r\nEscríbenos."  '), "Tu vestido.\n\nEscríbenos.")
+        self.assertEqual(campaigns.clean_text(None), "")
 
 
 class ActionTests(unittest.TestCase):
     def test_new_campaign_keeps_photo_and_refuses_over_approved(self):
         rec = campaigns.recommend(SIGNALS, NOW)
-        created = campaigns.new_campaign(draft(photo="a" * 64 + ".jpg"), rec, GOOD_TEXT, "ollama", NOW)
+        created = campaigns.new_campaign(draft(photo="a" * 64 + ".jpg"), rec, GOOD_TEXT, "claude", NOW)
         self.assertEqual(created["photo"], "a" * 64 + ".jpg")
         self.assertEqual(created["status"], "draft")
         campaigns.validate_active(created)
         with self.assertRaises(campaigns.CampaignError) as error:
-            campaigns.new_campaign(approved(), rec, GOOD_TEXT, "ollama", NOW)
+            campaigns.new_campaign(approved(), rec, GOOD_TEXT, "claude", NOW)
         self.assertEqual(error.exception.status, 409)
 
     def test_edit_only_while_draft(self):
@@ -266,19 +254,6 @@ class FacebookPublishTests(unittest.TestCase):
     def test_photo_kind(self):
         self.assertEqual(integrations.photo_kind(b"\x89PNG\r\n\x1a\nxx")[0], "image/png")
         self.assertIsNone(integrations.photo_kind(b"<svg>"))
-
-
-class OllamaTests(unittest.TestCase):
-    def test_missing_ollama_returns_none(self):
-        with mock.patch.object(integrations.GRAPH_OPENER, "open", side_effect=OSError("apagado")):
-            self.assertIsNone(integrations.ollama_write("hola"))
-            self.assertEqual(integrations.ollama_status()["running"], False)
-
-    def test_model_name_from_environment(self):
-        with mock.patch.dict("os.environ", {"NANCY_OLLAMA_MODEL": "llama3.2:3b"}):
-            self.assertEqual(integrations.ollama_model(), "llama3.2:3b")
-        with mock.patch.dict("os.environ", {"NANCY_OLLAMA_MODEL": "../../malo; rm"}):
-            self.assertEqual(integrations.ollama_model(), integrations.OLLAMA_DEFAULT_MODEL)
 
 
 if __name__ == "__main__":

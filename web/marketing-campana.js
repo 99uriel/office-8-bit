@@ -10,10 +10,10 @@
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
     send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'
   };
-  const WRITERS = { claude: "ESCRITO POR CLAUDE", ollama: "ESCRITO POR OLLAMA", plantilla: "ESCRITO CON PLANTILLA" };
+  const WRITERS = { claude: "ESCRITO POR CLAUDE", plantilla: "ESCRITO CON PLANTILLA" };
   const HELP = [
-    ["1. Recomendación.", "La oficina lee ventas, servicios y la encuesta de NC Operativo. Claude escribe el texto con /publicidad; el botón usa Ollama si está instalado, o una plantilla."],
-    ["2. Aprobación.", "Puedes editar el texto o pedir otra idea. Al aprobar, la tarjeta 3 se desbloquea y queda registro de quién aprobó."],
+    ["1. Recomendación.", "La oficina lee ventas, servicios y la encuesta de NC Operativo. Claude escribe el texto con /publicidad en Claude Code; el botón de la oficina usa una plantilla."],
+    ["2. Aprobación.", "Puedes editar el texto o pedirle otro a Claude con /publicidad. Al aprobar, la tarjeta 3 se desbloquea y queda registro de quién aprobó."],
     ["3. Publicación.", "Eliges día y hora sugeridos (o los cambias) y Facebook la publica. Al terminar suma una semana a la racha."]
   ];
 
@@ -159,12 +159,6 @@
     return node;
   }
 
-  function writerChip() {
-    const writer = data.writer;
-    if (writer.ready) return chip(`OLLAMA LISTO · ${writer.model}`, true);
-    if (writer.running) return chip(`OLLAMA SIN EL MODELO ${writer.model} · USA PLANTILLA`, true);
-    return chip("SIN OLLAMA · USA PLANTILLA", true);
-  }
 
   function choosePhoto() {
     const input = el("input");
@@ -196,8 +190,8 @@
       body.append(hero("megaphone", "¿Qué publicamos esta semana?",
         "La oficina revisa ventas, servicios y la encuesta, y te propone qué promover."));
       if (data.mission.done && last) body.append(el("p", "campaign-note", `Misión cumplida: ya hay publicación para esta semana (${stampLabel(last.publishedAt)}).`));
-      body.append(row(writerChip()),
-        row(button(busy.startsWith("Pensando") ? busy : "Recomendar publicidad", "main", () => act("recommend", {}, "Pensando… Ollama puede tardar hasta 2 minutos"))));
+      body.append(el("p", "campaign-note", "Para que Claude escriba el texto: abre Claude Code en esta PC, en la carpeta de Office 8-Bit, y escribe /publicidad."),
+        row(button("Usar la plantilla de la oficina", "quiet", () => act("recommend", {}, "Armando la recomendación…"))));
       return node;
     }
     body.append(hero("megaphone", `Promover: ${active.service.toLowerCase()}`, "Lo que dicen tus números de los últimos 60 días"));
@@ -225,7 +219,7 @@
     if (!approved) {
       body.append(
         row(button("Editar texto", "quiet", () => { editing = true; draftText = active.text; paint(); root.querySelector("textarea")?.focus(); }),
-          button(busy.startsWith("Pensando") ? "Pensando…" : "Otra idea", "quiet", () => act("recommend", {}, "Pensando… Ollama puede tardar hasta 2 minutos"))),
+          button("Usar la plantilla", "quiet", () => act("recommend", {}, "Armando la recomendación…"))),
         row(button(active.photo ? "Cambiar foto" : "Agregar foto (opcional)", "quiet", choosePhoto),
           active.photo && button("Quitar foto", "quiet", () => act("photo", { photo: null })),
           button("Descartar", "quiet", () => { if (confirm("¿Descartar esta campaña?")) act("discard"); })));

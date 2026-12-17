@@ -1,7 +1,8 @@
 """Campaña de Marketing en tres pasos: recomendación, aprobación y publicación en Facebook.
 
-El módulo no lee archivos ni llama a internet: recibe las cifras agregadas de NC Operativo, quien
-redacta (Ollama o la plantilla) y quien publica, para que las pruebas usen versiones inventadas.
+El módulo no lee archivos ni llama a internet: recibe las cifras agregadas de NC Operativo y quien
+publica, para que las pruebas usen versiones inventadas. El texto lo escribe Claude Code en la PC
+(`/publicidad` y `python o8b.py campana proponer`) o, de respaldo, la plantilla.
 """
 
 import re
@@ -11,7 +12,6 @@ from datetime import datetime, timedelta
 
 MAX_SAFE = 2**53 - 1
 MAX_TEXT = 1500
-MAX_WRITER_TEXT = 700
 HISTORY_LIMIT = 30
 PUBLISH_HOUR = "19:00"
 MIN_SCHEDULE = timedelta(minutes=10)
@@ -28,7 +28,7 @@ MONEY = re.compile(r"\$|%|\bgratis\b|descuento|rebaja|\bpesos\b|\bmxn\b|\b\d+\s*
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 REASON_LABELS = {"proximity": "Cercanía", "price": "Precio", "quality": "Calidad", "speed": "Rapidez"}
 STATUSES = ("draft", "approved")
-WRITERS = ("ollama", "plantilla", "claude")
+WRITERS = ("plantilla", "claude")
 DEFAULT_SERVICE = "Arreglos y ajustes de ropa"
 CLOSING = "Trae tu prenda esta semana y te decimos cuándo queda lista. Escríbenos para apartar tu lugar."
 TEMPLATES = {
@@ -38,8 +38,6 @@ TEMPLATES = {
     "proximity": "Tu taller de costura de confianza, cerca de ti. {service} con el cuidado de Nancy Couture.",
     "price": "{service} con trabajo bien hecho y un trato justo. En Nancy Couture cuidamos cada detalle de tu prenda.",
 }
-ANGLE_WORDS = {"quality": "la calidad del acabado", "speed": "la rapidez", "proximity": "la cercanía",
-               "price": "el trato justo"}
 
 
 class CampaignError(ValueError):
@@ -241,28 +239,8 @@ def template_text(recommendation):
     return f"{opening}\n\n{CLOSING}"
 
 
-def writer_prompt(recommendation):
-    return (
-        "Escribe la descripción de una publicación de Facebook para Nancy Couture, un taller de arreglos y ajustes "
-        "de ropa en México.\n"
-        f"Servicio a promover: {recommendation['service']}.\n"
-        f"Lo que más valoran las clientas: {ANGLE_WORDS.get(recommendation['angle'], ANGLE_WORDS['quality'])}.\n"
-        "Reglas: español de México, tono cálido y profesional, máximo 450 caracteres, uno o dos párrafos. "
-        "Termina invitando a escribir para apartar su lugar. No menciones precios, descuentos, promociones, "
-        "cifras, fechas ni nombres de personas. No inventes servicios. Sin hashtags ni emojis. "
-        "Responde solo con el texto de la publicación."
-    )
-
-
-def write_text(recommendation, writer):
-    """Ollama redacta si está disponible; si falla o rompe las reglas, se usa la plantilla."""
-    if writer:
-        try:
-            draft = clean_text(writer(writer_prompt(recommendation)))
-        except Exception:  # Ollama es opcional: cualquier falla deja la plantilla
-            draft = ""
-        if draft and len(draft) <= MAX_WRITER_TEXT and not mentions_money(draft) and not mentions_phone(draft):
-            return draft, "ollama"
+def write_text(recommendation):
+    """Texto de respaldo del botón de la oficina; el texto bueno lo escribe Claude con /publicidad."""
     return template_text(recommendation), "plantilla"
 
 

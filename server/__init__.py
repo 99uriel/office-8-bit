@@ -36,7 +36,7 @@ from .marketing_campaigns import (
 )
 from .office_integrations import (
     MAX_PHOTO, ProviderError, facebook_page, facebook_publish, facebook_ready, google_maps_embed, google_maps_link,
-    ollama_status, ollama_write, photo_kind,
+    photo_kind,
 )
 from .office_layout import ASSET_DIGEST, BUSINESSES, MAX_OFFICE_PAYLOAD, empty_office, prepare_update, validate_office
 
@@ -536,7 +536,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
     def campaign_view(self, business, config):
         page_id = read_office()["locations"].get(business, {}).get("facebookPageId", "")
         view = dict(config, mission=mission(config, operativo_store_today()), checks=None,
-                    facebook=facebook_ready(FACEBOOK_BUSINESS[business], page_id), writer=ollama_status())
+                    facebook=facebook_ready(FACEBOOK_BUSINESS[business], page_id))
         if config["active"]:
             text = config["active"]["text"]
             view["checks"] = {"noMoney": not campaigns.mentions_money(text),
@@ -594,11 +594,11 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             if type(revision) is not int:
                 raise RequestError(400, "La revisión de la campaña no es válida.")
             now = operativo_store_now()
-            # Lo lento (Ollama puede tardar un minuto) se hace antes de apartar el archivo.
+            # Lo que lee NC Operativo o guarda la foto se hace antes de apartar el archivo.
             prepared = None
             if action == "recommend":
                 suggestion = recommend(operativo_api.marketing_signals() if business == "nancy" else None, now)
-                text, writer = write_text(suggestion, ollama_write if payload.get("writer") != "plantilla" else None)
+                text, writer = write_text(suggestion)
                 prepared = (suggestion, text, writer)
             elif action == "photo":
                 prepared = self.campaign_photo(business, payload.get("photo"))

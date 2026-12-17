@@ -1,7 +1,6 @@
 """Read-only provider integrations for the local office."""
 
 import json
-import os
 import re
 import secrets
 from concurrent.futures import ThreadPoolExecutor
@@ -413,50 +412,3 @@ def facebook_publish(business, page_id, message, photo=None, scheduled=None):
         raise ProviderError("Facebook devolvió una respuesta inesperada. Revisa la página antes de reintentar.")
     return post_id
 
-
-# --- Ollama en la misma PC (opcional, sin costo) -------------------------------------------------
-
-OLLAMA_URL = "http://127.0.0.1:11434"
-OLLAMA_DEFAULT_MODEL = "qwen2.5:3b"
-OLLAMA_TIMEOUT = 120
-OLLAMA_MODEL_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,79}")
-
-
-def ollama_model():
-    """El modelo se cambia con la variable NANCY_OLLAMA_MODEL (no es un secreto)."""
-    model = os.environ.get("NANCY_OLLAMA_MODEL", "").strip() or OLLAMA_DEFAULT_MODEL
-    return model if OLLAMA_MODEL_NAME.fullmatch(model) else OLLAMA_DEFAULT_MODEL
-
-
-def _ollama(path, body=None, timeout=2):
-    request = Request(f"{OLLAMA_URL}{path}", data=body, method="POST" if body else "GET",
-                      headers={"Content-Type": "application/json"})
-    with GRAPH_OPENER.open(request, timeout=timeout) as response:
-        payload = response.read(262145)
-    if len(payload) > 262144:
-        raise ValueError("Respuesta de Ollama demasiado grande.")
-    return json.loads(payload.decode("utf-8"))
-
-
-def ollama_status():
-    """Si Ollama contesta en esta PC y ya descargó el modelo."""
-    model = ollama_model()
-    try:
-        data = _ollama("/api/tags")
-    except (OSError, HTTPException, ValueError, RecursionError):
-        return {"ready": False, "model": model, "running": False}
-    names = {item.get("name") for item in data.get("models", []) if isinstance(item, dict)} if isinstance(data, dict) else set()
-    wanted = model if ":" in model else model + ":latest"
-    return {"ready": wanted in names, "model": model, "running": True}
-
-
-def ollama_write(prompt):
-    """Redacta con Ollama; devuelve None si no está o tarda demasiado (se usa la plantilla)."""
-    body = json.dumps({"model": ollama_model(), "prompt": prompt, "stream": False,
-                       "options": {"temperature": 0.7, "num_predict": 320}}).encode("utf-8")
-    try:
-        data = _ollama("/api/generate", body, OLLAMA_TIMEOUT)
-    except (OSError, HTTPException, ValueError, RecursionError):
-        return None
-    text = data.get("response") if isinstance(data, dict) else None
-    return text if isinstance(text, str) else None
