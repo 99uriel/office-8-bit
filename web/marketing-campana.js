@@ -10,8 +10,9 @@
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
     send: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'
   };
+  const WRITERS = { claude: "ESCRITO POR CLAUDE", ollama: "ESCRITO POR OLLAMA", plantilla: "ESCRITO CON PLANTILLA" };
   const HELP = [
-    ["1. Recomendación.", "La oficina lee ventas, servicios y la encuesta de NC Operativo, y Ollama redacta la descripción. Si Ollama no está instalado, usa una plantilla."],
+    ["1. Recomendación.", "La oficina lee ventas, servicios y la encuesta de NC Operativo. Claude escribe el texto con /publicidad; el botón usa Ollama si está instalado, o una plantilla."],
     ["2. Aprobación.", "Puedes editar el texto o pedir otra idea. Al aprobar, la tarjeta 3 se desbloquea y queda registro de quién aprobó."],
     ["3. Publicación.", "Eliges día y hora sugeridos (o los cambias) y Facebook la publica. Al terminar suma una semana a la racha."]
   ];
@@ -206,7 +207,7 @@
       item.append(el("b", "", reason.figure), el("span", "", reason.text));
       list.append(item);
     }
-    body.append(list, row(chip(active.writer === "ollama" ? "ESCRITO POR OLLAMA" : "ESCRITO CON PLANTILLA"),
+    body.append(list, row(chip(WRITERS[active.writer] ?? "ESCRITO CON PLANTILLA"),
       data.checks?.noMoney && chip("SIN PRECIOS NI DESCUENTOS", true)));
     if (editing) {
       const area = el("textarea", "campaign-draft");

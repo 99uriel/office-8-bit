@@ -28,7 +28,7 @@ MONEY = re.compile(r"\$|%|\bgratis\b|descuento|rebaja|\bpesos\b|\bmxn\b|\b\d+\s*
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 REASON_LABELS = {"proximity": "Cercanía", "price": "Precio", "quality": "Calidad", "speed": "Rapidez"}
 STATUSES = ("draft", "approved")
-WRITERS = ("ollama", "plantilla")
+WRITERS = ("ollama", "plantilla", "claude")
 DEFAULT_SERVICE = "Arreglos y ajustes de ropa"
 CLOSING = "Trae tu prenda esta semana y te decimos cuándo queda lista. Escríbenos para apartar tu lugar."
 TEMPLATES = {
@@ -296,6 +296,36 @@ def mission(config, today):
 def _require(active, status, message):
     if active is None or active["status"] != status:
         raise CampaignError(409, message)
+
+
+def check_text(text, mentions_client=lambda text: False):
+    """Las mismas reglas que la aprobación, para avisar antes de dejar un texto en la tarjeta 1."""
+    text = validate_text(text)
+    if mentions_money(text):
+        raise CampaignError(400, "El texto trae precios, descuentos, porcentajes o cifras de dinero: quítalos.")
+    if mentions_phone(text) or mentions_client(text):
+        raise CampaignError(400, "El texto menciona un teléfono o el nombre de una clienta: quítalo.")
+    return text
+
+
+def propose(current, text, recommendation, now, *, writer="claude", service=None, suggested_at=None):
+    """Deja un texto ya revisado en la tarjeta 1: crea la campaña o cambia el borrador abierto."""
+    active = current["active"]
+    if active is not None and active["status"] == "approved":
+        raise CampaignError(409, "Ya hay una publicación aprobada: publícala o pide cambios en la oficina antes.")
+    if service is not None and not _is_text(service.strip(), 120):
+        raise CampaignError(400, "El servicio debe tener entre 1 y 120 caracteres.")
+    if suggested_at is not None and not _is_local_minute(suggested_at):
+        raise CampaignError(400, "La fecha sugerida debe ir como AAAA-MM-DDTHH:MM.")
+    updated = dict(active) if active else new_campaign(current, recommendation, text, writer, now)
+    updated.update(text=text, writer=writer)
+    if service is not None:
+        updated["service"] = service.strip()
+    if suggested_at is not None:
+        updated["suggestedAt"] = suggested_at
+    result = {"revision": current["revision"] + 1, "active": updated, "history": current["history"]}
+    validate_campaigns(result)
+    return result
 
 
 def new_campaign(current, recommendation, text, writer, now):
