@@ -113,7 +113,7 @@
     return goal > 0 ? goal : null;
   }
 
-  function metaBlock(admin, day) {
+  function metaBlock(admin) {
     const goal = cashGoal(admin);
     const meters = [{ value: admin.net_minor, goal, detail: "caja del mes: cobrado − gastos", big: true }];
     if (admin.expenses_budget_minor) {
@@ -170,7 +170,7 @@
   function adminView(state, data) {
     const missions = missionsBlock(state);
     if (!data?.admin) return [missions];
-    return [metaBlock(data.admin, data.day), { ...missions, half: true }, eventsBlock(data.admin, data.day)];
+    return [metaBlock(data.admin), { ...missions, half: true }, eventsBlock(data.admin, data.day)];
   }
 
   // Señal del celular: el servidor HTTPS del celular anota cuándo sigue encendido y cuándo lo

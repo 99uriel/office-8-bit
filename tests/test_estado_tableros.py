@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -290,6 +291,15 @@ class ConfigFileTests(unittest.TestCase):
             with self.assertRaises(server.RequestError) as context:
                 server.acquire_lock(lock, timeout=0.1)
             self.assertEqual(context.exception.status, 423)
+        self.assertFalse(os.path.exists(lock))
+
+    def test_un_candado_abandonado_no_bloquea_para_siempre(self):
+        lock = str(self.folder / "estado.json.lock")
+        Path(lock).write_bytes(b"")  # el servidor se cerró a medio guardar
+        old = time.time() - config_store.STALE_LOCK - 5
+        os.utime(lock, (old, old))
+        with server.exclusive_lock(lock):
+            self.assertTrue(os.path.exists(lock))
         self.assertFalse(os.path.exists(lock))
 
     def test_exclusive_lock_no_tapa_el_error_original(self):

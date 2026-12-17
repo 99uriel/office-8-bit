@@ -198,6 +198,11 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def setup(self):
+        if isinstance(self.request, ssl.SSLSocket):
+            # El saludo TLS va aquí, en el hilo de esta conexión y con límite de tiempo. Hecho al aceptar,
+            # una conexión que no terminaba de saludar (celular sin señal) congelaba al servidor entero.
+            self.request.settimeout(10)
+            self.request.do_handshake()
         super().setup()
         self.connection.settimeout(10)
 
@@ -748,6 +753,19 @@ def keep_daily_backup(stop, every=1800):
         closing_down = stop.wait(every)
 
 
+class OfficeServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # Un saludo TLS fallido o una conexión cortada es normal con el celular: no llena el registro.
+        if isinstance(sys.exc_info()[1], (ssl.SSLError, ConnectionError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
+def use_tls(server, tls):
+    """HTTPS sin saludar al aceptar: cada conexión saluda en su propio hilo (CoutureHandler.setup)."""
+    server.socket = tls.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
+
+
 def shutdown_when_window_closes(server):
     sys.stdin.readline()
     server.shutdown()
@@ -798,11 +816,11 @@ def main():
         tls.minimum_version = ssl.TLSVersion.TLSv1_2
         tls.load_cert_chain(args.nc_cert, args.nc_clave)
     with (tempfile.TemporaryDirectory(prefix="nc-demo-") as demo_dir,
-          ThreadingHTTPServer((bind, port), CoutureHandler) as server):
+          OfficeServer((bind, port), CoutureHandler) as server):
         server.operativo_origin = args.nc_origen
         server.demo_db_path = Path(demo_dir) / "demo.sqlite3"
         if tls:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
+            use_tls(server, tls)
         url = args.nc_origen or f"http://127.0.0.1:{server.server_port}"
         if args.desktop:
             server.daemon_threads = False

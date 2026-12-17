@@ -98,11 +98,11 @@ La oficina se dibuja en 3D en tiempo real: al acercar no se pixela, el día y la
 
 | Estación | Panel de trabajo |
 | --- | --- |
-| Recepción | **Mostrador**: misiones con los pedidos listos por cobrar o entregar, el **Cofre del día** (cobros de hoy y estado del corte de caja) y los **Mensajeros** (avisos de WhatsApp pendientes). **Seguimiento comercial** abre los cuatro carriles de Ventas (CRM). |
-| Operativo | Los pedidos del taller: etapas, atrasados y entregas de hoy. En Nancy Couture no muestra tarjetas; en LAFRA, el carril Infraestructura Actual de cada departamento. |
-| Administración | **Resumen**: la meta del mes (caja = cobrado − gastos, contra la meta del presupuesto de NC Operativo), lo vendido y lo que falta cobrar, las misiones de la semana (propuestas que vencen y tareas de Marketing), los eventos (corte pendiente, efectivo fuera del corte, presupuesto por agotarse) y los escudos (respaldo de hoy y segunda copia). **Propuestas** y **Marketing** abren sus tableros; **Infraestructura** reúne el carril Infraestructura Actual de los tres departamentos. |
+| Recepción | **Mostrador**: misiones con los pedidos listos por cobrar o entregar, el **Cofre del día** (cobros de hoy y estado del corte de caja) y los **Mensajeros** (avisos de WhatsApp pendientes). **Clientas** junta a quién escribir hoy, los mensajes de Facebook, las reseñas de Google y el buscador. **Seguimiento comercial** abre los cuatro carriles de Ventas. |
+| Operativo | Los pedidos del taller: etapas, atrasados y entregas de hoy. No muestra tarjetas. |
+| Administración | **Resumen**: la meta del mes con su monto (caja = cobrado − gastos, contra ventas − gastos presupuestados en NC Operativo), lo vendido y lo que falta cobrar, las misiones de la semana (propuestas que vencen en 7 días) y los eventos (corte pendiente, efectivo fuera del corte, presupuesto por agotarse) con los escudos (respaldo de hoy y segunda copia). **Marketing** abre Resultados y Campaña. |
 
-En LAFRA, el entrepiso abre **Administración y Marketing** con acceso a Propuestas. Los puestos de herrería y soldadura a la izquierda abren **Operativo**. La mesa de planos abajo a la derecha abre **CRM y cartera de clientes**, donde se pueden guardar el nombre, teléfono, correo y notas de seguimiento de cada ficha.
+LAFRA repite esa distribución con sus propios datos, que llegarán con su app (ver [necesidades de LAFRA](docs/lafra-necesidades.md)); mientras tanto, sus bloques dicen «Pendiente de conectar». El entrepiso abre **Administración y Marketing** (Resumen, Marketing y Propuestas). Los puestos de herrería y soldadura abren **Operativo** (Taller e Infraestructura). La mesa de planos abre **CRM y cartera de clientes** (Clientes y Cartera); en Cartera se guardan el nombre, teléfono, correo y notas de cada ficha.
 
 El mapa de cada negocio cuenta las tarjetas de **Proyectos Pendientes** y **Cosas por Modificar**; el de Nancy Couture suma además los pedidos atrasados. Recepción o CRM muestra el conteo de Ventas y Administración suma los de Marketing y Propuestas. Los conteos se actualizan después de guardar, al volver a la pestaña y cada diez segundos mientras la página está visible.
 
@@ -158,11 +158,11 @@ En **Administrador de credenciales → Credenciales de Windows → Agregar una c
 
 ## Tablero de Marketing
 
-Entra a **Nancy Couture → Estudio → Marketing**. **Resultados** reúne las cifras de Facebook, del Perfil de Empresa en Google y los pendientes de Marketing. **Actualizar** consulta las cuentas configuradas. **Plan de trabajo** abre los carriles de tarjetas del departamento.
+Entra a **Nancy Couture → Administración → Marketing**. **Resultados** reúne las cifras de Facebook y del Perfil de Empresa en Google. **Actualizar** consulta las cuentas configuradas. **Campaña** es la publicidad de la semana (abajo).
 
 Cuando una cuenta aún no devuelve métricas, usa **Registrar cifras** para capturar las de un reporte de 28 días. Selecciona la plataforma y la fecha de cierre. Deja en blanco las métricas que el reporte no incluye y escribe `0` cuando la fuente confirme cero. El tablero indica si usa cifras de la cuenta o el último registro manual de esa fuente. Los avisos de actividad de Facebook requieren acceso a Meta.
 
-La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Marketing/reportes.json` para LAFRA. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing usan el tablero de cada negocio.
+La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Marketing/reportes.json` para LAFRA. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro.
 
 ### Campaña de la semana
 

@@ -64,12 +64,23 @@ def exclusive_lock(path):
                 pass
 
 
+STALE_LOCK = 60  # segundos; un guardado normal tarda milisegundos
+
+
 def acquire_lock(path, timeout=5.0):
     deadline = time.monotonic() + timeout
     while True:
         try:
             return os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR)
         except FileExistsError:
+            # Si el servidor se cerró a medio guardar (apagón, proceso detenido), su candado quedaba
+            # para siempre y ningún guardado volvía a funcionar. Uno de más de un minuto está abandonado.
+            try:
+                if time.time() - os.path.getmtime(path) > STALE_LOCK:
+                    os.remove(path)
+                    continue
+            except OSError:
+                pass  # otro lo quitó o lo está usando: se espera como siempre
             if time.monotonic() >= deadline:
                 raise RequestError(423, "El estado está bloqueado por otra actualización.")
             time.sleep(0.05)
