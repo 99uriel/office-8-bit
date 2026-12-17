@@ -1,7 +1,7 @@
 // Interior de LAFRA dentro de su edificio: el taller con la fragua a la izquierda,
 // la atención a clientes junto a la puerta y la oficina en el entrepiso de acero.
 import { THREE, mat, matTextura, repetir, caja, cilindro, esfera, grupo, lienzo, placa, letrero, brillaDeNoche, azar, fusionar } from "./kit.js";
-import { mesa, sillaOficina, sillaSimple, estante, barandalMetal, escalera, cuadro, lampara, texturaMundo } from "./muebles.js";
+import { mesa, sillaOficina, sillaSimple, laptop, estante, barandalMetal, escalera, cuadro, lampara, texturaMundo } from "./muebles.js";
 import { C, PISO, zona, texturaLadrillo } from "./mapa.js";
 import { persona, colocar, animarPersona, PIEL, martillo as martilloEnMano, soplete, papeles, chispas, resplandor } from "./personas.js";
 
@@ -221,8 +221,9 @@ export function interiorLafra() {
   const arriba = base + ENTREPISO + 0.04;
   const escritorio = grupo({ x: 2.6, z: -2.5, y: arriba });
   escritorio.add(mesa(1.8, 0.9, 0.78, 0xa06a42, { pata: 0x3a3e45 }));
-  escritorio.add(placa(1.2, 0.8, lienzo(240, 160, dibujarPlano), { y: 0.8, rx: -Math.PI / 2 }));
-  escritorio.add(esfera(0.13, 0xf2c230, { x: 0.65, y: 0.82, z: -0.15, escala: [1, 0.7, 1.1], lados: 10 }));
+  escritorio.add(placa(0.9, 0.6, lienzo(240, 160, dibujarPlano), { x: 0.2, y: 0.8, rx: -Math.PI / 2 }));
+  escritorio.add(laptop({ x: -0.6, y: 0.8, z: 0.02, ry: Math.PI }));  // la silla está atrás (−z)
+  escritorio.add(esfera(0.13, 0xf2c230, { x: 0.76, y: 0.82, z: -0.15, escala: [1, 0.7, 1.1], lados: 10 }));
   g.add(escritorio);
   g.add(sillaOficina(0x2f2f33, { x: 2.6, z: -3.3, y: arriba }));
   for (const [x, casco] of [[0.75, 0xf4f6f8], [1.3, 0xf2c230]]) {

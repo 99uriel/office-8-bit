@@ -240,7 +240,7 @@ export function interiorNancy() {
   escritorio.add(caja(1.8, 0.72, 0.08, 0x8a5a3a, { z: 0.38 }));
   escritorio.add(caja(0.08, 0.72, 0.85, 0x8a5a3a, { x: -0.86 }));
   escritorio.add(caja(0.45, 0.72, 0.85, 0x8a5a3a, { x: 0.68 }));
-  escritorio.add(laptop({ y: 0.8, z: 0.02 }));
+  escritorio.add(laptop({ y: 0.8, z: 0.02, ry: Math.PI }));  // la silla está atrás (−z): la pantalla la mira
   escritorio.add(cilindro(0.06, 0.14, 0xc99a46, { x: -0.6, y: 0.8, z: 0.1, lados: 8, borde: 0.01 }));
   escritorio.add(caja(0.2, 0.06, 0.15, 0x3a3a40, { x: 0.6, y: 0.8, z: 0.1, borde: 0.01 }));
   g.add(escritorio);

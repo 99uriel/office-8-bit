@@ -158,7 +158,6 @@ function updateState(business, state) {
   if (business !== activeBusiness) return;
 
   syncBoardControls();
-  window.marketing?.updateWork(state);
   if (stationDrawer.open && stationTrigger) window.stationSummary?.show(stationTrigger.dataset.location, state, business);
   if (stationDrawer.open && currentDept && JSON.stringify(previous?.departments[currentDept].cards) !== JSON.stringify(state.departments[currentDept].cards)) {
     renderBoard();

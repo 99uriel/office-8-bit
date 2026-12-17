@@ -49,16 +49,14 @@
     facebook: [...facebookKpis, ...audienceMetrics],
     google: [...googleDiscovery, ...googleActions]
   };
-  const pendingLanes = new Set(["Proyectos Pendientes", "Cosas por Modificar"]);
-  const workLabels = ["En uso", "Pendientes", "Por modificar", "Por añadir"];
-
   let active = false;
+  // "work" = fuera de Marketing se ve el tablero (#station-work); dentro ya no hay plan de trabajo.
   let mode = "work";
   let scope = { business: "nancy" };
   let recordSession = null;
 
   window.marketing = {
-    select(enabled, state, business = "nancy") {
+    select(enabled, _state, business = "nancy") {
       if (scope.business !== business) {
         scope = { business };
         if (recordDialog.open) recordDialog.close();
@@ -71,14 +69,10 @@
       setView(active ? "results" : "work");
       if (!active) return;
       const current = scope;
-      renderWork(state);
       renderResults();
       loadReports(current).catch(() => {
         if (current === scope && active) syncStatus.textContent = "No se pudieron leer los registros manuales.";
       });
-    },
-    updateWork(state) {
-      if (active) renderWork(state);
     }
   };
 
@@ -280,26 +274,6 @@
     renderHistory();
   }
 
-  function renderWork(state) {
-    const cards = state?.departments.Marketing.cards;
-    metric(byId("marketing-work-summary"), workLabels.map((label, index) => [
-      label, cards?.filter((card) => card.swimlane === state.swimlanes[index]).length
-    ]));
-    const pending = cards?.filter((card) => pendingLanes.has(card.swimlane)) || [];
-    const list = byId("marketing-next-actions");
-    list.replaceChildren();
-    for (const card of pending.slice(0, 5)) {
-      const item = makeElement("li", "");
-      item.append(makeElement("span", card.title), makeElement("span", card.swimlane, "marketing-task-lane"));
-      list.append(item);
-    }
-    const empty = byId("marketing-work-empty");
-    empty.hidden = pending.length > 0 && pending.length <= 5;
-    empty.textContent = !cards ? "Consultando las tarjetas…" : pending.length > 5
-      ? "Consulta el plan de trabajo para ver todos los pendientes."
-      : "Sin tarjetas pendientes en Marketing.";
-  }
-
   function reportUrl(business) {
     return business === "nancy" ? "/api/marketing" : `/api/marketing?business=${encodeURIComponent(business)}`;
   }
@@ -320,10 +294,6 @@
   views.addEventListener("click", (event) => {
     const button = event.target.closest("[data-marketing-view]");
     if (button) setView(button.dataset.marketingView);
-  });
-  byId("marketing-go-work").addEventListener("click", () => {
-    setView("work");
-    views.querySelector("[data-marketing-view='work']").focus();
   });
   byId("marketing-account-settings").addEventListener("click", () => window.office?.openBusiness(scope.business));
 

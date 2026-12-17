@@ -576,3 +576,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** main de la PC tenía 4 commits sin subir (carga 3D, oficina limpia, CRM de Recepción y bandeja de Meta). Se unieron con main de GitHub conservando los dos lados. Como Administración había quedado solo con Resumen, la campaña no se podía abrir: por orden de Uriel volvió la pestaña Marketing (Propuestas e Infraestructura siguen fuera). 165 pruebas pasan.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No.
+
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · Resultados de Marketing con el estilo de la oficina
+**Mensaje:** Pedido de Uriel. Resultados de marketing usa el mismo marco que el Resumen y la Campaña (marco de color, listón, fichas con borde dorado). Se quitó «Plan de trabajo» de Marketing y la tarjeta «Siguientes acciones». El Resumen de Administración ya no muestra la línea «fuente» y la Meta del mes dice su monto y de dónde sale (ventas − gastos presupuestados). En 3D, la laptop de Administración de Nancy Couture mira a la administradora y LAFRA tiene laptop. Revisado en una copia de ensayo, claro y oscuro.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No.

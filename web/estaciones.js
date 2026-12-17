@@ -97,8 +97,7 @@
       icon: "scroll",
       items,
       empty: "Ninguna propuesta vence esta semana.",
-      note: more > 0 ? `Y ${more} ${plural(more, "propuesta más", "propuestas más")} en el tablero.` : "",
-      source: "tableros · captura en PC"
+      note: more > 0 ? `Y ${more} ${plural(more, "propuesta más", "propuestas más")} en el tablero.` : ""
     };
   }
 
@@ -116,9 +115,9 @@
       meters.push({ value: admin.expenses_minor, goal: admin.expenses_budget_minor, detail: "gastos del mes", alert: true });
     }
     const left = goal ? goal - admin.net_minor : 0;
-    const date = localDate(day);
+    const month = MONTHS[Number(admin.month.slice(5)) - 1];
     return {
-      ribbon: `Meta de ${MONTHS[Number(admin.month.slice(5)) - 1]}`,
+      ribbon: goal ? `Meta de ${month}: ${money(goal)} de caja` : `Meta de ${month}: sin definir`,
       icon: "coin",
       meters,
       tiles: [
@@ -127,8 +126,8 @@
         { icon: "bag", figure: money(admin.sales_minor), label: "vendido del mes" }
       ],
       note: !goal ? "Guarda el presupuesto del mes en NC Operativo → Finanzas para tener meta."
-        : left > 0 ? `Faltan ${money(left)} en ${admin.days_left} ${plural(admin.days_left, "día", "días")}.` : "¡Meta de caja cumplida!",
-      source: `Base NC · PC y celular · al ${date.getDate()} ${MONTHS[date.getMonth()].slice(0, 3)}, leída ${clock(loadedAt)}`
+        : `Meta = ventas ${money(admin.sales_goal_minor)} − gastos presupuestados ${money(admin.expenses_budget_minor)}. `
+          + (left > 0 ? `Faltan ${money(left)} en ${admin.days_left} ${plural(admin.days_left, "día", "días")}.` : "¡Meta de caja cumplida!")
     };
   }
 

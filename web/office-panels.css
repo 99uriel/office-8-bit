@@ -317,22 +317,22 @@ body:has(.office-dialog[open]) {
   max-width: 100%;
   gap: 4px;
   padding: 3px;
-  border: 1px solid var(--office-border);
-  border-radius: 8px;
+  border: 2px solid var(--highlights);
+  border-radius: 999px;
   background: var(--secondary-background);
   font-family: system-ui, sans-serif;
 }
 
 .marketing-views button {
   min-height: 38px;
-  padding: 6px 13px;
+  padding: 6px 15px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 650;
+  font-weight: 800;
   cursor: pointer;
 }
 
@@ -347,8 +347,8 @@ body:has(.office-dialog[open]) {
 
 .marketing-dashboard {
   display: grid;
-  gap: 14px;
-  padding-block: 14px 8px;
+  gap: 12px;
+  margin: 10px 0 14px;
   font-family: system-ui, sans-serif;
 }
 
@@ -366,26 +366,23 @@ body:has(.office-dialog[open]) {
   justify-content: space-between;
 }
 
-.marketing-dashboard-header {
-  padding-block: 5px 15px;
-  border-bottom: 1px solid var(--office-border);
-}
-
-.marketing-dashboard-header h3,
-.marketing-card-header h4 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 600;
-  line-height: 1.22;
-}
-
+/* Mismo lenguaje que el Resumen y la Campaña: marco de color, listón dorado y fichas con borde. */
 .marketing-dashboard-header h3 {
-  font-size: clamp(1.4rem, 3.2vw, 2rem);
+  margin: 0;
+  font: 800 1.3rem/1.15 system-ui, sans-serif;
 }
 
 .marketing-business-name {
-  margin-top: 3px;
-  font-size: 0.88rem;
-  font-weight: 600;
+  margin: 0 0 2px;
+  color: var(--text-soft);
+  font: 600 0.75rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.marketing-dashboard-header > div:first-child {
+  display: flex;
+  flex-direction: column-reverse;
 }
 
 #marketing-sync {
@@ -400,7 +397,6 @@ body:has(.office-dialog[open]) {
 .marketing-feedback:empty,
 .marketing-metrics:empty,
 .marketing-comparisons:empty,
-.marketing-task-list:empty,
 .marketing-country-list:empty {
   display: none;
 }
@@ -414,51 +410,58 @@ body:has(.office-dialog[open]) {
 
 .marketing-card {
   display: grid;
-  gap: 15px;
+  gap: 6px;
   min-width: 0;
-  padding: clamp(14px, 2vw, 20px);
-  border: 1px solid var(--office-border);
-  border-radius: 9px;
-  background-color: color-mix(in srgb, var(--primary-background) 72%, var(--secondary-background));
+  padding: 6px;
+  border-radius: 16px;
+  background-color: var(--accent);
+}
+
+.marketing-card > :not(.marketing-card-header) {
+  padding: 10px;
+  border-radius: 11px;
+  background-color: var(--secondary-background);
 }
 
 .marketing-card-header {
-  align-items: baseline;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background-color: var(--highlights);
+  color: var(--office-gold-ink);
 }
 
 .marketing-card-header h4 {
-  font-size: 1.35rem;
+  margin: 0;
+  font: 700 1.05rem/1.2 system-ui, sans-serif;
 }
 
 .marketing-card-header .marketing-feedback {
-  margin-top: 5px;
+  margin-top: 2px;
+  font-size: 0.75rem;
 }
 
 .marketing-provider-status {
-  padding: 3px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: var(--secondary-background);
-  font-size: 0.75rem;
-  font-weight: 650;
-  line-height: 1.35;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--primary-background);
+  color: var(--text-and-accents);
+  font: 700 0.72rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 .marketing-provider-status:is([data-state="connected"], [data-state="manual"]) {
-  border-color: var(--highlights);
-  background: color-mix(in srgb, var(--secondary-background) 80%, var(--office-border));
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .marketing-provider-status[data-state="error"] {
-  border-color: var(--text-and-accents);
-  background: transparent;
+  background: var(--alert);
+  color: var(--primary-background);
 }
 
 .marketing-metric-group {
   display: grid;
   gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--secondary-background);
 }
 
 .marketing-history-list {
@@ -474,8 +477,11 @@ body:has(.office-dialog[open]) {
 }
 
 .marketing-metric-group h5 {
-  font-size: 0.91rem;
-  font-weight: 700;
+  margin: 0;
+  color: var(--text-soft);
+  font: 700 0.75rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
 .marketing-metrics {
@@ -490,32 +496,31 @@ body:has(.office-dialog[open]) {
 
 .marketing-metric {
   min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: var(--secondary-background);
+  padding: 7px 10px;
+  border: 2px solid var(--highlights);
+  border-radius: 11px;
+  background: var(--primary-background);
   overflow-wrap: anywhere;
 }
 
 .marketing-metric dt {
+  color: var(--text-soft);
   font-size: 0.77rem;
   line-height: 1.3;
 }
 
 .marketing-metric dd {
-  margin-top: 4px;
-  font-size: 1.31rem;
-  font-weight: 650;
+  margin: 4px 0 0;
+  font: 800 1.25rem/1.12 ui-monospace, "Cascadia Mono", Consolas, monospace;
   font-variant-numeric: tabular-nums;
-  line-height: 1.12;
 }
 
 .marketing-primary-metrics .marketing-metric dd {
-  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
 }
 
 .marketing-metric[data-state="missing"] {
-  border-color: var(--secondary-background);
+  border-style: dashed;
   background: transparent;
 }
 
@@ -548,17 +553,18 @@ body:has(.office-dialog[open]) {
   grid-column: 1 / -1;
   display: block;
   width: 100%;
-  height: 8px;
-  border-radius: 6px;
-  background: var(--secondary-background);
+  height: 14px;
+  border: 2px solid var(--highlights);
+  border-radius: 999px;
+  background: var(--primary-background);
   accent-color: var(--highlights);
 }
 
 .marketing-comparison meter::-webkit-meter-bar {
   height: 100%;
   border: 0;
-  border-radius: 6px;
-  background: var(--secondary-background);
+  border-radius: 999px;
+  background: var(--primary-background);
 }
 
 .marketing-comparison meter::-webkit-meter-optimum-value {
@@ -577,15 +583,13 @@ body:has(.office-dialog[open]) {
   font-weight: 650;
 }
 
-.marketing-country-list,
-.marketing-task-list {
+.marketing-country-list {
   display: grid;
   gap: 0;
   list-style: none;
 }
 
-.marketing-country-list li,
-.marketing-task-list li {
+.marketing-country-list li {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -595,24 +599,8 @@ body:has(.office-dialog[open]) {
   font-size: 0.84rem;
 }
 
-.marketing-country-list li:last-child,
-.marketing-task-list li:last-child {
+.marketing-country-list li:last-child {
   border-bottom: 0;
-}
-
-.marketing-plan-content {
-  display: grid;
-  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-  align-items: start;
-  gap: 14px;
-}
-
-.marketing-task-lane {
-  flex-shrink: 0;
-  max-width: 42%;
-  color: var(--text-and-accents);
-  font-size: 0.74rem;
-  text-align: end;
 }
 
 .marketing-record-dialog {
@@ -647,9 +635,7 @@ body:has(.office-dialog[open]) {
     grid-template-columns: minmax(0, 1.11fr) minmax(0, 1fr);
     grid-template-areas:
       "heading heading"
-      "facebook google"
-      "facebook plan";
-    grid-template-rows: auto auto 1fr;
+      "facebook google";
     align-items: start;
   }
 
@@ -669,27 +655,17 @@ body:has(.office-dialog[open]) {
     grid-area: google;
   }
 
-  .marketing-plan {
-    grid-area: plan;
-  }
-
   .marketing-history {
     grid-column: 1 / -1;
   }
 
-  .marketing-plan-content {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  #marketing-activity,
-  #marketing-work-summary {
+  #marketing-activity {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @container (max-width: 730px) {
-  .marketing-providers,
-  .marketing-plan-content {
+  .marketing-providers {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -701,15 +677,6 @@ body:has(.office-dialog[open]) {
 
   .marketing-buttons button {
     flex-grow: 1;
-  }
-
-  .marketing-task-list li {
-    flex-wrap: wrap;
-  }
-
-  .marketing-task-lane {
-    max-width: none;
-    text-align: start;
   }
 }
 
