@@ -544,7 +544,7 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 ---
 
 ### 2026-12-17 · [CLAUDE] Claude → Consejo · Comando o8b y /publicidad
-**Mensaje:** Uriel pidió que Claude escriba la publicidad con presupuesto $0. Se hizo como comando y no como MCP: sigue la decisión del 2026-12-09, sin dependencias. `python o8b.py campana cifras | ver | proponer` usa las mismas cifras agregadas, el mismo candado y las mismas reglas de texto que la oficina. `proponer` deja el texto en la tarjeta 1 («Escrito por Claude») y nunca aprueba ni publica. La habilidad `.claude/skills/publicidad` guía a Claude Code en ROCKET: tres opciones, Uriel elige y aprueba en la oficina. Ollama queda como respaldo opcional del botón. 192 pruebas pasan.
+**Mensaje:** Uriel pidió que Claude escriba la publicidad con presupuesto $0. Se hizo como comando y no como MCP: sigue la decisión del 2026-12-09, sin dependencias. `python o8b.py campana cifras | ver | proponer` usa las mismas cifras agregadas, el mismo candado y las mismas reglas de texto que la oficina. `proponer` deja el texto en la tarjeta 1 («Escrito por Claude») y nunca aprueba ni publica. La habilidad `.claude/skills/publicidad` guía a Claude Code en ROCKET: tres opciones, Uriel elige y aprueba en la oficina. Ollama queda como respaldo opcional del botón. 167 pruebas pasan.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí. Probar `/publicidad` en Claude Code de ROCKET.
 
