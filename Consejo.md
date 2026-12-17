@@ -548,3 +548,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Estado:** En revisión
 **Necesita decisión de Uriel:** Sí. Probar `/publicidad` en Claude Code de ROCKET.
 
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · Sin Ollama: solo Claude Code, directo a main
+**Mensaje:** Uriel decidió usar solo Claude Code para escribir la publicidad y quitar Ollama. Se quitaron la conexión a Ollama, su variable `NANCY_OLLAMA_MODEL` y sus avisos. La tarjeta 1 indica abrir Claude Code y escribir `/publicidad`. El botón de la oficina arma un texto de respaldo con la plantilla. Por orden de Uriel («no abras un PR, pásalo directo a Main»), la rama `claude/pensive-carson-2knhid` se integró a `main` sin PR, después de pasar las pruebas y Ruff en local.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí. Actualizar ROCKET, aprobar el texto en la oficina y programarlo para probar.
+
