@@ -174,9 +174,23 @@ La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Ma
 
 Para publicar, el token de la Página (`NANCY_FACEBOOK_TOKEN_NANCY_COUTURE`) necesita el permiso `pages_manage_posts` y el ID de la página debe estar en **Datos del negocio**. La campaña se guarda en `Marketing/campana.json` y la foto en `Marketing/campana-fotos/`. Ambos quedan fuera de Git.
 
+#### Claude escribe la publicidad (sin costo)
+
+En Claude Code dentro de esta PC (con el plan de Claude que ya pagas, sin la API), escribe `/publicidad`. Claude lee las cifras, te propone tres textos y deja el que elijas en la tarjeta 1 con la etiqueta **Escrito por Claude**. Tú lo apruebas y lo publicas en la oficina: Claude no aprueba ni publica.
+
+Claude usa el comando `o8b`, que también puedes usar tú en una terminal, en la carpeta de la oficina:
+
+| Comando | Qué hace |
+| --- | --- |
+| `python o8b.py campana cifras` | Cifras de 60 días, sin nombres ni teléfonos, la sugerencia de la oficina y las reglas del texto. |
+| `python o8b.py campana ver` | Paso de la misión, racha y campaña abierta. |
+| `python o8b.py campana proponer --archivo texto.txt` | Deja el texto en la tarjeta 1. Acepta `--servicio` y `--cuando AAAA-MM-DDTHH:MM`, y rechaza precios, descuentos, teléfonos y nombres de clientas. |
+
+Los tres aceptan `--json`. `proponer` no cambia una campaña ya aprobada.
+
 #### Ollama (opcional, gratis)
 
-Ollama corre un modelo de lenguaje en esta misma PC; la oficina solo le habla en `http://127.0.0.1:11434` y le manda cifras agregadas, nunca datos de clientas.
+Ollama es el respaldo del botón **Recomendar publicidad** cuando no se usa `/publicidad`; no hace falta si Claude escribe los textos. Corre un modelo de lenguaje en esta misma PC; la oficina solo le habla en `http://127.0.0.1:11434` y le manda cifras agregadas, nunca datos de clientas.
 
 1. Instálalo desde [ollama.com](https://ollama.com/download). Si el disco C: está lleno, crea antes la variable de entorno `OLLAMA_MODELS` con una carpeta en D:. Ahí se guardan los modelos.
 2. En una terminal: `ollama pull qwen2.5:3b` (unos 2 GB; usa unos 4 GB de memoria mientras redacta).
