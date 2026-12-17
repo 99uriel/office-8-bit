@@ -178,15 +178,16 @@ Para publicar, el token de la Página (`NANCY_FACEBOOK_TOKEN_NANCY_COUTURE`) nec
 
 En Claude Code dentro de esta PC (con el plan de Claude que ya pagas, sin la API), escribe `/publicidad`. Claude lee las cifras, te propone tres textos y deja el que elijas en la tarjeta 1 con la etiqueta **Escrito por Claude**. Tú lo apruebas y lo publicas en la oficina: Claude no aprueba ni publica.
 
-Claude usa el comando `o8b`, que también puedes usar tú en una terminal, en la carpeta de la oficina:
+Claude usa el comando `o8b`, que también puedes usar tú en una terminal, en la carpeta de la oficina. En Windows, Python se llama `py`; en otras computadoras, `python`.
 
 | Comando | Qué hace |
 | --- | --- |
-| `python o8b.py campana cifras` | Cifras de 60 días, sin nombres ni teléfonos, la sugerencia de la oficina y las reglas del texto. |
-| `python o8b.py campana ver` | Paso de la misión, racha y campaña abierta. |
-| `python o8b.py campana proponer --archivo texto.txt` | Deja el texto en la tarjeta 1. Acepta `--servicio` y `--cuando AAAA-MM-DDTHH:MM`, y rechaza precios, descuentos, teléfonos y nombres de clientas. |
+| `py o8b.py resumen` | Lo de las estaciones en unas 15 líneas: meta y caja del mes, por cobrar, taller, mostrador, cofre, avisos, eventos, respaldos, propuestas y campaña. Con esto Claude contesta «¿cómo vamos?» gastando muy pocos tokens. |
+| `py o8b.py campana cifras` | Cifras de 60 días, sin nombres ni teléfonos, la sugerencia de la oficina y las reglas del texto. |
+| `py o8b.py campana ver` | Paso de la misión, racha y campaña abierta. |
+| `py o8b.py campana proponer --archivo texto.txt` | Deja el texto en la tarjeta 1. Acepta `--servicio` y `--cuando AAAA-MM-DDTHH:MM`, y rechaza precios, descuentos, teléfonos y nombres de clientas. |
 
-Los tres aceptan `--json`. `proponer` no cambia una campaña ya aprobada.
+Todos aceptan `--json` y ninguno muestra nombres ni teléfonos de clientas. `proponer` no cambia una campaña ya aprobada.
 
 ## Flujo de trabajo
 

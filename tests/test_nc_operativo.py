@@ -1,3 +1,4 @@
+import contextlib
 import csv
 import http.client
 import io
@@ -25,6 +26,7 @@ from zipfile import ZipFile
 import server
 from operativo import operativo_api, operativo_backup, operativo_messages, operativo_orders, operativo_reports
 from operativo import operativo_store as store
+from server import o8b_cli
 
 
 class QuietHandler(server.CoutureHandler):
@@ -92,6 +94,34 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "setup", {"username": "uriel", "name": "Uriel", "password": password})
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
+
+    def test_o8b_resumen_cuenta_lo_de_las_estaciones_sin_nombres(self):
+        self.enterContext(mock.patch.dict(server.CAMPAIGN_FILES, {"nancy": str(Path(self.temp.name) / "campana.json")}))
+
+        def resumen():
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(o8b_cli.main(["resumen"]), 0)
+            return out.getvalue()
+
+        self.assertIn("NC Operativo todavía no tiene datos.", resumen())
+        self.bootstrap()
+        service = next(v for v in self.success(self.admin, "config")["catalog"] if v["name"] == "Bastillas")
+        tomorrow = datetime.combine(store.local_now().date() + timedelta(days=1), datetime.min.time()).replace(hour=16)
+        self.success(self.admin, "orders", {
+            "client": {"name": "Clienta Secreta Ficticia", "phone": "8100000009"}, "garments": ["Prenda ficticia"],
+            "items": [{"catalog_id": service["id"], "description": service["name"], "quantity": 1, "unit_minor": 10000}],
+            "due_local": tomorrow.isoformat(timespec="minutes"), "schedule_reason": "Prueba",
+            "payment": {"kind": "advance", "method": "cash", "amount_minor": 3000}, "request_key": "o8b-resumen-test-001"})
+        text = resumen()
+        self.assertIn("sin definir", text)  # sin presupuesto no hay meta
+        self.assertIn("Caja del mes: $30.00 (cobrado $30.00 − gastos $0.00).", text)
+        self.assertIn("por cobrar: $70.00 de 1 clienta.", text)
+        self.assertIn("Taller: 1 en proceso (Recibido 1) · 0 atrasados · 0 para hoy.", text)
+        self.assertIn("Cofre de hoy: $30.00 efectivo · $0.00 transferencia · falta el corte.", text)
+        self.assertIn("Campaña de la semana: paso 1 de 3", text)
+        self.assertNotIn("Secreta", text)
+        self.assertNotIn("8100000009", text)
 
     def test_el_resumen_de_estaciones_cuenta_pedidos_sin_nombres_de_clientas(self):
         self.assertIsNone(self.success(self.admin, "/api/stations"))

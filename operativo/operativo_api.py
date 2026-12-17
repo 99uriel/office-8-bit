@@ -185,15 +185,21 @@ def note_bridge(kind, queue=None):
             pass  # el aviso es informativo: no detiene al servidor
 
 
-def stations_summary(handler=None):
-    """Resumen para la oficina; sin base inicializada devuelve None (la oficina oculta esos números)."""
+def stations_summary(handler=None, *, pc=False):
+    """Resumen para la oficina; sin base inicializada devuelve None (la oficina oculta esos números).
+
+    pc=True es el comando o8b en esta PC: quien lo corre ya tiene la base en sus manos, así que ve lo
+    mismo que administración. El servidor nunca lo usa: por la red siempre hace falta la sesión."""
     if not store.DB_PATH.is_file():
         return None
     with store.database() as db:
         if not store.initialized(db):
             return None
         result = stations.summary(db)
-        actor = store.lookup_session(db, read_cookie(handler)) if handler else None
+        if pc:
+            actor = store.one(db, "SELECT * FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1")
+        else:
+            actor = store.lookup_session(db, read_cookie(handler)) if handler else None
         if actor:
             result["recepcion"].update(counter_extras(db, actor))
             if cash_control.is_admin(actor):
