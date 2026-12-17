@@ -583,3 +583,10 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Pedido de Uriel. Resultados de marketing usa el mismo marco que el Resumen y la Campaña (marco de color, listón, fichas con borde dorado). Se quitó «Plan de trabajo» de Marketing y la tarjeta «Siguientes acciones». El Resumen de Administración ya no muestra la línea «fuente» y la Meta del mes dice su monto y de dónde sale (ventas − gastos presupuestados). En 3D, la laptop de Administración de Nancy Couture mira a la administradora y LAFRA tiene laptop. Revisado en una copia de ensayo, claro y oscuro.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No.
+
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · LAFRA con la misma distribución de tarjetas que Nancy Couture
+**Mensaje:** Pedido de Uriel. Las tres estaciones de LAFRA abren con bloques de juego como NC, independientes y sin datos todavía («Pendiente de conectar con la app de LAFRA»): Administración (Meta del mes, Cotizaciones abiertas, Material y compras, Eventos), Operativo (Línea del taller Medir → Fabricar → Pintar → Instalar → Cobrar saldo, Atrasados, Instalaciones de la semana, Material por trabajo) y CRM (Por contactar hoy, Mensajes y opiniones, Buscar cliente). Sus tableros siguen en pestañas: Marketing y Propuestas, Infraestructura y Cartera. Las necesidades del negocio quedaron en `docs/lafra-necesidades.md`. Revisado en una copia de ensayo.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí. La app de LAFRA queda pendiente; falta definir cuántos días esperar antes de dar seguimiento a una cotización (se propone 3).

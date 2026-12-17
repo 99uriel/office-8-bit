@@ -23,7 +23,12 @@
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
-    scroll: '<path d="M7 4h11v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h12M7 4a2 2 0 0 0-2 2v10M10 8h5M10 12h5"/>'
+    scroll: '<path d="M7 4h11v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2h12M7 4a2 2 0 0 0-2 2v10M10 8h5M10 12h5"/>',
+    ruler: '<path d="m3 17 14-14 4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>',
+    brush: '<path d="M14 4l6 6-7 7-6-6zM7 11l-3 3c-1 1-1 3 0 4s3 1 4 0l3-3"/>',
+    truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8z"/>'
   };
   const panel = document.getElementById("station-summary-panel");
   const scene = document.getElementById("scene");
@@ -343,6 +348,61 @@
     }, chestBlock(block.chest), messengersBlock(block.messengers)].filter(Boolean);
   }
 
+  // LAFRA: mismos bloques que Nancy Couture, sin datos hasta que exista su app (docs/lafra-necesidades.md).
+  // shortcut: todo es fijo y dice «Pendiente de conectar»; se llena al tener la base de LAFRA.
+  const PENDING_LAFRA = "Pendiente de conectar con la app de LAFRA.";
+  const waiting = (what) => `${PENDING_LAFRA} Aquí verás ${what}.`;
+
+  function lafraView(location, today = new Date()) {
+    if (location === "lafra-estudio") {
+      return [
+        {
+          ribbon: `Meta de ${MONTHS[today.getMonth()]}: sin definir`,
+          icon: "coin",
+          tiles: [
+            { icon: "coin", figure: "—", label: "cobrado del mes · anticipos y saldos" },
+            { icon: "coin", figure: "—", label: "por cobrar · saldos de trabajos" },
+            { icon: "bag", figure: "—", label: "vendido del mes · cotizaciones aceptadas" }
+          ],
+          note: waiting("la caja del mes (cobrado − gastos) contra la meta de tu presupuesto")
+        },
+        { ribbon: "Cotizaciones abiertas", icon: "scroll", half: true, items: [],
+          empty: waiting("las cotizaciones enviadas sin respuesta; a los 3 días pasan a «por contactar»") },
+        { ribbon: "Material y compras", icon: "box", half: true, items: [],
+          empty: waiting("el material por comprar de cada trabajo, lo gastado en el mes y los remanentes guardados") },
+        { ribbon: "Eventos", icon: "bolt", items: [],
+          empty: waiting("los trabajos atrasados, los saldos sin cobrar después de instalar y los gastos sobre presupuesto") }
+      ];
+    }
+    if (location === "lafra-taller") {
+      return [
+        {
+          ribbon: "Línea del taller",
+          icon: "bolt",
+          // Cinco etapas con nombres cortos: con seis las etiquetas se enciman en el panel.
+          stages: [["Medir", "ruler"], ["Fabricar", "bolt"], ["Pintar", "brush"], ["Instalar", "truck"]]
+            .map(([label, name]) => ({ n: "–", label, icon: name }))
+            .concat({ n: "–", label: "Cobrar saldo", icon: "coin", done: true }),
+          note: PENDING_LAFRA
+        },
+        { ribbon: "Atrasados", icon: "clock", half: true, items: [],
+          empty: waiting("los trabajos que pasaron su fecha prometida") },
+        { ribbon: "Instalaciones de la semana", icon: "calendar", half: true, items: [],
+          empty: waiting("qué se instala, dónde y qué día") },
+        { ribbon: "Material por trabajo", icon: "box", items: [],
+          empty: waiting("lo que le falta a cada trabajo para seguir, y si algún remanente sirve") }
+      ];
+    }
+    return [
+      { ribbon: "Por contactar hoy", icon: "chat", items: [],
+        empty: waiting("a quién escribir por WhatsApp: cotizaciones sin respuesta, avisos de instalación y recordatorios de saldo") },
+      { ribbon: "Mensajes y opiniones", icon: "star", half: true, items: [],
+        empty: waiting("los mensajes de Facebook y las reseñas de Google de LAFRA") },
+      { ribbon: "Buscar cliente", icon: "search", half: true, items: [],
+        empty: "Por ahora las fichas de clientes están en la pestaña Cartera." }
+    ];
+  }
+
   // El estado se busca al hacer clic para no editar una tarjeta atrasada. Administración ya no
   // tiene pestaña de Propuestas: la tarjeta se abre directo y se guarda en ese departamento.
   function openFromWindow(proposal) {
@@ -492,6 +552,7 @@
 
   async function show(location, state, business) {
     current = { location, state, business };
+    if (business === "lafra" && location.startsWith("lafra-")) return reveal(location, lafraView(location));
     if (business !== "nancy" || !["taller", "recepcion", "estudio"].includes(location)) {
       panel.hidden = true;
       return;

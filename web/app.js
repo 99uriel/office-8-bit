@@ -40,22 +40,34 @@ const NANCY_STATIONS = {
     views: [{ label: "Resumen" }, { label: "Marketing", departments: ["Marketing"] }]
   }
 };
+// LAFRA repite la distribución de Nancy Couture con sus propios datos (docs/lafra-necesidades.md).
+// La primera pestaña son los bloques de juego (estaciones.js); sus tableros siguen en las demás.
 const STATIONS = {
   ...NANCY_STATIONS,
-  "lafra-estudio": { ...NANCY_STATIONS.estudio, business: "lafra", title: "Administración y Marketing", summary: "Marketing y Propuestas" },
+  "lafra-estudio": {
+    ...NANCY_STATIONS.estudio,
+    business: "lafra",
+    title: "Administración y Marketing",
+    summary: "Dinero, cotizaciones y material",
+    views: [{ label: "Resumen" }, { label: "Marketing", departments: ["Marketing"] }, { label: "Propuestas", departments: ["Propuestas"] }]
+  },
   "lafra-taller": {
     title: "Operativo",
-    summary: "Infraestructura Actual · Producción",
+    summary: "Proyectos · fabricación e instalación",
     departments: ["Ventas", "Marketing", "Propuestas"],
-    swimlane: INFRASTRUCTURE_LANE,
-    business: "lafra"
+    business: "lafra",
+    views: [
+      { label: "Taller" },
+      { label: "Infraestructura", departments: ["Ventas", "Marketing", "Propuestas"], swimlane: INFRASTRUCTURE_LANE }
+    ]
   },
   "lafra-crm": {
-    ...NANCY_STATIONS.recepcion,
     business: "lafra",
     title: "CRM y cartera de clientes",
-    summary: "Ventas · Seguimiento de clientes",
-    clients: true
+    summary: "Clientes · seguimiento y cobros",
+    departments: ["Ventas"],
+    clients: true,
+    views: [{ label: "Clientes" }, { label: "Cartera", departments: ["Ventas"] }]
   }
 };
 
@@ -281,7 +293,7 @@ function openStation(location) {
   newCardButton.textContent = currentStation.clients ? "+ Nueva ficha de cliente" : "+ Nueva tarjeta";
   stationTitleEl.textContent = window.office?.nameOf(location, currentStation.title) || currentStation.title;
   stationSummaryEl.textContent = currentStation.summary;
-  const views = activeBusiness === "nancy" ? currentStation.views : null;
+  const views = currentStation.views;
   stationViewsEl.replaceChildren(...(views ?? []).map((view, index) => {
     const button = document.createElement("button");
     button.type = "button";
