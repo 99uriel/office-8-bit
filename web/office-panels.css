@@ -1098,3 +1098,446 @@ body:has(.office-dialog[open]) {
   border-top-color: var(--highlights);
   border-bottom: 0;
 }
+
+/* Marketing de Nancy Couture: campaña de la semana en tres tarjetas de misión */
+.campaign {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 14px;
+}
+
+.campaign[hidden] {
+  display: none;
+}
+
+.campaign-header small {
+  display: block;
+  color: var(--text-soft);
+  font: 600 0.75rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 1px;
+}
+
+.campaign-header h3 {
+  margin: 2px 0 0;
+  font: 800 1.3rem/1.15 system-ui, sans-serif;
+}
+
+.campaign-quest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 2px dashed var(--highlights);
+  border-radius: 14px;
+  background-color: var(--secondary-background);
+}
+
+.campaign-meter {
+  flex: 1 1 140px;
+  height: 14px;
+  overflow: hidden;
+  border: 2px solid var(--highlights);
+  border-radius: 999px;
+  background-color: var(--primary-background);
+}
+
+.campaign-meter i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(45deg, var(--highlights) 0 10px,
+    color-mix(in srgb, var(--highlights) 75%, var(--primary-background)) 10px 20px);
+  transition: width 0.4s ease;
+}
+
+.campaign-chip {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font: 700 0.72rem/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.4px;
+}
+
+.campaign-chip.is-light {
+  background-color: color-mix(in srgb, var(--highlights) 35%, var(--primary-background));
+  color: var(--text-and-accents);
+}
+
+.campaign-status {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+
+.campaign-status.is-warn,
+.campaign-note.is-warn {
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.campaign-chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr) 26px minmax(0, 1fr);
+  align-items: stretch;
+  padding: 14px 8px 0 10px;
+}
+
+.campaign-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--highlights);
+  font: 900 1.4rem system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.campaign-arrow i {
+  display: inline-block;
+  font-style: normal;
+}
+
+.campaign-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 18px;
+  background-color: var(--office-canvas);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--office-canvas) 60%, #000);
+}
+
+:root[data-tema="claro"] .campaign-card {
+  background-color: var(--text-and-accents);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--text-and-accents) 70%, #000);
+}
+
+.campaign-card.is-locked .campaign-body {
+  opacity: 0.72;
+}
+
+.campaign-ribbon {
+  margin: 0 -10px 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background-color: var(--highlights);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--highlights) 70%, #000);
+  color: var(--office-gold-ink);
+  font: 800 1rem/1.2 system-ui, sans-serif;
+  text-align: center;
+}
+
+.campaign-step {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  left: -10px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--highlights);
+  border-radius: 50%;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font: 900 1.05rem ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.campaign-step.is-done {
+  background-color: var(--highlights);
+  color: var(--office-gold-ink);
+}
+
+.campaign-lock {
+  position: absolute;
+  z-index: 1;
+  top: -14px;
+  right: -8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background-color: var(--alert);
+  color: var(--primary-background);
+  font: 800 0.72rem/1.2 system-ui, sans-serif;
+}
+
+.campaign-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: var(--secondary-background);
+  font-size: 0.88rem;
+}
+
+.campaign-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.campaign-hero h5 {
+  margin: 0;
+  font: 700 1rem/1.25 system-ui, sans-serif;
+}
+
+.campaign-hero p,
+.campaign-note {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+}
+
+.campaign-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 3px solid var(--highlights);
+  border-radius: 14px;
+  background-color: var(--primary-background);
+}
+
+.campaign-badge svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.campaign-why,
+.campaign-check {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campaign-why li {
+  display: flex;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 2px solid var(--highlights);
+  border-radius: 11px;
+  background-color: var(--primary-background);
+}
+
+.campaign-why b {
+  flex: none;
+  width: 74px;
+  font: 800 0.9rem ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.campaign-check li.is-muted {
+  color: var(--text-soft);
+}
+
+.campaign-check input {
+  accent-color: var(--accent);
+}
+
+.campaign-draft {
+  margin: 0;
+  padding: 10px;
+  border: 2px solid var(--office-border);
+  border-radius: 12px;
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+  font: inherit;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+textarea.campaign-draft {
+  width: 100%;
+  resize: vertical;
+  white-space: pre-wrap;
+}
+
+.campaign-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.campaign-btn {
+  flex: 1 1 auto;
+  padding: 7px 12px;
+  border: 2px solid var(--accent);
+  border-bottom: 4px solid var(--highlights);
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font: 800 0.86rem/1.2 system-ui, sans-serif;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.campaign-btn.is-quiet {
+  border-color: var(--text-and-accents);
+  border-bottom-color: var(--highlights);
+  background-color: var(--primary-background);
+  color: var(--text-and-accents);
+}
+
+.campaign-btn:disabled {
+  border-color: var(--office-border);
+  background-color: var(--office-border);
+  color: var(--text-soft);
+  cursor: not-allowed;
+}
+
+.campaign-stamp {
+  display: grid;
+  justify-self: center;
+  place-content: center;
+  width: 136px;
+  height: 136px;
+  border: 5px double var(--alert);
+  border-radius: 50%;
+  color: var(--alert);
+  font: 900 1rem/1.15 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-align: center;
+  transform: rotate(-8deg);
+}
+
+.campaign-stamp span {
+  margin-top: 4px;
+  padding: 0 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.campaign-stamp.is-approved {
+  border-color: var(--text-and-accents);
+  color: var(--text-and-accents);
+}
+
+.campaign-post {
+  overflow: hidden;
+  border: 2px solid var(--office-border);
+  border-radius: 12px;
+  background-color: var(--primary-background);
+}
+
+.campaign-post-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.campaign-post-head b,
+.campaign-post-head small {
+  display: block;
+}
+
+.campaign-post-head small {
+  color: var(--text-soft);
+  font-size: 0.74rem;
+}
+
+.campaign-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  color: var(--highlights);
+  font: 800 0.78rem system-ui, sans-serif;
+}
+
+.campaign-post-text {
+  margin: 0;
+  padding: 0 10px 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.campaign-photo {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.campaign-when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.campaign-when label {
+  display: grid;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 2px solid var(--highlights);
+  border-radius: 11px;
+  background-color: var(--primary-background);
+  color: var(--text-soft);
+  font-size: 0.78rem;
+}
+
+.campaign-when input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-and-accents);
+  color-scheme: light dark;
+  font: 700 0.9rem/1.2 system-ui, sans-serif;
+}
+
+.campaign-help {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campaign-help p {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background-color: var(--secondary-background);
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.campaign-help b {
+  color: var(--text-and-accents);
+}
+
+@container (max-width: 900px) {
+  .campaign-chain,
+  .campaign-help {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .campaign-chain {
+    gap: 4px;
+  }
+
+  .campaign-arrow {
+    padding: 4px 0 12px;
+  }
+
+  .campaign-arrow i {
+    transform: rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campaign-meter i {
+    transition: none;
+  }
+}
