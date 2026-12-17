@@ -56,7 +56,9 @@ export async function ticketFile(ticket, timezone) {
                      ...(item.notes ? wrap("· "+item.notes, 154, "13px system-ui") : [])],
   }));
   const modes = wrap(ticket.payments.map(p=> (p.method==="cash"?"Efectivo ":"Transferencia ")+money(p.amount_minor)).join(" · "),392,"12px system-ui");
-  const height = 505 + qr.height + client.length*18 + entries.reduce((sum, line)=>sum+line.lines.length*18+7,0) + (ticket.payments.length?modes.length*16:0);
+  // Aviso de privacidad simplificado: el integral está en docs/aviso-de-privacidad-nc.md y en el taller.
+  const privacy = wrap("Usamos tu nombre y celular solo para tu pedido, tus avisos y tus cobros. Consulta el aviso de privacidad completo en el taller.",392,"11px system-ui");
+  const height = 505 + privacy.length*14 + 22 + qr.height + client.length*18 + entries.reduce((sum, line)=>sum+line.lines.length*18+7,0) + (ticket.payments.length?modes.length*16:0);
   canvas.width = width * scale;
   canvas.height = height * scale;
   pen.scale(scale,scale);
@@ -107,7 +109,8 @@ export async function ticketFile(ticket, timezone) {
   pen.drawImage(qr,(width-qr.width)/2,y); y+=qr.height+16;
   line("Presenta tu código al recoger tus prendas.",width/2,"12px system-ui","#8C7861","center"); y+=20;
   line("La garantía es que el cliente salga satisfecho.",width/2,"italic 13px Georgia","#392B24","center"); y+=19;
-  line("Comprobante no fiscal",width/2,"12px system-ui","#8C7861","center");
+  line("Comprobante no fiscal",width/2,"12px system-ui","#8C7861","center"); y+=22;
+  for (const note of privacy) { line(note,width/2,"11px system-ui","#8C7861","center"); y+=14; }
   const png = await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if (!png) throw new Error("El navegador no pudo generar el PNG.");
   return new File([png], (demo?"DEMO-":"")+"Nancy-Couture-"+ticket.folio+"-v"+ticket.version+".png", {type:"image/png"});

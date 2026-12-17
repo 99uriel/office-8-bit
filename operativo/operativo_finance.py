@@ -2,7 +2,7 @@
 import csv
 import io
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from . import operativo_store as store
 from . import operativo_cash as cash
 from . import operativo_reports as reports
@@ -75,8 +75,61 @@ def summary(db, actor, start, end):
     result["channels"]=surveys.channel_report(db,start,end)
     result["budget"]=budget_comparison(db,result,start,end)
     result["services_breakdown"]=commercial_breakdown(db,start,end)
+    result["management"]=management(db,start,end,result["services_breakdown"])
     result["csv"] = export_csv(result)
     return result
+
+
+def management(db, start, end, services):
+    """Las cuatro preguntas de gestión, solo con lo registrado: nada se estima ni se imputa."""
+    lower, upper = store.day_bounds(start, end + timedelta(days=1))
+    zone = store.business_zone()
+
+    def local_day(stamp):
+        return datetime.fromisoformat(stamp).astimezone(zone).date()
+
+    # 1. Qué deja más dinero: ventas por servicio. Sin costo por servicio no hay margen real.
+    total = sum(s["sales_minor"] for s in services)
+    earnings = [{"description": s["description"], "quantity": s["quantity"], "sales_minor": s["sales_minor"],
+                 "average_minor": (s["sales_minor"] + s["quantity"] // 2) // s["quantity"],
+                 "percent": round(s["sales_minor"] * 100 / total) if total else 0}
+                for s in sorted(services, key=lambda s: (-s["sales_minor"], s["description"]))]
+
+    # 2. Cuánto tarda en llegar el dinero: días desde el pedido hasta el pago que lo liquidó.
+    orders = store.rows(db, """SELECT o.created_at,o.total_minor,
+        COALESCE((SELECT SUM(p.amount_minor) FROM payments p WHERE p.order_id=o.id AND p.reversed_at IS NULL),0) AS paid,
+        (SELECT MAX(p.received_at) FROM payments p WHERE p.order_id=o.id AND p.reversed_at IS NULL) AS last_paid
+        FROM orders o WHERE o.created_at>=? AND o.created_at<? AND o.state<>'cancelled'""", (lower, upper))
+    waits = [max(0, (local_day(o["last_paid"]) - local_day(o["created_at"])).days)
+             for o in orders if o["paid"] >= o["total_minor"]]
+    collection = {"orders": len(orders), "paid_orders": len(waits),
+                  "average_days": round(sum(waits) / len(waits), 1) if waits else None,
+                  "same_day": sum(w == 0 for w in waits),
+                  "pending_orders": len(orders) - len(waits),
+                  "pending_minor": sum(o["total_minor"] - o["paid"] for o in orders if o["paid"] < o["total_minor"])}
+
+    # 3. Clientas que repiten: las del periodo que ya suman dos pedidos o más (antes o dentro del periodo).
+    clients = store.rows(db, """SELECT o.client_id,(SELECT COUNT(*) FROM orders f WHERE f.client_id=o.client_id
+        AND f.state<>'cancelled' AND f.created_at<?) AS n FROM orders o
+        WHERE o.created_at>=? AND o.created_at<? AND o.state<>'cancelled' GROUP BY o.client_id""", (upper, lower, upper))
+    repeat = sum(c["n"] > 1 for c in clients)
+    loyalty = {"clients": len(clients), "repeat": repeat,
+               "percent": round(repeat * 100 / len(clients)) if clients else None}
+
+    # 4. Prometido contra real: la primera vez que el pedido quedó listo contra la fecha de entrega vigente.
+    finished = store.rows(db, """SELECT o.due_at,MIN(a.occurred_at) AS ready_at,
+        (SELECT COUNT(*) FROM audit s WHERE s.entity='order' AND s.entity_id=o.id AND s.action='schedule') AS moved
+        FROM orders o JOIN audit a ON a.entity='order' AND a.entity_id=o.id AND a.action='status'
+             AND json_extract(a.detail,'$.state')='ready'
+        WHERE o.state<>'cancelled' GROUP BY o.id HAVING ready_at>=? AND ready_at<?""", (lower, upper))
+    delays = [(datetime.fromisoformat(o["ready_at"]) - datetime.fromisoformat(o["due_at"])).total_seconds() / 3600
+              for o in finished]
+    late = [hours for hours in delays if hours > 0]
+    punctuality = {"finished": len(finished), "on_time": len(finished) - len(late), "late": len(late),
+                   "percent": round((len(finished) - len(late)) * 100 / len(finished)) if finished else None,
+                   "average_late_hours": round(sum(late) / len(late)) if late else None,
+                   "rescheduled": sum(o["moved"] > 0 for o in finished)}
+    return {"earnings": earnings, "collection": collection, "loyalty": loyalty, "punctuality": punctuality}
 
 
 def indicators(db, report, start, end):
@@ -231,6 +284,24 @@ def export_csv(report):
         writer.writerow(["Concepto","Presupuesto MXN","Real MXN","Real menos presupuesto MXN"])
         for line in budget["lines"]:
             writer.writerow([line["label"],amount(line["planned_minor"]),amount(line["actual_minor"]),amount(line["variance_minor"])])
+    plan=report.get("management")
+    if plan:
+        writer.writerow([])
+        writer.writerow(["Cómo va el negocio","Valor"])
+        collection,loyalty,punctuality=plan["collection"],plan["loyalty"],plan["punctuality"]
+        for label,value in (("Días promedio de cobro (pedidos liquidados)",collection["average_days"]),
+                            ("Pedidos liquidados el mismo día",collection["same_day"]),
+                            ("Pedidos del periodo con saldo",collection["pending_orders"]),
+                            ("Saldo de esos pedidos MXN",amount(collection["pending_minor"])),
+                            ("Clientas que repiten",loyalty["repeat"]),("Clientas del periodo",loyalty["clients"]),
+                            ("Pedidos listos a tiempo",punctuality["on_time"]),("Pedidos listos tarde",punctuality["late"]),
+                            ("Horas promedio de atraso",punctuality["average_late_hours"]),
+                            ("Pedidos con fecha reprogramada",punctuality["rescheduled"])):
+            writer.writerow([label,"" if value is None else value])
+        writer.writerow(["Qué deja más dinero","Unidades","Ventas MXN","Precio promedio MXN","% de las ventas"])
+        for row in plan["earnings"]:
+            writer.writerow([safe_text(row["description"]),row["quantity"],amount(row["sales_minor"]),
+                             amount(row["average_minor"]),row["percent"]])
     if "services_breakdown" in report:
         writer.writerow([])
         writer.writerow(["Servicios contratados","Unidades","Ventas MXN"])

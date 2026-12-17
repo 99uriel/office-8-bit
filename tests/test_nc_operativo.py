@@ -1,4 +1,4 @@
-import contextlib
+﻿import contextlib
 import csv
 import http.client
 import io
@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from http.cookiejar import CookieJar
 from http.server import ThreadingHTTPServer
@@ -275,6 +275,46 @@ class OperativoTests(unittest.TestCase):
         self.assertIn("Ticket promedio MXN,150.00",report["csv"])
         self.assertEqual(report["services_breakdown"],[{"catalog_id":None,"description":"Trabajo ficticio","quantity":2,"sales_minor":30000}])
         self.assertIn("Trabajo ficticio,2,300.00",report["csv"])
+
+    def test_como_va_el_negocio_mide_cobro_clientas_que_repiten_y_puntualidad(self):
+        self.bootstrap()
+        day=store.local_now().date()
+        tomorrow=datetime.combine(day+timedelta(days=1),datetime.min.time()).replace(hour=16)
+        base={"client":{"name":"Cliente ficticio","phone":"8100000001"},"garments":["Prenda ficticia"],
+              "items":[{"description":"Trabajo ficticio","quantity":1,"unit_minor":15000}],
+              "due_local":tomorrow.isoformat(timespec="minutes"),"schedule_reason":"Prueba"}
+        first=self.success(self.admin,"orders",{**base,"payment":{"kind":"complete","method":"cash","amount_minor":15000},
+                                                "request_key":"gestion-pedido-001"})
+        second=self.success(self.admin,"orders",{**base,"client":{"id":first["client_id"]},
+                                                 "payment":{"kind":"advance","method":"cash","amount_minor":5000},
+                                                 "request_key":"gestion-pedido-002"})
+        self.success(self.admin,"orders",{**base,"client":{"name":"Otra clienta ficticia","phone":"8100000002"},
+                                          "items":[{"description":"Bastilla ficticia","quantity":1,"unit_minor":8000}],
+                                          "payment":{"kind":"complete","method":"cash","amount_minor":8000},
+                                          "request_key":"gestion-pedido-003"})
+        now=datetime.now(UTC)
+        with store.database(write=True) as db:
+            # El primero se recibió ayer y se pagó hoy; quedó listo antes de lo prometido.
+            db.execute("UPDATE orders SET created_at=?,due_at=? WHERE id=?",
+                       (store.utc_stamp(now-timedelta(days=1)),store.utc_stamp(now-timedelta(hours=2)),first["id"]))
+            # El segundo se reprogramó y aun así quedó listo 4 horas tarde.
+            db.execute("UPDATE orders SET due_at=? WHERE id=?",(store.utc_stamp(now-timedelta(hours=5)),second["id"]))
+            for order_id,moment,action,state in ((first["id"],now-timedelta(hours=3),"status","ready"),
+                                                 (second["id"],now-timedelta(hours=1),"status","ready"),
+                                                 (second["id"],now-timedelta(hours=6),"schedule","pending")):
+                db.execute("INSERT INTO audit(actor_id,occurred_at,entity,entity_id,action,detail) VALUES(1,?,'order',?,?,?)",
+                           (store.utc_stamp(moment),order_id,action,json.dumps({"state":state})))
+        report=self.success(self.admin,"finance?from="+(day-timedelta(days=1)).isoformat()+"&date="+day.isoformat())
+        plan=report["management"]
+        self.assertEqual(plan["collection"],{"orders":3,"paid_orders":2,"average_days":0.5,"same_day":1,
+                                             "pending_orders":1,"pending_minor":10000})
+        self.assertEqual(plan["loyalty"],{"clients":2,"repeat":1,"percent":50})
+        self.assertEqual(plan["punctuality"],{"finished":2,"on_time":1,"late":1,"percent":50,
+                                              "average_late_hours":4,"rescheduled":1})
+        self.assertEqual([(v["description"],v["percent"],v["average_minor"]) for v in plan["earnings"]],
+                         [("Trabajo ficticio",79,15000),("Bastilla ficticia",21,8000)])
+        self.assertIn("Días promedio de cobro (pedidos liquidados),0.5",report["csv"])
+        self.assertIn("Trabajo ficticio,2,300.00,150.00,79",report["csv"])
 
     def test_el_respaldo_diario_se_crea_una_vez_y_conserva_30_dias(self):
         self.assertIsNone(store.daily_backup())  # Sin base todavía, no hay nada que respaldar.

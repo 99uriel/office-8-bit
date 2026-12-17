@@ -656,13 +656,33 @@ function executiveSummary(d) {
     '<div class="card"><h3>Atención administrativa</h3>'+pair("Cortes por revisar",m.pending_cuts)+pair("Gastos por validar",money(d.pending_expenses_minor))+'<small>Los días sin corte pueden incluir días de descanso.</small></div>';
 }
 
+function businessHealth(g) {
+  const c=g.collection, l=g.loyalty, p=g.punctuality, none="Sin datos aún";
+  const plural=(n,one,many)=>n+" "+(n===1?one:many);
+  return '<h3>Cómo va el negocio</h3><div class="grid2">'+
+    kpi(c.average_days===null?none:plural(c.average_days,"día","días"),"Tiempo promedio de cobro")+
+    kpi(l.percent===null?none:l.percent+"%","Clientas que repiten")+
+    kpi(p.percent===null?none:p.percent+"%","Pedidos listos a tiempo",p.late?"red":"")+
+    kpi(money(c.pending_minor),"Por cobrar de los pedidos del periodo")+'</div>'+
+    '<div class="card"><h3>Cobro</h3>'+pair("Pedidos liquidados",c.paid_orders+" de "+c.orders)+pair("Pagaron el mismo día",c.same_day)+
+    pair("Siguen con saldo",c.pending_orders)+'<small>Días desde que se recibió el pedido hasta el pago que lo dejó en cero.</small></div>'+
+    '<div class="card"><h3>Clientas que regresan</h3>'+pair("Clientas del periodo",l.clients)+pair("Ya van en su 2.º pedido o más",l.repeat)+
+    '<small>Una clienta repite si suma dos pedidos o más, contando los de antes del periodo.</small></div>'+
+    '<div class="card"><h3>Prometido contra real</h3>'+pair("Quedaron listos",p.finished)+pair("A tiempo",p.on_time)+pair("Tarde",p.late)+
+    (p.average_late_hours===null?"":pair("Atraso promedio",plural(p.average_late_hours,"hora","horas")))+pair("Con fecha reprogramada",p.rescheduled)+
+    '<small>Compara cuándo el pedido quedó listo con la fecha de entrega vigente. Si la fecha se movió, cuenta la nueva.</small></div>'+
+    '<div class="card"><h3>Qué deja más dinero</h3>'+(g.earnings.slice(0,8).map(v=>pair(esc(v.description)+' · '+v.percent+'%',money(v.sales_minor))+
+    '<small>'+plural(v.quantity,"unidad","unidades")+' · precio promedio '+money(v.average_minor)+'</small>').join("")||empty("Sin servicios en el periodo"))+
+    '<small>Ordenado por ventas. Para saber el margen real falta anotar cuánto cuesta cada servicio (material y tiempo).</small></div>';
+}
+
 export function finance(s) {
   const d=s.data, first=d.days[0].day, last=d.days[d.days.length-1].day;
   const labels={new:"Sin corte",review:"En revisión",mismatch:"No coincide",locked:"Intervención",approved:"Autorizado"};
   return head("Finanzas","wallet",path("admin"))+
     form("finance-range",field("Desde","from",first,"type=date required")+field("Hasta","date",last,"type=date required")+submit("Consultar","","soft"))+
     action("Exportar reporte CSV para Excel","finance-export","","outline")+
-    executiveSummary(d)+
+    executiveSummary(d)+businessHealth(d.management)+
     '<div class="grid2">'+kpi(money(d.sales_minor),"Ventas contratadas")+kpi(money(d.received_minor),"Cobros netos")+
     kpi(money(d.cash_minor),"Efectivo")+kpi(money(d.transfer_minor),"Transferencias")+
     kpi(money(d.confirmed_expenses_minor),"Gastos de cortes autorizados")+kpi(money(d.pending_expenses_minor),"Gastos por validar")+
