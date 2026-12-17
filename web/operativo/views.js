@@ -452,10 +452,10 @@ export function salesReports(s) {
     ${submit("Aplicar filtros","search","outline")}`) + `
     <p>${range}</p>
     <div class="grid2 report-totals">
-      ${kpi(money(d.contracted_minor),"Ventas contratadas")}${kpi(d.new_orders,"Pedidos nuevos")}
+      ${kpi(money(d.contracted_minor),`Ventas contratadas · ${d.new_orders} ${d.new_orders===1?"pedido":"pedidos"}`)}${kpi(money(d.received_minor),"Cobrado del periodo")}
       ${kpi(money(d.expense_minor),"Gastos del periodo")}${kpi(money(d.profit_minor),"Ganancia del periodo",d.profit_minor<0?"red":"")}
     </div>
-    <small>La ganancia es lo vendido menos los gastos del periodo: ${money(d.cash_expense_minor)} pagados con la caja (cortes autorizados) y ${money(d.book_expense_minor)} del libro de egresos.</small>
+    <small>La ganancia es lo cobrado menos los gastos del periodo; lo vendido sin cobrar sigue como cuenta por cobrar. Gastos: ${money(d.cash_expense_minor)} pagados con la caja (cortes autorizados) y ${money(d.book_expense_minor)} del libro de egresos.</small>
     ${can(s,"expenses.manage") ? `<details class="card" id="expense-entry"><summary><strong>Registrar gasto</strong></summary>
       ${form("register-expense",`<small>Lo pagado con el efectivo de la caja se anota en el corte del día, no aquí.</small>`+
         choice("Categoría","category",d.expense_categories)+choice("Forma de pago","method",d.expense_methods)+

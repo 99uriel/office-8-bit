@@ -149,7 +149,8 @@ def sales_period(db, actor, query):
     totals = {}
 
     def day_totals(day):
-        return totals.setdefault(day, {"day": day, "new_orders": 0, "contracted_minor": 0, "expense_minor": 0})
+        return totals.setdefault(day, {"day": day, "new_orders": 0, "contracted_minor": 0, "received_minor": 0,
+                                       "expense_minor": 0})
 
     for row in db.execute("""SELECT created_at,total_minor FROM orders
                            WHERE created_at>=? AND created_at<? AND state<>'cancelled'""", (start, end)):
@@ -157,6 +158,12 @@ def sales_period(db, actor, query):
         item = day_totals(day)
         item["new_orders"] += 1
         item["contracted_minor"] += row["total_minor"]
+
+    # Lo cobrado, como en Finanzas y el corte: pagos recibidos menos devoluciones, cada uno en su día.
+    for row in db.execute("""SELECT received_at AS at,amount_minor FROM payments WHERE received_at>=? AND received_at<?
+                           UNION ALL SELECT reversed_at,-amount_minor FROM payments
+                           WHERE reversed_at>=? AND reversed_at<?""", (start, end, start, end)):
+        day_totals(datetime.fromisoformat(row["at"]).astimezone(zone).date().isoformat())["received_minor"] += row["amount_minor"]
 
     categories = {}
     book = 0
@@ -179,15 +186,17 @@ def sales_period(db, actor, query):
         cash_spent += row["expenses_minor"]
 
     days = [totals[day] for day in sorted(totals)]
+    # Ganancia sobre lo cobrado (decisión de Uriel, 2026-12-17): lo vendido sin cobrar es cuenta por cobrar.
     for day in days:
-        day["profit_minor"] = day["contracted_minor"] - day["expense_minor"]
+        day["profit_minor"] = day["received_minor"] - day["expense_minor"]
     sales = sum(day["contracted_minor"] for day in days)
+    received = sum(day["received_minor"] for day in days)
     expenses = book + cash_spent
     return {
         "period": period, "date": anchor.isoformat(), "from": start_day.isoformat(), "to": end_day.isoformat(),
-        "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales,
+        "new_orders": sum(day["new_orders"] for day in days), "contracted_minor": sales, "received_minor": received,
         "expense_minor": expenses, "book_expense_minor": book, "cash_expense_minor": cash_spent,
-        "profit_minor": sales - expenses, "days": days,
+        "profit_minor": received - expenses, "days": days,
         "expenses": sorted(categories.values(), key=lambda group: group["category"]),
         "expense_categories": EXPENSE_CATEGORIES, "expense_methods": EXPENSE_METHODS,
     }

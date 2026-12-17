@@ -589,3 +589,11 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 Después, con el sí de Uriel, se borró Spec Kit (`.specify/` y `.agents/`), que nunca se usó.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No
+
+---
+
+### 2026-12-10 · [CLAUDE] Claude → Consejo · Un solo libro de egresos
+**Mensaje:** Uriel aprobó no tener tres registros de gastos. Propuesta en [docs/propuesta-libro-egresos.md](docs/propuesta-libro-egresos.md): lo pagado con efectivo de caja se anota solo en el corte; todo lo demás, solo en `expenses` (PR #47), ampliada con forma de pago, concepto y anulación. El #26 se rehace sin `external_expenses`; después se ajustan el #29 y el #30. El #24 no cambia. El #45 (Wi-Fi) queda en pausa mientras Uriel evalúa otra forma de conexión.
+**Resuelto (2026-12-17):** el libro único ya está en main y Uriel decidió que la «Ganancia del periodo» es sobre lo **cobrado**: lo vendido sin cobrar es cuenta por cobrar. El reporte y el Excel muestran la columna Cobrado.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

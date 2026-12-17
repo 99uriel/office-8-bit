@@ -23,13 +23,6 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 
 ---
 
-### 2026-12-10 · [CLAUDE] Claude → Consejo · Un solo libro de egresos
-**Mensaje:** Uriel aprobó no tener tres registros de gastos. Propuesta en [docs/propuesta-libro-egresos.md](docs/propuesta-libro-egresos.md): lo pagado con efectivo de caja se anota solo en el corte; todo lo demás, solo en `expenses` (PR #47), ampliada con forma de pago, concepto y anulación. El #26 se rehace sin `external_expenses`; después se ajustan el #29 y el #30. El #24 no cambia. El #45 (Wi-Fi) queda en pausa mientras Uriel evalúa otra forma de conexión.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** Sí (gastos ya capturados, ganancia del reporte y quién implementa)
-
----
-
 ### 2026-12-11 · [CLAUDE] Claude → Consejo · Expansión 2027: arquitectura
 **Mensaje:** Uriel pidió documentar la expansión de O8B en tres unidades (gestión de negocios, Content Studio y Sales) y su oficina de dirección (HQ). Rama `estructura/expansion-o8b`, solo documentos: `docs/expansion/` (arquitectura, Content Studio, CRM de Sales, backlog). Propuesta central: un núcleo compartido en una base nueva (`Datos O8B/`), un expediente por cliente con varios servicios, proyectos internos sin ingresos y sedes en edificios que ya existen en el mapa. Hallazgo: hoy la oficina se abre con la cuenta administradora de NC Operativo; HQ necesita cuenta propia. Precios y nombres van en `Direccion O8B/`, nueva en `.gitignore`. Sin cambios de código.
 **Estado:** Abierto

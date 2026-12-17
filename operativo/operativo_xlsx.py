@@ -52,7 +52,7 @@ WORKBOOK_PARTS = {
 
 def append_row(sheet_data, row_number, values, styles=()):
     row = SubElement(sheet_data, "row", r=str(row_number))
-    for index, (column, value) in enumerate(zip("ABCDE", values)):
+    for index, (column, value) in enumerate(zip("ABCDEF", values, strict=False)):
         cell = SubElement(row, "c", r=f"{column}{row_number}")
         if index < len(styles) and styles[index]:
             cell.set("s", str(styles[index]))
@@ -65,23 +65,23 @@ def append_row(sheet_data, row_number, values, styles=()):
 
 def report_amounts(row):
     return (row["new_orders"], *(Decimal(row[key]).scaleb(-2)
-                                for key in ("contracted_minor", "expense_minor", "profit_minor")))
+                                for key in ("contracted_minor", "received_minor", "expense_minor", "profit_minor")))
 
 
 def sales_workbook(report):
     worksheet = Element("worksheet", xmlns=SPREADSHEET)
     columns = SubElement(worksheet, "cols")
-    for index, width in enumerate((27, 18, 29, 22, 22), start=1):
+    for index, width in enumerate((27, 18, 29, 18, 22, 22), start=1):
         SubElement(columns, "col", min=str(index), max=str(index), width=str(width), customWidth="1")
 
     sheet_data = SubElement(worksheet, "sheetData")
     append_row(sheet_data, 1, ("Ventas de NC Operativo",), (1,))
     append_row(sheet_data, 2, ("Desde", report["from"], "Hasta", report["to"]), (1, 0, 1))
-    append_row(sheet_data, 3, ("Total", *report_amounts(report)), (1, 1, 2, 2, 2))
-    append_row(sheet_data, 4, ("Día", "Pedidos nuevos", "Importe contratado (MXN)", "Gastos (MXN)", "Ganancia (MXN)"),
-               (1, 1, 1, 1, 1))
+    append_row(sheet_data, 3, ("Total", *report_amounts(report)), (1, 1, 2, 2, 2, 2))
+    append_row(sheet_data, 4, ("Día", "Pedidos nuevos", "Importe contratado (MXN)", "Cobrado (MXN)", "Gastos (MXN)",
+                               "Ganancia sobre lo cobrado (MXN)"), (1, 1, 1, 1, 1, 1))
     for number, day in enumerate(report["days"], start=5):
-        append_row(sheet_data, number, (day["day"], *report_amounts(day)), (0, 0, 2, 2, 2))
+        append_row(sheet_data, number, (day["day"], *report_amounts(day)), (0, 0, 2, 2, 2, 2))
 
     output = BytesIO()
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as workbook:

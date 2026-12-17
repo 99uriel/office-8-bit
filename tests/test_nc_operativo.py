@@ -969,7 +969,9 @@ class OperativoTests(unittest.TestCase):
                 "client": client, "garments": ["Vestido"],
                 "items": [{"description": "Ajuste", "quantity": 1, "unit_minor": amount}],
                 "due_local": due, "schedule_reason": "Horario de prueba",
-                "payment": {"kind": "pending", "amount_minor": 0}, "request_key": f"reporte-periodo-{index}",
+                # Un solo anticipo de $20: la ganancia es sobre lo cobrado, no sobre lo vendido.
+                "payment": {"kind": "advance", "method": "cash", "amount_minor": 2000} if index == 1
+                else {"kind": "pending", "amount_minor": 0}, "request_key": f"reporte-periodo-{index}",
             })
             client = {"id": order["client_id"]}
             if index == 2:
@@ -978,17 +980,18 @@ class OperativoTests(unittest.TestCase):
             instant = datetime.fromisoformat(local).replace(tzinfo=store.business_zone()).astimezone(store.UTC)
             with store.database(write=True) as db:
                 db.execute("UPDATE orders SET created_at=? WHERE id=?", (store.utc_stamp(instant), order["id"]))
+                db.execute("UPDATE payments SET received_at=? WHERE order_id=?", (store.utc_stamp(instant), order["id"]))
 
         query = "?period=week&date=2026-12-09"
         report = self.success(self.admin, "sales/period" + query)
         self.assertEqual((report["period"], report["from"], report["to"]), ("week", "2026-12-07", "2026-12-13"))
-        self.assertEqual((report["new_orders"], report["contracted_minor"]), (2, 17351))
+        self.assertEqual((report["new_orders"], report["contracted_minor"], report["received_minor"]), (2, 17351, 2000))
         nonzero = [day for day in report["days"] if day["new_orders"]]
         self.assertEqual(nonzero, [
-            {"day": "2026-12-07", "new_orders": 1, "contracted_minor": 12345,
-             "expense_minor": 0, "profit_minor": 12345},
-            {"day": "2026-12-13", "new_orders": 1, "contracted_minor": 5006,
-             "expense_minor": 0, "profit_minor": 5006},
+            {"day": "2026-12-07", "new_orders": 1, "contracted_minor": 12345, "received_minor": 2000,
+             "expense_minor": 0, "profit_minor": 2000},
+            {"day": "2026-12-13", "new_orders": 1, "contracted_minor": 5006, "received_minor": 0,
+             "expense_minor": 0, "profit_minor": 0},
         ])
 
         variants = (
@@ -1007,8 +1010,8 @@ class OperativoTests(unittest.TestCase):
             "amount_minor": 1010, "request_key": "gasto-reporte-excel",
         })
         report = self.success(self.admin, "sales/period" + query)
-        self.assertEqual((report["expense_minor"], report["profit_minor"]), (1010, 16341))
-        self.assertIn({"day": "2026-12-10", "new_orders": 0, "contracted_minor": 0,
+        self.assertEqual((report["expense_minor"], report["profit_minor"]), (1010, 990))
+        self.assertIn({"day": "2026-12-10", "new_orders": 0, "contracted_minor": 0, "received_minor": 0,
                        "expense_minor": 1010, "profit_minor": -1010}, report["days"])
 
         export = "sales/period.xlsx" + query
@@ -1035,16 +1038,18 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(int(cell_text("B3")), report["new_orders"])
         self.assertIn(cells["C3"].get("t"), (None, "n"))
         self.assertEqual(Decimal(cell_text("C3")) * 100, report["contracted_minor"])
-        self.assertIn(cells["D3"].get("t"), (None, "n"))
-        self.assertIn(cells["E3"].get("t"), (None, "n"))
-        self.assertEqual(Decimal(cell_text("D3")) * 100, report["expense_minor"])
-        self.assertEqual(Decimal(cell_text("E3")) * 100, report["profit_minor"])
+        for column in "DEF":
+            self.assertIn(cells[f"{column}3"].get("t"), (None, "n"))
+        self.assertEqual(Decimal(cell_text("D3")) * 100, report["received_minor"])
+        self.assertEqual(Decimal(cell_text("E3")) * 100, report["expense_minor"])
+        self.assertEqual(Decimal(cell_text("F3")) * 100, report["profit_minor"])
         for row, day in enumerate(report["days"], 5):
             self.assertEqual(cell_text(f"A{row}"), day["day"])
             self.assertEqual(int(cell_text(f"B{row}")), day["new_orders"])
             self.assertEqual(Decimal(cell_text(f"C{row}")) * 100, day["contracted_minor"])
-            self.assertEqual(Decimal(cell_text(f"D{row}")) * 100, day["expense_minor"])
-            self.assertEqual(Decimal(cell_text(f"E{row}")) * 100, day["profit_minor"])
+            self.assertEqual(Decimal(cell_text(f"D{row}")) * 100, day["received_minor"])
+            self.assertEqual(Decimal(cell_text(f"E{row}")) * 100, day["expense_minor"])
+            self.assertEqual(Decimal(cell_text(f"F{row}")) * 100, day["profit_minor"])
 
         for invalid in ("?period=year", "?period=week&date=2026-02-30",
                         "?period=custom&from=2026-12-13&to=2026-12-09"):
