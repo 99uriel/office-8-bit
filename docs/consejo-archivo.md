@@ -581,3 +581,11 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Pedido de Uriel. (1) El servidor HTTPS del celular hacía el saludo TLS al aceptar cada conexión: una conexión que no terminaba de saludar (celular sin señal) lo dejaba sin responder a nadie. Ahora cada conexión saluda en su propio hilo con límite de 10 s (`use_tls` y `CoutureHandler.setup`), con prueba `tests/test_servidor_https.py` (necesita openssl; en Windows se salta si no está en el PATH). (2) Un candado `.lock` de más de 60 s se considera abandonado y se quita: antes, un cierre a medio guardar bloqueaba los guardados para siempre. (3) README al día. (4) Según la regla 7, las 44 entradas cerradas pasaron a `docs/consejo-archivo.md`. (5) Se borraron 18 ramas locales ya integradas.
 **Estado:** Cerrado (resuelta; la cerró Claude con permiso de Uriel el 2026-12-17)
 **Necesita decisión de Uriel:** Sí. Borrar o no Spec Kit (`.specify/`, `.agents/`), las ramas remotas integradas y las carpetas de trabajo viejas en `CLAUDE/trabajo`.
+
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · o8b resumen, CLAUDE.md y limpieza
+**Mensaje:** Pedido de Uriel. (1) `o8b resumen` cuenta en unas 15 líneas lo de las estaciones (meta, caja, por cobrar, taller, mostrador, cofre, avisos, eventos, respaldos, propuestas y campaña), sin nombres ni teléfonos, para contestar preguntas del negocio con pocos tokens; prueba en `tests/test_nc_operativo.py`. (2) `CLAUDE.md` corto: preguntas del negocio con `o8b resumen`; cambios de código con `AGENTS.md`. (3) `/publicidad` usaba `python`, que en ROCKET es el atajo vacío de la Store: ahora usa `py`. (4) Con permiso de Uriel se cerraron y archivaron 37 entradas resueltas, se borraron las 43 ramas ya integradas en GitHub y se mandaron a la Papelera 5 carpetas de trabajo viejas.
+Después, con el sí de Uriel, se borró Spec Kit (`.specify/` y `.agents/`), que nunca se usó.
+**Estado:** Cerrado
+**Necesita decisión de Uriel:** No

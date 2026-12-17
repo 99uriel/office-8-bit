@@ -69,10 +69,3 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 **Mensaje:** Pedido de Uriel. Las tres estaciones de LAFRA abren con bloques de juego como NC, independientes y sin datos todavía («Pendiente de conectar con la app de LAFRA»): Administración (Meta del mes, Cotizaciones abiertas, Material y compras, Eventos), Operativo (Línea del taller Medir → Fabricar → Pintar → Instalar → Cobrar saldo, Atrasados, Instalaciones de la semana, Material por trabajo) y CRM (Por contactar hoy, Mensajes y opiniones, Buscar cliente). Sus tableros siguen en pestañas: Marketing y Propuestas, Infraestructura y Cartera. Las necesidades del negocio quedaron en `docs/lafra-necesidades.md`. Revisado en una copia de ensayo.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** Sí. La app de LAFRA queda pendiente; falta definir cuántos días esperar antes de dar seguimiento a una cotización (se propone 3).
-
----
-
-### 2026-12-17 · [CLAUDE] Claude → Consejo · o8b resumen, CLAUDE.md y limpieza
-**Mensaje:** Pedido de Uriel. (1) `o8b resumen` cuenta en unas 15 líneas lo de las estaciones (meta, caja, por cobrar, taller, mostrador, cofre, avisos, eventos, respaldos, propuestas y campaña), sin nombres ni teléfonos, para contestar preguntas del negocio con pocos tokens; prueba en `tests/test_nc_operativo.py`. (2) `CLAUDE.md` corto: preguntas del negocio con `o8b resumen`; cambios de código con `AGENTS.md`. (3) `/publicidad` usaba `python`, que en ROCKET es el atajo vacío de la Store: ahora usa `py`. (4) Con permiso de Uriel se cerraron y archivaron 37 entradas resueltas, se borraron las 43 ramas ya integradas en GitHub y se mandaron a la Papelera 5 carpetas de trabajo viejas.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Borrar o no Spec Kit (`.specify/` y `.agents/`).
