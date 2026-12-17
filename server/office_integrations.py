@@ -1,7 +1,9 @@
 """Read-only provider integrations for the local office."""
 
 import json
+import os
 import re
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from http.client import HTTPException
@@ -297,18 +299,31 @@ def _facebook_dashboard(page_id, token):
     }
 
 
-def facebook_page(business, page_id):
-    """Read Page metadata and available statistics with the business token."""
+def _page_token(business):
     suffix = re.sub(r"[- ]+", "_", business.strip().upper()) if isinstance(business, str) else ""
     if not re.fullmatch(r"[A-Z][A-Z0-9_]{0,39}", suffix):
         raise ProviderError("Identificador de negocio inválido para Facebook.")
-    token = read_secret(f"NANCY_FACEBOOK_TOKEN_{suffix}")
-    if not page_id or not token:
-        return {"status": "unconfigured"}
+    return read_secret(f"NANCY_FACEBOOK_TOKEN_{suffix}")
+
+
+def _checked_page(page_id, token):
     if not isinstance(page_id, str) or not FACEBOOK_PAGE_ID.fullmatch(page_id):
         raise ProviderError("El ID de la página de Facebook debe ser numérico.")
     if not re.fullmatch(r"[\x21-\x7e]{1,4096}", token):
         raise ProviderError("El token de la página de Facebook tiene un formato inválido.")
+
+
+def facebook_ready(business, page_id):
+    """True si hay ID de página y token guardado (sin consultar a Facebook)."""
+    return bool(page_id) and bool(_page_token(business))
+
+
+def facebook_page(business, page_id):
+    """Read Page metadata and available statistics with the business token."""
+    token = _page_token(business)
+    if not page_id or not token:
+        return {"status": "unconfigured"}
+    _checked_page(page_id, token)
 
     data = _graph_get(page_id, token, fields="id,name,link,followers_count")
     if data.get("id") != page_id:
@@ -327,3 +342,121 @@ def facebook_page(business, page_id):
         "followers": _as_count(data.get("followers_count")),
         **_facebook_dashboard(page_id, token),
     }
+
+
+# --- Publicar en la Página (pages_manage_posts) ---------------------------------------------------
+
+PUBLISH_TIMEOUT = 30
+MAX_PHOTO = 4 * 1024 * 1024
+POST_ID = re.compile(r"[0-9]{1,40}(?:_[0-9]{1,40})?")
+PHOTO_TYPES = {b"\xff\xd8\xff": ("image/jpeg", "foto.jpg"), b"\x89PNG\r\n\x1a\n": ("image/png", "foto.png")}
+
+
+def photo_kind(data):
+    """Tipo de una foto JPEG o PNG por sus primeros bytes; None si no es una de ellas."""
+    for magic, kind in PHOTO_TYPES.items():
+        if isinstance(data, bytes) and data.startswith(magic):
+            return kind
+    return None
+
+
+def _multipart(fields, photo):
+    boundary = "nc" + secrets.token_hex(16)
+    parts = []
+    for name, value in fields.items():
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode("utf-8"))
+    mime, filename = photo_kind(photo)
+    parts.append((f'--{boundary}\r\nContent-Disposition: form-data; name="source"; filename="{filename}"\r\n'
+                  f"Content-Type: {mime}\r\n\r\n").encode("ascii") + photo + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode("ascii"))
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
+
+
+def facebook_publish(business, page_id, message, photo=None, scheduled=None):
+    """Publica (o programa) en la Página y devuelve el id de la publicación.
+
+    Si Facebook no contesta, la publicación pudo haber salido: el aviso pide revisar antes de reintentar.
+    """
+    token = _page_token(business)
+    if not page_id or not token:
+        raise ProviderError("Falta el ID de la página o su token. Configúralos en Datos del negocio.")
+    _checked_page(page_id, token)
+    fields = {"published": "false", "scheduled_publish_time": str(scheduled)} if scheduled else {}
+    if photo is not None:
+        if photo_kind(photo) is None or len(photo) > MAX_PHOTO:
+            raise ProviderError("La foto debe ser JPEG o PNG de hasta 4 MB.")
+        body, content_type = _multipart({"caption": message, **fields}, photo)
+        path = f"{page_id}/photos"
+    else:
+        body, content_type = urlencode({"message": message, **fields}).encode("utf-8"), "application/x-www-form-urlencoded"
+        path = f"{page_id}/feed"
+    request = Request(f"{GRAPH_URL}/{path}", data=body, method="POST", headers={
+        "Accept": "application/json", "Authorization": f"Bearer {token}", "Content-Type": content_type})
+    try:
+        with GRAPH_OPENER.open(request, timeout=PUBLISH_TIMEOUT) as response:
+            payload = response.read(MAX_GRAPH_RESPONSE + 1)
+    except HTTPError as error:
+        error.close()
+        if error.code in {400, 401, 403}:
+            raise ProviderError("Facebook rechazó la publicación. Revisa que el token de la página tenga el "
+                                "permiso pages_manage_posts y que la hora sea válida.") from None
+        raise ProviderError("Facebook no está disponible. Revisa la página antes de volver a intentar.") from None
+    except (OSError, HTTPException):
+        raise ProviderError("No hubo respuesta de Facebook. Revisa en la página si la publicación salió "
+                            "antes de volver a intentar.") from None
+    try:
+        data = json.loads(payload[:MAX_GRAPH_RESPONSE].decode("utf-8"))
+    except (ValueError, RecursionError):
+        data = None
+    post_id = (data.get("post_id") or data.get("id")) if isinstance(data, dict) else None
+    if not isinstance(post_id, str) or not POST_ID.fullmatch(post_id):
+        raise ProviderError("Facebook devolvió una respuesta inesperada. Revisa la página antes de reintentar.")
+    return post_id
+
+
+# --- Ollama en la misma PC (opcional, sin costo) -------------------------------------------------
+
+OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_DEFAULT_MODEL = "qwen2.5:3b"
+OLLAMA_TIMEOUT = 120
+OLLAMA_MODEL_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,79}")
+
+
+def ollama_model():
+    """El modelo se cambia con la variable NANCY_OLLAMA_MODEL (no es un secreto)."""
+    model = os.environ.get("NANCY_OLLAMA_MODEL", "").strip() or OLLAMA_DEFAULT_MODEL
+    return model if OLLAMA_MODEL_NAME.fullmatch(model) else OLLAMA_DEFAULT_MODEL
+
+
+def _ollama(path, body=None, timeout=2):
+    request = Request(f"{OLLAMA_URL}{path}", data=body, method="POST" if body else "GET",
+                      headers={"Content-Type": "application/json"})
+    with GRAPH_OPENER.open(request, timeout=timeout) as response:
+        payload = response.read(262145)
+    if len(payload) > 262144:
+        raise ValueError("Respuesta de Ollama demasiado grande.")
+    return json.loads(payload.decode("utf-8"))
+
+
+def ollama_status():
+    """Si Ollama contesta en esta PC y ya descargó el modelo."""
+    model = ollama_model()
+    try:
+        data = _ollama("/api/tags")
+    except (OSError, HTTPException, ValueError, RecursionError):
+        return {"ready": False, "model": model, "running": False}
+    names = {item.get("name") for item in data.get("models", []) if isinstance(item, dict)} if isinstance(data, dict) else set()
+    wanted = model if ":" in model else model + ":latest"
+    return {"ready": wanted in names, "model": model, "running": True}
+
+
+def ollama_write(prompt):
+    """Redacta con Ollama; devuelve None si no está o tarda demasiado (se usa la plantilla)."""
+    body = json.dumps({"model": ollama_model(), "prompt": prompt, "stream": False,
+                       "options": {"temperature": 0.7, "num_predict": 320}}).encode("utf-8")
+    try:
+        data = _ollama("/api/generate", body, OLLAMA_TIMEOUT)
+    except (OSError, HTTPException, ValueError, RecursionError):
+        return None
+    text = data.get("response") if isinstance(data, dict) else None
+    return text if isinstance(text, str) else None

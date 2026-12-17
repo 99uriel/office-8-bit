@@ -1,4 +1,6 @@
 import argparse
+import base64
+import hashlib
 import json
 import ipaddress
 import os
@@ -15,6 +17,7 @@ from threading import Event, Thread
 from urllib.parse import urlsplit
 
 from operativo import operativo_api
+from operativo import operativo_store
 from operativo.operativo_store import OperativoError
 
 from .boards import PROJECT_NAMES, apply_mutation, validate_state
@@ -27,7 +30,14 @@ from .marketing_reports import (
     empty_marketing, parse_report_submission, put_report, sort_reports, validate_historical_reports, validate_marketing
 )
 from .office_google import GoogleBusinessError, business_performance
-from .office_integrations import ProviderError, facebook_page, google_maps_embed, google_maps_link
+from . import marketing_campaigns as campaigns
+from .marketing_campaigns import (
+    CampaignError, apply_action, empty_campaigns, mission, new_campaign, recommend, validate_campaigns, write_text,
+)
+from .office_integrations import (
+    MAX_PHOTO, ProviderError, facebook_page, facebook_publish, facebook_ready, google_maps_embed, google_maps_link,
+    ollama_status, ollama_write, photo_kind,
+)
 from .office_layout import ASSET_DIGEST, BUSINESSES, MAX_OFFICE_PAYLOAD, empty_office, prepare_update, validate_office
 
 
@@ -44,12 +54,15 @@ MARKETING_FILES = {
     "nancy": os.path.join(BASE_DIR, "Marketing", "reportes.json"),
     "lafra": os.path.join(BASE_DIR, "LAFRA", "Marketing", "reportes.json"),
 }
+CAMPAIGN_FILES = {business: os.path.join(os.path.dirname(path), "campana.json") for business, path in MARKETING_FILES.items()}
+MAX_CAMPAIGN_PAYLOAD = 6 * 1024 * 1024  # foto de hasta 4 MB en base64
+FACEBOOK_BUSINESS = {"nancy": "nancy-couture", "lafra": "lafra"}
 OFFICE_ASSET_DIR = "office-assets"
 PORT = 8080
 STATIC_FILES = {
     "/", "/index.html", "/board.css", "/office-panels.css", "/styles.css", "/app.js", "/office.js",
     "/office-editor.js", "/office-theme.js", "/map-zoom.js",
-    "/marketing.js", "/estaciones.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
+    "/marketing.js", "/marketing-campana.js", "/estaciones.js", "/map-motion.css", "/map-motion.js", "/mapa-lafra.jpg", "/mapa-limpio.png",
     "/icono.png",
     "/interior-motion.css", "/interior-motion.js",
     "/interior-nc.png", "/interior-lafra.png", "/interior-nc-limpio.png", "/interior-lafra-limpio.png",
@@ -100,6 +113,25 @@ def read_marketing(business="nancy"):
         return empty_marketing()
     config["reports"] = sort_reports(config["reports"])
     return config
+
+
+def operativo_store_now():
+    return operativo_store.local_now().replace(second=0, microsecond=0)
+
+
+def operativo_store_today():
+    return operativo_store.local_now().date()
+
+
+def read_campaigns(business="nancy"):
+    try:
+        return read_recoverable_config(CAMPAIGN_FILES[business], validate_campaigns)
+    except FileNotFoundError:
+        return empty_campaigns()
+
+
+def campaign_photo_path(business, name):
+    return os.path.join(os.path.dirname(CAMPAIGN_FILES[business]), "campana-fotos", name)
 
 
 def save_office(office, images):
@@ -270,6 +302,10 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.handle_get_office()
         elif path == "/api/marketing":
             self.handle_business_request(query, self.handle_get_marketing)
+        elif path == "/api/marketing/campaign":
+            self.handle_nancy_request(query, self.handle_get_campaign)
+        elif path == "/api/marketing/campaign/photo":
+            self.handle_get_campaign_photo("nancy")  # «?v=» solo cambia la dirección para que el navegador la recargue
         elif path == "/api/stations":
             self.handle_get_stations()
         else:
@@ -299,6 +335,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.handle_save_office()
         elif path == "/api/marketing":
             self.handle_business_request(query, self.handle_save_marketing)
+        elif path == "/api/marketing/campaign":
+            self.handle_nancy_request(query, self.handle_campaign_action)
         elif path == "/api/office/connections":
             self.handle_office_connection()
         elif path == "/api/backups":
@@ -357,6 +395,13 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             handle("lafra")
         else:
             self.send_json(400, {"error": "Selecciona un negocio válido."})
+
+    def handle_nancy_request(self, query, handle):
+        # La campaña redacta para Nancy Couture; LAFRA tendrá la suya con sus propios textos.
+        if query in ("", "business=nancy"):
+            handle("nancy")
+        else:
+            self.send_json(404, {"error": "La campaña de Marketing es solo para Nancy Couture por ahora."})
 
     def handle_get_state(self, business):
         try:
@@ -487,6 +532,121 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_json(500, {"error": "No se pudo guardar el reporte de Marketing."})
             return
         self.send_json(200, updated)
+
+    def campaign_view(self, business, config):
+        page_id = read_office()["locations"].get(business, {}).get("facebookPageId", "")
+        view = dict(config, mission=mission(config, operativo_store_today()), checks=None,
+                    facebook=facebook_ready(FACEBOOK_BUSINESS[business], page_id), writer=ollama_status())
+        if config["active"]:
+            text = config["active"]["text"]
+            view["checks"] = {"noMoney": not campaigns.mentions_money(text),
+                              "noClients": not campaigns.mentions_phone(text) and not operativo_api.mentions_client(text)}
+        return view
+
+    def handle_get_campaign(self, business):
+        try:
+            self.send_json(200, self.campaign_view(business, read_campaigns(business)))
+        except (OSError, ValueError, sqlite3.Error, ProviderError) as error:
+            self.log_error("Error leyendo la campaña de Marketing: %s", type(error).__name__)
+            self.send_json(500, {"error": "No se pudo leer la campaña de Marketing."})
+
+    def handle_get_campaign_photo(self, business):
+        try:
+            active = read_campaigns(business)["active"]
+            if not active or not active["photo"]:
+                raise FileNotFoundError
+            with open(campaign_photo_path(business, active["photo"]), "rb") as source:
+                data = source.read(MAX_PHOTO + 1)
+        except (OSError, ValueError):
+            self.send_json(404, {"error": "La campaña no tiene foto."})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", photo_kind(data)[0] if photo_kind(data) else "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def campaign_photo(self, business, value):
+        """Guarda la foto elegida (JPEG o PNG, hasta 4 MB) y devuelve su nombre; None la quita."""
+        if value is None:
+            return None
+        if not isinstance(value, str) or len(value) > MAX_CAMPAIGN_PAYLOAD:
+            raise RequestError(400, "Elige una foto JPEG o PNG de hasta 4 MB.")
+        try:
+            data = base64.b64decode(value, validate=True)
+        except ValueError:
+            raise RequestError(400, "Elige una foto JPEG o PNG de hasta 4 MB.") from None
+        kind = photo_kind(data)
+        if kind is None or len(data) > MAX_PHOTO:
+            raise RequestError(400, "Elige una foto JPEG o PNG de hasta 4 MB.")
+        name = hashlib.sha256(data).hexdigest() + (".jpg" if kind[0] == "image/jpeg" else ".png")
+        path = campaign_photo_path(business, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if not os.path.exists(path):
+            write_atomic(data, path)
+        return name
+
+    def handle_campaign_action(self, business):
+        try:
+            payload = self.read_payload(MAX_CAMPAIGN_PAYLOAD)
+            revision, action = payload.get("revision"), payload.get("action")
+            if type(revision) is not int:
+                raise RequestError(400, "La revisión de la campaña no es válida.")
+            now = operativo_store_now()
+            # Lo lento (Ollama puede tardar un minuto) se hace antes de apartar el archivo.
+            prepared = None
+            if action == "recommend":
+                suggestion = recommend(operativo_api.marketing_signals() if business == "nancy" else None, now)
+                text, writer = write_text(suggestion, ollama_write if payload.get("writer") != "plantilla" else None)
+                prepared = (suggestion, text, writer)
+            elif action == "photo":
+                prepared = self.campaign_photo(business, payload.get("photo"))
+            path = CAMPAIGN_FILES[business]
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with exclusive_lock(path + ".lock"):
+                current = read_campaigns(business)
+                if current["revision"] != revision:
+                    raise RequestError(409, "La campaña cambió en otra ventana. Vuelve a abrir Marketing.")
+                if action == "recommend":
+                    updated = dict(current, revision=current["revision"] + 1,
+                                   active=new_campaign(current, *prepared, now))
+                elif action == "photo":
+                    active = current["active"]
+                    if not active or active["status"] != "draft":
+                        raise RequestError(409, "La foto se cambia antes de aprobar la publicación.")
+                    updated = dict(current, revision=current["revision"] + 1, active=dict(active, photo=prepared))
+                else:
+                    page_id = read_office()["locations"].get(business, {}).get("facebookPageId", "")
+
+                    def publisher(text, photo, scheduled):
+                        data = None
+                        if photo:
+                            with open(campaign_photo_path(business, photo), "rb") as source:
+                                data = source.read(MAX_PHOTO + 1)
+                        return facebook_publish(FACEBOOK_BUSINESS[business], page_id, text, data, scheduled)
+
+                    updated = apply_action(current, payload, now=now, actor=operativo_api.office_actor_name(self),
+                                           mentions_client=operativo_api.mentions_client, publisher=publisher)
+                write_config(updated, path, validate_campaigns)
+            previous = (current["active"] or {}).get("photo")
+            if previous and previous != (updated["active"] or {}).get("photo"):
+                try:
+                    os.remove(campaign_photo_path(business, previous))
+                except OSError:
+                    pass  # una foto sobrante no estorba
+            view = self.campaign_view(business, updated)
+        except (RequestError, CampaignError) as error:
+            self.send_json(error.status, {"error": str(error)})
+            return
+        except ProviderError as error:
+            self.send_json(502, {"error": str(error)})
+            return
+        except (OSError, ValueError, sqlite3.Error) as error:
+            self.log_error("Error guardando la campaña de Marketing: %s", type(error).__name__)
+            self.send_json(500, {"error": "No se pudo guardar la campaña de Marketing."})
+            return
+        self.send_json(200, view)
 
     def handle_office_connection(self):
         try:
