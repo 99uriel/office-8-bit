@@ -164,6 +164,26 @@ Cuando una cuenta aún no devuelve métricas, usa **Registrar cifras** para capt
 
 La primera captura crea `Marketing/reportes.json` para Nancy Couture o `LAFRA/Marketing/reportes.json` para LAFRA. Puedes volver a seleccionar la misma plataforma y fecha para corregir un registro. Las tareas de Marketing usan el tablero de cada negocio.
 
+### Campaña de la semana
+
+**Campaña** (solo Nancy Couture) es una misión de tres tarjetas. La barra de arriba muestra el paso y la racha de semanas seguidas con una campaña mandada a Facebook.
+
+1. **Recomendación de publicidad.** **Recomendar publicidad** lee las cifras de NC Operativo de los últimos 60 días: el servicio que más creció, cuántas clientas que contestaron la encuesta llegaron por Facebook, lo que más valoran y el día con menos pedidos nuevos. No usa nombres ni teléfonos. Propone qué promover y el día y la hora para publicar. Ollama redacta la descripción si está instalado; si no, se usa una plantilla. Se descarta cualquier texto con precios, descuentos, porcentajes o teléfonos. Puedes **Editar texto**, pedir **Otra idea** y agregar una foto JPEG o PNG de hasta 4 MB.
+2. **Aprobación.** La oficina revisa que el texto no tenga precios, descuentos, teléfonos ni el nombre completo de una clienta registrada. Para aprobar, marca que leíste el texto y, si hay foto, que es del taller. Queda anotado quién aprobó y cuándo. **Pedir cambios** regresa a la tarjeta 1.
+3. **Publicación en Facebook.** Elige el día y la hora y pulsa **Programar**, o **Publicar ahora**. Facebook guarda la publicación programada y la publica aunque la PC esté apagada. Se programa entre 10 minutos y 30 días adelante. Si Facebook no responde, revisa la página antes de reintentar para no publicar dos veces.
+
+Para publicar, el token de la Página (`NANCY_FACEBOOK_TOKEN_NANCY_COUTURE`) necesita el permiso `pages_manage_posts` y el ID de la página debe estar en **Datos del negocio**. La campaña se guarda en `Marketing/campana.json` y la foto en `Marketing/campana-fotos/`. Ambos quedan fuera de Git.
+
+#### Ollama (opcional, gratis)
+
+Ollama corre un modelo de lenguaje en esta misma PC; la oficina solo le habla en `http://127.0.0.1:11434` y le manda cifras agregadas, nunca datos de clientas.
+
+1. Instálalo desde [ollama.com](https://ollama.com/download). Si el disco C: está lleno, crea antes la variable de entorno `OLLAMA_MODELS` con una carpeta en D:. Ahí se guardan los modelos.
+2. En una terminal: `ollama pull qwen2.5:3b` (unos 2 GB; usa unos 4 GB de memoria mientras redacta).
+3. Abre la Campaña: la tarjeta 1 dice **OLLAMA LISTO**. Para usar otro modelo, crea la variable de entorno `NANCY_OLLAMA_MODEL` con su nombre (por ejemplo `llama3.2:3b`) y vuelve a abrir la oficina.
+
+En una PC sin tarjeta de video, cada texto tarda entre 10 segundos y 2 minutos. Mientras redacta, la PC va más lenta.
+
 ## Flujo de trabajo
 
 Cada departamento usa los mismos cuatro carriles visuales, en el orden de `swimlanes`.

@@ -533,3 +533,11 @@ No pude correr nada en Windows. Si alguna prueba falla allí por rutas o por `re
 **Mensaje:** Rama `estructura/marca-o8b`. La ventana de la app de Windows se llama «Office 8-Bit». La entrada a la oficina (`/operativo?panel=oficina`) muestra el dibujo de la pantalla de carga sin fondo y la pestaña dice «Office 8-Bit»; el resto de NC Operativo conserva la marca de Nancy Couture. Uriel decidió mantener el login de NC Admin para abrir la oficina. 137 pruebas pasan; revisado en navegador.
 **Estado:** Cerrado
 **Necesita decisión de Uriel:** No.
+
+---
+
+### 2026-12-17 · [CLAUDE] Claude → Consejo · Campaña de Marketing en tres tarjetas
+**Mensaje:** Uriel aprobó la maqueta («Me encanta así»). En **Administración → Marketing → Campaña**, misión semanal con racha: (1) recomendación con cifras agregadas de NC Operativo (servicio que creció, canal Facebook de la encuesta, motivo, día flojo) y texto de Ollama local o de la plantilla; (2) aprobación con revisión de precios, teléfonos y nombres de clientas, y registro de quién aprobó; (3) publicar o programar en la Página con `pages_manage_posts`, con foto opcional. Solo Nancy Couture. Archivos `Marketing/campana.json` y `Marketing/campana-fotos/` (fuera de Git). Sin dependencias nuevas; Ollama es opcional y se instala aparte. 162 pruebas pasan; recorrido en Chromium con Facebook y Ollama inventados, claro y oscuro.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** Sí. Dar al token el permiso `pages_manage_posts`, probar una publicación real y decidir si se instala Ollama en ROCKET (espacio en disco).
+
