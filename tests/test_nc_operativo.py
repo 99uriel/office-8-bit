@@ -107,6 +107,7 @@ class OperativoTests(unittest.TestCase):
             db.executemany("INSERT INTO orders(id,client_id,created_by,created_at,updated_at,due_at,due_local,"
                            "total_minor,state,request_key,request_hash) VALUES(?,1,1,?,?,?,?,10000,'pending',?,'h')",
                            ((i, stamp, stamp, stamp, ayer.strftime("%Y-%m-%dT%H:%M"), str(i)) for i in range(1, 121)))
+            operativo_reports.refresh_notices(db, actor)
             self.assertEqual(operativo_reports.home(db, actor)["metrics"]["unread"], 120)
             primeros = operativo_reports.notifications(db, actor)
             self.assertEqual(len(primeros), 100)
@@ -115,6 +116,20 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(operativo_reports.home(db, actor)["metrics"]["unread"], 20)
             # Los 20 sin leer aparecen primero en la lista, no detrás de los ya leídos.
             self.assertFalse(any(aviso["read_at"] for aviso in operativo_reports.notifications(db, actor)[:20]))
+
+    def test_inicio_no_aparta_la_base_mientras_calcula_las_cifras(self):
+        self.bootstrap()
+        original = operativo_reports.home
+
+        def home_con_un_cobro_al_mismo_tiempo(db, actor):
+            # Otra sesión que guarda un cobro: no debe esperar a que Inicio termine.
+            with closing(sqlite3.connect(store.DB_PATH, timeout=0)) as other:
+                other.execute("BEGIN IMMEDIATE")
+                other.rollback()
+            return original(db, actor)
+
+        with mock.patch.object(operativo_api.reports, "home", home_con_un_cobro_al_mismo_tiempo):
+            self.success(self.admin, "home")
 
     def test_o8b_resumen_cuenta_lo_de_las_estaciones_sin_nombres(self):
         self.enterContext(mock.patch.dict(server.CAMPAIGN_FILES, {"nancy": str(Path(self.temp.name) / "campana.json")}))

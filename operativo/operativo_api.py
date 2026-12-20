@@ -312,9 +312,16 @@ def route(handler, write, path, query):
             data = handler.read_payload()
         else:
             data = {}
-        run_write = write or endpoint in ("home", "notifications")
-        with store.database(write=run_write, path=demo_path) as db:
-            actor = store.lookup_session(db, read_cookie(handler, DEMO_COOKIE if demo else store.COOKIE))
+        token = read_cookie(handler, DEMO_COOKIE if demo else store.COOKIE)
+        if not write and endpoint in ("home", "notifications"):
+            # Los avisos se actualizan en una escritura corta; las cifras se leen después sin apartar la base,
+            # para que un cobro guardado al mismo tiempo no tenga que esperar.
+            with store.database(write=True, path=demo_path) as db:
+                actor = store.lookup_session(db, token)
+                if actor and "notifications.read" in store.user_access(actor):
+                    reports.refresh_notices(db, actor)
+        with store.database(write=write, path=demo_path) as db:
+            actor = store.lookup_session(db, token)
             cookie = None
             if demo and write and endpoint == "start":
                 throttle("demo", handler.client_address[0], 15, 60)

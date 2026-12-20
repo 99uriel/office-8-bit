@@ -53,7 +53,8 @@ def refresh_notices(db, actor):
 
 
 def notifications(db, actor):
-    refresh_notices(db, actor)
+    """Lista de avisos; quien la pide los actualiza antes con refresh_notices."""
+    require(actor, "notifications.read")
     condition, args = assigned_scope(actor)
     return rows(db, f"""SELECT n.*,c.name,o.due_local,o.state,
                (SELECT group_concat(description,' · ') FROM order_items WHERE order_id=o.id) AS summary
@@ -87,7 +88,6 @@ def home(db, actor):
             (today, tomorrow, today, utc_stamp(), *args)))
     if "notifications.read" in permissions:
         # Se cuenta aparte: la lista se corta en 100 y el contador debe ver todos los avisos.
-        refresh_notices(db, actor)
         condition, args = assigned_scope(actor)
         stats["unread"] = one(db, f"""SELECT COUNT(*) AS n FROM notices n JOIN orders o ON o.id=n.order_id
             WHERE n.user_id=? AND n.resolved_at IS NULL AND n.read_at IS NULL AND {condition}""",
