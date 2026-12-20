@@ -95,6 +95,27 @@ class OperativoTests(unittest.TestCase):
         self.success(self.admin, "/api/state")
         self.assertFalse(self.success(self.admin, "me")["setup"])
 
+    def test_inicio_cuenta_todos_los_avisos_aunque_la_lista_muestre_100(self):
+        with store.database(write=True, path=Path(self.temp.name) / "avisos.sqlite3") as db:
+            ayer = store.local_now() - timedelta(days=1)
+            stamp = store.utc_stamp(ayer)
+            db.execute("INSERT INTO users(id,username,name,password,role,created_at,updated_at) "
+                       "VALUES(1,'test','Prueba','disabled','admin',?,?)", (stamp, stamp))
+            actor = store.one(db, "SELECT * FROM users WHERE id=1")
+            db.execute("INSERT INTO clients(id,name,name_normalized,phone,created_by,created_at,updated_at) "
+                       "VALUES(1,'Demo','demo','0000000000',1,?,?)", (stamp, stamp))
+            db.executemany("INSERT INTO orders(id,client_id,created_by,created_at,updated_at,due_at,due_local,"
+                           "total_minor,state,request_key,request_hash) VALUES(?,1,1,?,?,?,?,10000,'pending',?,'h')",
+                           ((i, stamp, stamp, stamp, ayer.strftime("%Y-%m-%dT%H:%M"), str(i)) for i in range(1, 121)))
+            self.assertEqual(operativo_reports.home(db, actor)["metrics"]["unread"], 120)
+            primeros = operativo_reports.notifications(db, actor)
+            self.assertEqual(len(primeros), 100)
+            for aviso in primeros:
+                operativo_reports.read_notice(db, actor, aviso["id"])
+            self.assertEqual(operativo_reports.home(db, actor)["metrics"]["unread"], 20)
+            # Los 20 sin leer aparecen primero en la lista, no detrás de los ya leídos.
+            self.assertFalse(any(aviso["read_at"] for aviso in operativo_reports.notifications(db, actor)[:20]))
+
     def test_o8b_resumen_cuenta_lo_de_las_estaciones_sin_nombres(self):
         self.enterContext(mock.patch.dict(server.CAMPAIGN_FILES, {"nancy": str(Path(self.temp.name) / "campana.json")}))
 

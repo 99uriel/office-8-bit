@@ -58,7 +58,8 @@ def notifications(db, actor):
     return rows(db, f"""SELECT n.*,c.name,o.due_local,o.state,
                (SELECT group_concat(description,' · ') FROM order_items WHERE order_id=o.id) AS summary
                FROM notices n JOIN orders o ON o.id=n.order_id JOIN clients c ON c.id=o.client_id
-               WHERE n.user_id=? AND {condition} ORDER BY n.resolved_at IS NOT NULL, n.created_at DESC LIMIT 100""",
+               WHERE n.user_id=? AND {condition}
+               ORDER BY n.resolved_at IS NOT NULL, n.read_at IS NOT NULL, n.created_at DESC LIMIT 100""",
                (actor["id"], *args))
 
 
@@ -85,8 +86,12 @@ def home(db, actor):
             COALESCE(SUM(o.due_at<?),0) AS late FROM orders o WHERE {condition} AND {OPEN}""",
             (today, tomorrow, today, utc_stamp(), *args)))
     if "notifications.read" in permissions:
-        all_notices = notifications(db, actor)
-        stats["unread"] = sum(not row["resolved_at"] and not row["read_at"] for row in all_notices)
+        # Se cuenta aparte: la lista se corta en 100 y el contador debe ver todos los avisos.
+        refresh_notices(db, actor)
+        condition, args = assigned_scope(actor)
+        stats["unread"] = one(db, f"""SELECT COUNT(*) AS n FROM notices n JOIN orders o ON o.id=n.order_id
+            WHERE n.user_id=? AND n.resolved_at IS NULL AND n.read_at IS NULL AND {condition}""",
+            (actor["id"], *args))["n"]
     return {"metrics": stats, "day": local.date().isoformat(), "timezone": str(local.tzinfo)}
 
 
