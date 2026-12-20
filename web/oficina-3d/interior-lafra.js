@@ -87,7 +87,22 @@ function dibujarLetrero(ctx, w, h) {
   ctx.fillText("LAFRA", w / 2, h * 0.63, w * 0.8);
 }
 
-export function interiorLafra() {
+// Las luces van en la escena desde el principio (apagadas): agregarlas después obligaría a recompilar
+// todos los materiales del mapa. El resto del taller se arma cuando hace falta (ver mundo.js).
+export function lucesLafra() {
+  const brasa = new THREE.PointLight(0xff7a2a, 0, 9, 1.3);
+  brasa.position.set(CENTRO.x - 3.0, PISO + 1.7, CENTRO.z - DZ + 1.8);
+  const focos = [
+    [2.5, 5.8, -2.2, 6], [1.2, 2.7, 2.0, 7]
+  ].map(([x, y, z, distancia]) => {
+    const luz = new THREE.PointLight(0xffc98a, 0, distancia, 1.2);
+    luz.position.set(CENTRO.x + x, PISO + y, CENTRO.z + z);
+    return luz;
+  });
+  return [brasa, ...focos];
+}
+
+export function interiorLafra(luces) {
   const g = grupo({ x: CENTRO.x, z: CENTRO.z, y: PISO });
   const aleatorio = azar(41);
   const base = 0.12;
@@ -270,15 +285,7 @@ export function interiorLafra() {
   arco.position.set(punto.x, punto.y + 0.03, punto.z);
   g.add(golpes.grupo, soldadura.grupo, destello, arco);
 
-  const brasa = new THREE.PointLight(0xff7a2a, 0, 9, 1.3);
-  brasa.position.set(CENTRO.x - 3.0, PISO + 1.7, CENTRO.z - DZ + 1.8);
-  const luces = [
-    [2.5, 5.8, -2.2, 6], [1.2, 2.7, 2.0, 7]
-  ].map(([x, y, z, distancia]) => {
-    const luz = new THREE.PointLight(0xffc98a, 0, distancia, 1.2);
-    luz.position.set(CENTRO.x + x, PISO + y, CENTRO.z + z);
-    return luz;
-  });
+  const [brasa] = luces;
 
   const y = PISO;
   const zonas = [
@@ -290,7 +297,7 @@ export function interiorLafra() {
 
   return {
     grupo: g,
-    luces: [brasa, ...luces],
+    luces,
     zonas,
     vista: {
       objetivo: new THREE.Vector3(CENTRO.x + 0.3, PISO + 2.7, CENTRO.z), alto: 13, azimut: -0.5, elevacion: 0.62,
