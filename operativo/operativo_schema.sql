@@ -277,3 +277,5 @@ CREATE INDEX IF NOT EXISTS garments_order ON garments(order_id);
 CREATE INDEX IF NOT EXISTS service_units_item ON service_units(item_id);
 CREATE INDEX IF NOT EXISTS orders_created ON orders(created_at);
 CREATE INDEX IF NOT EXISTS orders_client ON orders(client_id);
+CREATE INDEX IF NOT EXISTS audit_entity ON audit(entity, action, entity_id);
+CREATE INDEX IF NOT EXISTS payments_reversed ON payments(reversed_at) WHERE reversed_at IS NOT NULL;

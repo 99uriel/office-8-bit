@@ -188,7 +188,7 @@ def seed_catalog(connection):
 # Cajones agregados después de la versión 4; se crean al abrir si faltan.
 ADDED_TABLES = ("client_messages", "monthly_budgets", "client_surveys", "app_settings", "review_requests")
 ADDED_INDEXES = ("payments_order", "order_items_order", "garments_order", "service_units_item",
-                 "orders_created", "orders_client")
+                 "orders_created", "orders_client", "audit_entity", "payments_reversed")
 BACKUP_DAYS = 30
 
 
