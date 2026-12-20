@@ -1,5 +1,17 @@
 import { demo, localDue, money } from "./views.js";
 
+// Las herramientas de QR (310 KB) se piden la primera vez que hacen falta, no al abrir NC Operativo.
+const loading = {};
+function load(file, name) {
+  if (typeof globalThis[name] === "function") return Promise.resolve();
+  return loading[file] ??= new Promise((resolve, reject) => {
+    const tag = Object.assign(document.createElement("script"), {src: "/operativo/vendor/" + file});
+    tag.onload = resolve;
+    tag.onerror = () => { delete loading[file]; tag.remove(); reject(new Error("No se pudo cargar la herramienta de QR. Intenta de nuevo.")); };
+    document.head.append(tag);
+  });
+}
+
 function qrBitmap(token) {
   if (typeof globalThis.qrcode !== "function") throw new Error("No se cargó el generador de QR.");
   const qr = globalThis.qrcode(0, "M");
@@ -8,7 +20,8 @@ function qrBitmap(token) {
   return qr;
 }
 
-export function drawQR(canvas, token, cell = 5) {
+export async function drawQR(canvas, token, cell = 5) {
+  await load("qrcode.js", "qrcode");
   const qr = qrBitmap(token);
   const size = qr.getModuleCount();
   canvas.width = canvas.height = (size + 8) * cell;
@@ -26,7 +39,7 @@ export function drawQR(canvas, token, cell = 5) {
 export async function ticketFile(ticket, timezone) {
   const canvas = document.createElement("canvas");
   const qr = document.createElement("canvas");
-  drawQR(qr, ticket.token, 4);
+  await drawQR(qr, ticket.token, 4);
   const width = 430;
   const scale = 2;
   const pen = canvas.getContext("2d");
@@ -142,6 +155,7 @@ export function stopScanner() {
 
 export async function startScanner(video, button, torch, onResult) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("La cámara requiere una conexión segura. Usa la galería o busca por folio.");
+  await load("jsQR.js", "jsQR");
   stopScanner();
   const run = generation;
   const incoming = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
@@ -177,6 +191,7 @@ export async function toggleTorch(button) {
 
 export async function readImage(file) {
   if (file.size>12_000_000) throw new Error("Selecciona una imagen de 12 MB o menos.");
+  await load("jsQR.js", "jsQR");
   const image=await createImageBitmap(file);
   try { return decode(image,image.width,image.height); }
   finally { image.close(); }

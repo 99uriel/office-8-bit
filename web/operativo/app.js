@@ -93,7 +93,7 @@ function render() {
   }
   if (state.ticket) {
     screen.innerHTML=view.ticket(state.ticket,state);
-    drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5);
+    drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5).catch(error=>tell(error.message,true));
     return;
   }
   screen.innerHTML=view[page](state);
