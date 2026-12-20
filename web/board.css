@@ -628,6 +628,12 @@ button:focus-visible {
   background-color: var(--secondary-background);
 }
 
+/* Hasta saber si la oficina se ve en 3D (is-3d) o con las ilustraciones (is-plano), las ilustraciones no se
+   piden: llevan loading="lazy" y en 3D no se usan (1.7 MB menos al abrir). */
+.scene:not(.is-3d, .is-plano) .scene-layer > .scene-image {
+  display: none;
+}
+
 .scene.is-3d .scene-layer:not(.usa-imagen) > :is(.scene-image, .scene-night-overlay, .scene-motion-layer, .interior-motion-layer, .lafra-glow, .scene-hotspots) {
   display: none;
 }

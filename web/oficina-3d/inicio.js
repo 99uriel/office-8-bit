@@ -184,5 +184,13 @@ if (puedeDibujar3D()) {
     console.info("La oficina se queda con las ilustraciones: no se pudo dibujar en 3D.", error);
   }
 }
-// Espera un cuadro para que el primer dibujo en 3D ya esté en pantalla al quitar la carga.
-requestAnimationFrame(quitarCarga);
+if (scene.classList.contains("is-3d")) {
+  // Espera un cuadro para que el primer dibujo en 3D ya esté en pantalla al quitar la carga.
+  requestAnimationFrame(quitarCarga);
+} else {
+  // Sin 3D se piden las ilustraciones y la carga se quita cuando la de esta vista ya se puede ver.
+  scene.classList.add("is-plano");
+  const imagen = capas[scene.dataset.view]?.querySelector(".scene-image");
+  if (imagen) imagen.loading = "eager";
+  Promise.resolve(imagen?.decode()).catch(() => {}).then(() => requestAnimationFrame(quitarCarga));
+}
