@@ -626,10 +626,12 @@ document.addEventListener("visibilitychange",()=>{
   else if(!saving && state.session?.user && route().page==="home") load();
   else refreshReady();
 });
+// Un importe escrito y sin guardar (aunque ya no tenga el cursor) detiene el refresco: render() lo borraría.
+const unsaved=()=>[...screen.querySelectorAll("input,textarea")].some(i=>i.value!==i.defaultValue);
 setInterval(async()=>{
-  if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;
+  if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || unsaved() || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;
   const cycle=loadCycle;
-  try {const fresh=await api("sales?"+params({date:state.data.day}));if(cycle===loadCycle && !saving && !screen.contains(document.activeElement)){state.data=fresh;render();}}catch(error){if(cycle===loadCycle)tell(error.message,true);}
+  try {const fresh=await api("sales?"+params({date:state.data.day}));if(cycle===loadCycle && !saving && !unsaved() && !screen.contains(document.activeElement)){state.data=fresh;render();}}catch(error){if(cycle===loadCycle)tell(error.message,true);}
 },5000);
 setInterval(async()=>{
   if (document.hidden || saving || !state.session?.user || route().page!=="home") return;
