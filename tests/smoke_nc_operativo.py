@@ -65,6 +65,23 @@ def server_origin(server, log_path):
     raise RuntimeError(f"No arrancó el servidor de prueba.\n{output}")
 
 
+# Sin WebGL la oficina usa el mapa plano: así se prueba también ese respaldo.
+NO_WEBGL = """const get = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+  return kind.startsWith("webgl") ? null : get.call(this, kind, ...args);
+};"""
+
+
+def enter(page, location):
+    """En 3D las etiquetas de los edificios miden 0 × 0 hasta enfocarlas: se entra con el teclado."""
+    button = page.locator(f'button[data-location="{location}"]')
+    if page.evaluate("Boolean(window.office3d)"):
+        button.focus()
+        page.keyboard.press("Enter")
+    else:
+        button.click()
+
+
 def check_office(origin):
     name = "Prueba de recorrido"
     with sync_playwright() as playwright:
@@ -80,27 +97,39 @@ def check_office(origin):
         dashboard = page.get_by_role("heading", name=f"Hola, {name}", exact=True)
         expect(dashboard).to_be_visible()
 
-        page.goto(f"{origin}/")
-        scene = page.locator("#scene")
-        expect(scene).to_have_attribute("data-view", "exterior")
-        page.wait_for_function(
-            "() => document.querySelector('[data-layer=exterior] .scene-image')?.naturalWidth > 0"
-        )
-        page.locator('button[data-location="nancy"]').click()
-        expect(scene).to_have_attribute("data-view", "interior")
-        page.wait_for_function(
-            "() => document.querySelector('[data-layer=interior] .scene-image')?.naturalWidth > 0"
-        )
-        page.locator('button[data-location="taller"]').click()
-        expect(page.locator("#station-drawer[open]")).to_be_visible()
-        expect(page.locator("#station-summary-panel")).to_be_visible()
-        expect(page.locator("#station-work")).to_be_hidden()  # Operativo ya no muestra tarjetas.
-        page.get_by_role("link", name="NC Operativo", exact=True).click()
-        expect(page).to_have_url(f"{origin}/operativo")
-        expect(dashboard).to_be_visible()
+        for mode in ("3d", "2d"):
+            check_map(page.context.browser, page.context.storage_state(), origin, mode, f"Hola, {name}")
         check_whatsapp(page, origin)
         browser.close()
-    print("Mapa, showroom, resumen de Taller, NC Operativo y plantillas de WhatsApp verificados.")
+    print("Mapa 3D y plano, showroom, resumen de Taller, NC Operativo y plantillas de WhatsApp verificados.")
+
+
+def check_map(browser, session, origin, mode, greeting):
+    context = browser.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce",
+                                  storage_state=session)
+    if mode == "2d":
+        context.add_init_script(NO_WEBGL)
+    page = context.new_page()
+    page.set_default_timeout(15_000)
+    page.goto(f"{origin}/")
+    page.wait_for_function("() => !document.getElementById('carga-oficina')")
+    assert page.evaluate("Boolean(window.office3d)") == (mode == "3d"), f"La oficina no abrió en {mode}."
+    scene = page.locator("#scene")
+    expect(scene).to_have_attribute("data-view", "exterior")
+    if mode == "2d":
+        page.wait_for_function("() => document.querySelector('[data-layer=exterior] .scene-image')?.naturalWidth > 0")
+    enter(page, "nancy")
+    expect(scene).to_have_attribute("data-view", "interior")
+    if mode == "2d":
+        page.wait_for_function("() => document.querySelector('[data-layer=interior] .scene-image')?.naturalWidth > 0")
+    enter(page, "taller")
+    expect(page.locator("#station-drawer[open]")).to_be_visible()
+    expect(page.locator("#station-summary-panel")).to_be_visible()
+    expect(page.locator("#station-work")).to_be_hidden()  # Operativo ya no muestra tarjetas.
+    page.get_by_role("link", name="NC Operativo", exact=True).click()
+    expect(page).to_have_url(f"{origin}/operativo")
+    expect(page.get_by_role("heading", name=greeting, exact=True)).to_be_visible()
+    context.close()
 
 
 def check_whatsapp(page, origin):
