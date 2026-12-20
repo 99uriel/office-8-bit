@@ -62,8 +62,8 @@ internal sealed class OficinaNancyCouture : Form
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Nancy Couture", "WebView2"
             );
-            var entorno = await CoreWebView2Environment.CreateAsync(null, datosWeb);
-            if (IsDisposed) return;
+            // El navegador de la ventana se prepara mientras se busca (o se arranca) el servidor.
+            var navegador = PrepararNavegador(datosWeb);
 
             // Si el servidor del celular está encendido, la oficina usa ese mismo proceso.
             Uri mapa = await OficinaCompartida();
@@ -86,7 +86,7 @@ internal sealed class OficinaNancyCouture : Form
                 }
             }
 
-            await webView.EnsureCoreWebView2Async(entorno);
+            await navegador;
             if (IsDisposed) return;
             webView.CoreWebView2.NavigationStarting += (control, navegacion) =>
             {
@@ -117,6 +117,13 @@ internal sealed class OficinaNancyCouture : Form
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+
+    private async Task PrepararNavegador(string datosWeb)
+    {
+        var entorno = await CoreWebView2Environment.CreateAsync(null, datosWeb);
+        if (IsDisposed) return;
+        await webView.EnsureCoreWebView2Async(entorno);
     }
 
     private void AbrirEnNavegador(object sender, CoreWebView2NewWindowRequestedEventArgs evento)
@@ -178,17 +185,14 @@ internal sealed class OficinaNancyCouture : Form
         {
             var peticion = (HttpWebRequest)WebRequest.Create(new Uri(OficinaFija, "operativo/manifest.webmanifest"));
             peticion.Proxy = null;
-            var respuesta = peticion.GetResponseAsync();
-            if (await Task.WhenAny(respuesta, Task.Delay(3000)) != respuesta)
+            // El plazo de 3 s cubre la respuesta completa, no solo su inicio.
+            var manifiesto = LeerManifiesto(peticion);
+            if (await Task.WhenAny(manifiesto, Task.Delay(3000)) != manifiesto)
             {
                 peticion.Abort();
                 return null;
             }
-            using (var contestacion = (HttpWebResponse)await respuesta)
-            using (var lector = new StreamReader(contestacion.GetResponseStream()))
-            {
-                return (await lector.ReadToEndAsync()).Contains("Nancy Couture") ? OficinaFija : null;
-            }
+            return (await manifiesto).Contains("Nancy Couture") ? OficinaFija : null;
         }
         catch (WebException)
         {
@@ -197,6 +201,15 @@ internal sealed class OficinaNancyCouture : Form
         catch (IOException)
         {
             return null;
+        }
+    }
+
+    private static async Task<string> LeerManifiesto(HttpWebRequest peticion)
+    {
+        using (var contestacion = (HttpWebResponse)await peticion.GetResponseAsync())
+        using (var lector = new StreamReader(contestacion.GetResponseStream()))
+        {
+            return await lector.ReadToEndAsync();
         }
     }
 
