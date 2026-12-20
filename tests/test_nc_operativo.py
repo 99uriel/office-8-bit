@@ -169,7 +169,9 @@ class OperativoTests(unittest.TestCase):
         categories = {key: 0 for key in store.EXPENSE_CATEGORIES} | {"materials": 500}
         self.success(self.admin, "finance/budget", {"month": store.local_now().strftime("%Y-%m"), "sales_minor": 20000,
                                                     "cash_expenses_minor": 1000, "book_categories": categories, "version": 0})
-        admin = self.success(self.admin, "/api/stations")["admin"]
+        with mock.patch.object(operativo_api.finance, "summary", wraps=operativo_api.finance.summary) as month:
+            admin = self.success(self.admin, "/api/stations")["admin"]
+        self.assertEqual(month.call_count, 1)  # Los avisos de presupuesto reutilizan el resumen del mes.
         self.assertEqual((admin["sales_goal_minor"], admin["expenses_budget_minor"]), (20000, 1500))
         self.assertNotIn("Secreta", json.dumps(summary))
         self.assertEqual(summary["operativo"]["stages"], {"pending": 1, "work": 0, "ironing": 0, "review": 0})

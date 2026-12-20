@@ -280,7 +280,7 @@ def admin_summary(db, actor):
             "net_minor": report["net_recorded_minor"], "sales_minor": report["sales_minor"],
             "sales_goal_minor": budget["sales_minor"] if planned else None, "expenses_budget_minor": expenses_budget,
             "balance_minor": report["balance_minor"], "owing_clients": owing,
-            "events": home_alerts(db, actor), "backup": store.latest_backup(), "second_copy": backups.external_status()}
+            "events": home_alerts(db, actor, report["budget"]), "backup": store.latest_backup(), "second_copy": backups.external_status()}
 
 
 def counter_extras(db, actor):
@@ -365,7 +365,7 @@ CASH_REMINDER = (18, 30)  # 6:30 p. m., hora del taller.
 LATE_CASH_DAYS = 7  # El aviso de efectivo fuera del corte dura una semana.
 
 
-def home_alerts(db, actor):
+def home_alerts(db, actor, budget=None):
     """Recordatorios de Inicio: corte pendiente, efectivo fuera de un corte y presupuesto por agotarse."""
     alerts = []
     now = store.local_now()
@@ -381,7 +381,7 @@ def home_alerts(db, actor):
             if amount:
                 alerts.append({"kind": "late", "day": day.isoformat(), "amount_minor": amount,
                                "text": f"Hubo efectivo después del corte del {day:%d/%m}: no está en ese corte."})
-        for line in finance.budget_alerts(db, actor, now.date()):
+        for line in finance.budget_alerts(db, actor, now.date(), budget):
             word = "ya pasó" if line["percent"] > 100 else "lleva el " + str(line["percent"]) + " % de"
             alerts.append({"kind": "budget", "text": f"{line['label']} {word} su presupuesto del mes.",
                            "planned_minor": line["planned_minor"], "actual_minor": line["actual_minor"]})

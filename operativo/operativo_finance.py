@@ -157,12 +157,15 @@ def indicators(db, report, start, end):
 BUDGET_ALERT_PERCENT = 80
 
 
-def budget_alerts(db, actor, day):
-    """Rubros del mes que ya llevan el 80 % o más de su presupuesto. Solo administración."""
-    month = day.strftime("%Y-%m")
-    if not store.one(db, "SELECT 1 FROM monthly_budgets WHERE month=?", (month,)):
+def budget_alerts(db, actor, day, budget=None):
+    """Rubros del mes que ya llevan el 80 % o más de su presupuesto. Solo administración.
+    Administración pasa el presupuesto del resumen que ya calculó, para no calcular el mes dos veces."""
+    if budget is None:
+        if not store.one(db, "SELECT 1 FROM monthly_budgets WHERE month=?", (day.strftime("%Y-%m"),)):
+            return []
+        budget = summary(db, actor, day.replace(day=1), day)["budget"]
+    if not budget or not budget["configured"]:
         return []
-    budget = summary(db, actor, day.replace(day=1), day)["budget"]
     alerts = []
     for line in budget["lines"][1:]:  # La primera es la meta de ventas: no es un gasto.
         planned, actual = line["planned_minor"], line["actual_minor"]
