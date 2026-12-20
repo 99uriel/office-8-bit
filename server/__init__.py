@@ -13,7 +13,7 @@ import tempfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event, Thread, current_thread
 from urllib.parse import urlsplit
 
 from operativo import operativo_api
@@ -205,6 +205,12 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.request.do_handshake()
         super().setup()
         self.connection.settimeout(10)
+
+    def parse_request(self):
+        busy = getattr(self.server, "busy", None)
+        if busy is not None:
+            busy.add(current_thread())  # Ya trajo su petición: el cierre la deja terminar.
+        return super().parse_request()
 
     def allowed_host(self):
         port = self.server.server_port
@@ -754,6 +760,26 @@ def keep_daily_backup(stop, every=1800):
 
 
 class OfficeServer(ThreadingHTTPServer):
+    # Al cerrar solo se espera a las conexiones con una petición en curso (un cobro, un respaldo). El navegador
+    # abre conexiones de antemano que a veces no usa; esperarlas retrasaba hasta 10 s el cierre de la ventana.
+    daemon_threads = True
+    block_on_close = False
+
+    def __init__(self, *args, **kwargs):
+        self.busy = set()
+        super().__init__(*args, **kwargs)
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.busy.discard(current_thread())
+
+    def server_close(self):
+        super().server_close()
+        for thread in list(self.busy):
+            thread.join()
+
     def handle_error(self, request, client_address):
         # Un saludo TLS fallido o una conexión cortada es normal con el celular: no llena el registro.
         if isinstance(sys.exc_info()[1], (ssl.SSLError, ConnectionError, TimeoutError)):
@@ -823,7 +849,6 @@ def main():
             use_tls(server, tls)
         url = args.nc_origen or f"http://127.0.0.1:{server.server_port}"
         if args.desktop:
-            server.daemon_threads = False
             Thread(target=shutdown_when_window_closes, args=(server,), daemon=True).start()
             print(url, flush=True)
         else:
