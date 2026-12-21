@@ -58,6 +58,10 @@ Si una base anterior tenía los cajones de medidas vacíos, se borran solos al a
 
 Al iniciar NC Operativo, **Inicio** muestra las entregas de hoy, de mañana y las atrasadas. Pulsa un conteo para abrir sus pedidos. Las atrasadas son las pendientes de entrega cuya fecha ya pasó, según el día del taller. Los pedidos entregados o cancelados quedan fuera del recordatorio.
 
+## Mi jornada
+
+Administración puede abrir [Mi jornada](automatizacion-nancy-couture.md) desde Inicio. Allí se ajustan los avisos del corte y los días de descanso. El panel reúne entregas con deuda, anticipos de cancelaciones, conciliación bancaria, tiempos, materiales y previsiones.
+
 ## Etapas de producción
 
 En **Pedidos**, filtra por **Recibido**, **En costura**, **Listo** o **Entregado**. El detalle del pedido y la agenda muestran la etapa vigente. **En costura** también agrupa los pasos de planchado y revisión. Los atrasos se señalan junto a la etapa.
@@ -110,7 +114,7 @@ Las vistas están bajo `/operativo`. Sus rutas son `ventas/nueva`, `pedidos`, `p
 
 ## Respaldo y restauración
 
-**Recordatorios en Inicio.** De lunes a sábado, a partir de las 6:30 p. m., Inicio avisa en rojo si todavía falta el corte de caja del día (lo ven quienes registran cortes y administración). Además, administración ve un aviso cuando un rubro del presupuesto del mes llega al 80 % o lo rebasa; al tocarlo abre Finanzas. Los avisos aparecen al abrir o actualizar Inicio. Si se cobra o se revierte efectivo después de autorizar un corte, administración ve un aviso durante una semana; el monto aparece también en el corte, en Finanzas y en su CSV.
+**Recordatorios en Inicio.** De lunes a viernes a partir de las 18:30 y el sábado a partir de las 14:30, Inicio avisa en rojo si todavía falta el corte de caja del día (lo ven quienes registran cortes y administración). Además, administración ve un aviso cuando un rubro del presupuesto del mes llega al 80 % o lo rebasa; al tocarlo abre Finanzas. Los avisos aparecen al abrir o actualizar Inicio. Si se cobra o se revierte efectivo después de autorizar un corte, administración ve un aviso durante una semana; el monto aparece también en el corte, en Finanzas y en su CSV.
 
 **Respaldo automático diario.** Mientras el servidor de la oficina esté abierto, cada media hora revisa que exista la copia del día y, si falta, la crea en `Datos NC/respaldos/` (por ejemplo, `nancy-2026-12-10.sqlite3`). Cada copia se revisa con la prueba de integridad de SQLite antes de guardarse, y se conservan los últimos 30 días. En **Inicio**, la cuenta administradora ve la fecha del último respaldo; aparece en rojo si no es de hoy. Estas copias están en el mismo disco que la base; para eso está la segunda copia.
 

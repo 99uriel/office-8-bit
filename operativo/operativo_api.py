@@ -405,6 +405,8 @@ def home_alerts(db, actor, budget=None):
 
 def operate(db, actor, write, endpoint, data, args):
     day = lambda: store.business_day(args.get("date", store.local_now().date().isoformat()))
+    if write and endpoint == "capacity":
+        return control.capacity(db, actor, data)
     if endpoint == "control":
         return control.dispatch(db, actor, write, data, args)
     if not write and endpoint == "home":

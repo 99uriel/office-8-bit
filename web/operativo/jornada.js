@@ -43,7 +43,12 @@ function summary(d) {
       (c.late_cash_minor?pair("Después del corte",money(c.late_cash_minor)):"")+
       hint("Cuenta y autoriza el corte en Ventas. Confirma antes que el celular haya subido sus movimientos.")+
       link("Ir al corte de hoy","ventas?date="+d.day))+
-    card("Rutina de hoy",list(d.routine,r=>pair(esc(r.time),esc(r.label)),"Día de descanso"));
+    card("Rutina de hoy",list(d.routine,r=>pair(esc(r.time),r.time<=d.at?"<b>"+esc(r.label)+"</b>":esc(r.label)),"Día de descanso")+
+      hint("En negritas, los horarios alcanzados. Se actualiza mientras esta vista está abierta."))+
+    card("Revisión semanal y mensual",list(d.periods,p=>box(p.title+" · "+money(p.profit_minor),
+      hint(p.from+" a "+p.to)+pair("Pedidos",p.new_orders)+pair("Contratado",money(p.contracted_minor))+
+      pair("Cobrado",money(p.received_minor))+pair("Gastos registrados",money(p.expense_minor))+pair("Flujo registrado",money(p.profit_minor))+
+      link("Reporte y Excel","ventas/reportes?period=custom&from="+p.from+"&to="+p.to))));
 }
 
 function collections(d) {
@@ -169,7 +174,7 @@ export async function submitControl(formEl,s,api,load,nav,tell) {
     const links=Object.fromEntries(rows.filter(r=>r.payment).map(r=>[r.fingerprint,r.payment]));
     const n=Object.keys(links).length;
     target.innerHTML=list(rows,(r)=>pair(esc(r.day)+" · "+money(r.amount_minor),esc(r.status)+" "+esc(r.folio)))+
-      (n?form("match","","Confirmar "+n+" coincidencias únicas"):"");
+      (n?form("match","",n===1?"Confirmar 1 coincidencia única":"Confirmar "+n+" coincidencias únicas"):"");
     if(n) previews.set(target.querySelector("form"),{...payload,links});
     return;
   }

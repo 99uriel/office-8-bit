@@ -107,6 +107,8 @@ class Local(unittest.TestCase):
         for data in (None, {"action":"preview","csv":"x"}, {"action":"count","version":0}):
             self.assertEqual(op.request("control",data)[0],403)
         self.assertEqual(fixture.Session(self.nc.origin).request("control")[0],401)
+        service = self.call("control")["catalog"][0]
+        self.assertEqual(self.nc.success(op, "capacity", {"items":[{"id":service["id"],"quantity":1}]}), {"missing":True})
 
     def test_proyeccion_y_cancelacion(self):
         o = self.call("orders",self.payload)
@@ -134,7 +136,11 @@ class Local(unittest.TestCase):
                   reminder_regular="16:40",reminder_saturday="12:15")
         self.save("cost",service=c["id"],minutes=20,parts_minor=300)
         self.save("count",service=c["id"],name="Cierre",use=2,count=3,minimum=1,target=10)
+        suggestion = self.call("capacity", {"items":[{"id":c["id"], "quantity":3}]})
+        self.assertEqual(set(suggestion), {"day","minutes","missing"})
+        self.assertEqual(suggestion["minutes"],60)
         report = self.call("control?minutes=60")
+        self.assertEqual(suggestion["day"], report["plan"]["suggested"])
         self.assertEqual(report["plan"]["tasks"][0]["minutes"],60)
         self.assertIsNotNone(report["plan"]["suggested"])
         svc = next(r for r in report["catalog"] if r["id"]==c["id"])
@@ -159,3 +165,39 @@ class Local(unittest.TestCase):
         self.assertEqual(len(self.call("control")["customers"]["eligible"]),1)
         self.save("contact",id=o["client_id"])
         self.assertEqual(self.call("control")["customers"]["eligible"],[])
+
+
+    def test_jornada_de_pc_sin_datos_de_clientas(self):
+        import json
+        from server import o8b_cli
+        self.call("orders", self.payload)
+        self.save("commitment",label="Ensayo privado",amount_minor=9900,day=str(self.today))
+        summary = o8b_cli.jornada(True)
+        self.assertEqual(summary["transfers"],1)
+        self.assertEqual(summary["net_minor"],30000)
+        self.assertEqual(len(summary["periods"]),3)
+        self.assertIn("Transferencias".lower(),o8b_cli.jornada(False))
+        for private in ("Ensayo","0000000000","ABC-456","Falda","Arreglo de ensayo"):
+            self.assertNotIn(private,json.dumps(summary))
+
+    def test_feriado_sin_corte_y_sin_cupo(self):
+        day = self.today+timedelta(days=(1-self.today.weekday())%7)
+        self.save("preferences",minutes=400,saturday=240,hour_minor=None,inactivity=45,closed=[str(day)],
+                  reminder_regular="16:40",reminder_saturday="12:15")
+        stamp = datetime.combine(day,datetime.min.time(),tzinfo=store.business_zone()).replace(hour=17)
+        with patch.object(store,"local_now",return_value=stamp):
+            self.assertEqual(self.call("control")["routine"],[])
+            self.assertNotIn("cash",[a["kind"] for a in self.call("home")["alerts"]])
+            self.assertNotEqual(self.call("control?minutes=1")["plan"]["suggested"],str(day))
+
+    def test_cambio_a_listo_y_sin_recoger(self):
+        order = self.call("orders", self.payload)
+        import json
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET state='ready' WHERE id=?", (order["id"],))
+            stamp = store.utc_stamp(datetime.now(store.UTC)-timedelta(days=16))
+            db.execute("INSERT INTO audit(actor_id,occurred_at,entity,entity_id,action,detail) VALUES(1,?,'order',?,'status',?)",
+                       (stamp, order["id"],json.dumps({"state":"ready"})))
+        pickup = self.call("control")["pickup"]
+        self.assertEqual([p["threshold"] for p in pickup], [15])
+        self.assertFalse(pickup[0]["estimated"])

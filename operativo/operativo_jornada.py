@@ -91,12 +91,15 @@ def workload(db, now, settings, extra=0):
         first = max(540, now.hour*60 + now.minute) if offset == 0 else 540
         end = 900 if sat else 1140
         today_work = 0
+        margin = None
         while pos < len(tasks) and tasks[pos]["due"][:10] <= day:
             task = tasks[pos]
             due = datetime.fromisoformat(task["due"])
             today_work += task["minutes"]
             missing += task["unknown"]
             available = free + capacity * max(0, min(end, due.hour*60+due.minute)-first) // (end-540)
+            delta = available - today_work
+            margin = delta if margin is None else min(margin, delta)
             late = due < now.replace(tzinfo=None)
             task["risk"] = ("atrasado" if late else "sin cupo" if not capacity or today_work > available
                             else "por estimar" if missing else "revisar" if not task["units"] else "en tiempo")
@@ -104,7 +107,7 @@ def workload(db, now, settings, extra=0):
         hours = capacity * max(0, end-first) // (end-540)
         work += today_work
         free += hours - today_work
-        days.append({"day": day, "capacity": hours, "load": today_work, "free": free})
+        days.append({"day": day, "capacity": hours, "load": today_work, "free": free, "deadline_margin": margin})
     for task in tasks[pos:]:
         task["risk"] = "fuera de horizonte"
     # Hacer sitio al nuevo pedido sin desplazar compromisos futuros.
@@ -114,6 +117,8 @@ def workload(db, now, settings, extra=0):
         slack = min(slack, entry["free"])
         if entry["capacity"] and slack >= extra and not missing:
             suggested = entry["day"]
+        if entry["deadline_margin"] is not None:
+            slack = min(slack, entry["deadline_margin"])
     return {"tasks": tasks, "days": days, "estimate_missing": missing, "planned": work,
             "suggested": suggested, "minutes_requested": extra}
 
@@ -185,7 +190,9 @@ def inventory(db, settings):
     for material in settings["materials"].values():
         # Un conteo físico reemplaza el anterior. Una unidad reabierta no se duplica.
         units = store.one(db, """SELECT COUNT(*) AS n FROM service_units u JOIN order_items i ON i.id=u.item_id
-                         WHERE i.catalog_id=? AND u.completed_at>?""",
+                         WHERE i.catalog_id=? AND u.completed_at IS NOT NULL AND
+                         COALESCE((SELECT MIN(a.occurred_at) FROM audit a WHERE a.entity='unit'
+                                   AND a.action='complete' AND a.entity_id=u.id),u.completed_at)>?""",
                          (material["service"], material["as_of"]))["n"]
         left = material["count"] - units*material["use"]
         items.append(dict(material, used=units*material["use"], left=left,

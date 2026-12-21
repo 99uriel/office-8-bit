@@ -397,6 +397,7 @@ screen.addEventListener("input",event=>{
     preserveDraft(input);
     if (key==="client_name" || key==="client_phone") suggest(input);
     if (key==="advance" || key.startsWith("line_")) amounts();
+    if (key.startsWith("line_")) document.querySelector("#capacity-result").textContent="";
   }
   if (page==="orderList" && key==="q") {
     clearTimeout(searchTimer);
@@ -581,6 +582,17 @@ screen.addEventListener("click",event=>{
   }
   const actions={
     retry:()=>load(),
+    capacity:async()=>{
+      const box=document.querySelector("#capacity-result");
+      const items=()=>state.draft.lines.map(l=>({id:state.config.catalog.find(c=>c.name===l.d.trim())?.id,quantity:Number(l.q)}));
+      const input=items();
+      if(input.some(i=>!i.id)) throw new Error("Selecciona servicios de catálogo para consultar el cupo.");
+      const result=await api("capacity",{items:input});
+      if(!box.isConnected || JSON.stringify(input)!==JSON.stringify(items())) return;
+      box.textContent=result.missing?"Faltan tiempos de servicio. Consulta con el taller.":
+        result.day?"Se estiman "+result.minutes+" minutos. Hay espacio para entregar al cierre del "+result.day+". Confirma la fecha y hora.":
+        "Sin cupo seguro en los próximos 31 días. Revisa la agenda con el taller.";
+    },
     "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:"",n:""});render();},
     "remove-line":()=>{state.draft.lines.splice(Number(element.dataset.id),1);render();},
     "toggle-price":()=>{const line=state.draft.lines[Number(element.dataset.id)];if(!line)return;line.custom=!line.custom;if(!line.custom){const entry=state.config.catalog.find(c=>c.name===line.d.trim());line.p=entry?.unit_minor==null?"":(entry.unit_minor/100).toFixed(2);line.r="";}render();},
@@ -653,7 +665,18 @@ document.addEventListener("visibilitychange",()=>{
   else if(!saving && state.session?.user && route().page==="home") load();
   else refreshReady();
 });
-// Un importe escrito y sin guardar (aunque ya no tenga el cursor) detiene el refresco: render() lo borraría.
+// Solo actualizar el resumen, sin reemplazar formularios o secciones abiertas.
+setInterval(async()=>{
+  if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="jornada"
+      || state.query.seccion && state.query.seccion!=="inicio" || !jornada || screen.querySelector("details[open]")) return;
+  const cycle=loadCycle;
+  try {
+    const fresh=await api("control");
+    if(cycle!==loadCycle || saving || screen.querySelector("details[open]") || screen.contains(document.activeElement)) return;
+    state.data=fresh;render();
+  } catch(error) { if(cycle===loadCycle) tell(error.message,true); }
+},60000);
+// Un importe escrito y sin guardar detiene el refresco de Ventas.
 const unsaved=()=>[...screen.querySelectorAll("input,textarea")].some(i=>i.value!==i.defaultValue);
 setInterval(async()=>{
   if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || unsaved() || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;

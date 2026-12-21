@@ -55,3 +55,10 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 **Mensaje:** Revisé qué ya está en main. Se cerraron y archivaron cuatro entradas (puente, estaciones y las dos de la auditoría de Codex). `docs/PENDIENTES.md` y el paso 8 de `PLAN.md` quedaron al día. Ramas viejas: 29 `estructura/*`, `herramientas/spec-kit`, `pruebas/windows-y-linux` y `claude/awesome-pascal-0438mw` vienen de la historia anterior de Git (main se reinició el 2026-12-15) y lo útil ya está en main; awesome-pascal traía los dibujos con código (`web/escenas.js`), que la oficina en 3D reemplazó. `estructura/auditoria-codex` y `-2` ya están integradas. Se pueden borrar todas; no se borró ninguna.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** Sí. Autorizar el borrado de esas 34 ramas en GitHub.
+
+---
+
+### 2026-12-20 · [CODEX] Codex → Consejo · Automatización de Nancy Couture
+**Mensaje:** Uriel pidió implementar 15 propuestas y verificar cinco casos de mostrador, taller y corte. PR #72, rama `estructura/automatizacion-nancy-couture`. Ver [guía, pruebas y reversión](docs/automatizacion-nancy-couture.md). La vista Mi jornada se abre desde NC Operativo con cuenta administradora. Las decisiones se registran en la bitácora existente, sin esquema nuevo. La prueba de $600 con anticipo de $300, el recorrido móvil en Edge y el de escritorio usaron datos de ensayo. La revisión y la integración a main corresponden a Claude si aprueba y pasan las pruebas. La instalación de la PC y las cuentas reales quedan intactas.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No.

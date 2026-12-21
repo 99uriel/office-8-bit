@@ -205,6 +205,8 @@ export function sale(s) {
       <div class="card">${pair("Importe recibido",`<strong class="green" id="sale-paid">${money(paid)}</strong>`)}<hr>
         ${pair("<strong>Saldo pendiente</strong>",`<strong id="sale-balance">${money(sum-paid)}</strong>`)}</div>
       <hr>${section("ENTREGA Y ALMACÉN")}
+      ${can(s,"orders.schedule")?action("Consultar cupo para estos arreglos","capacity","calendar","outline"):""}
+      <small id="capacity-result" role="status"></small>
       ${field("Fecha de entrega","due_date",d.due_date,"type=date required")}
       ${field("Hora de entrega","due_time",d.due_time,"type=time required")}
       <label class="labelgroup">Ubicación inicial de las prendas<select name="location_id">${locationOptions(s.config,d.location_id)}</select></label>

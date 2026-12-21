@@ -159,6 +159,15 @@ def dispatch(db, actor, write, data, query):
     confirmed = sum(e["amount_minor"] for e in c.get("expenses", [])) if c["status"] == "approved" else 0
     result["net_minor"] = daily["received_minor"] - confirmed - result["book_minor"]
     result["routine"] = routine(today, state)
+    first = today.replace(day=1)
+    last = first - timedelta(days=1)
+    monday = today - timedelta(days=today.weekday())
+    result["periods"] = []
+    for title, start, end in (("Semana anterior", monday-timedelta(days=7), monday-timedelta(days=1)),
+                              ("Mes anterior", last.replace(day=1), last), ("Mes en curso", first, today)):
+        period = reports.sales_period(db, actor, {"period":"custom", "from":start.isoformat(), "to":end.isoformat()})
+        result["periods"].append(dict(title=title, **{k:period[k] for k in
+            ("from","to","new_orders","contracted_minor","received_minor","expense_minor","profit_minor")}))
     # El corte no se autoriza desde aquí. Los movimientos posteriores requieren nueva revisión.
     links = {p:f for f,p in state.pop("matches").items()}
     result["links"] = []
@@ -190,3 +199,28 @@ def routine(today, state):
     if next_day.month != today.month:
         times.append(("14:00" if sat else "17:00", "Preparar el cierre mensual"))
     return [{"time":t, "label":label} for t,label in sorted(times)]
+
+
+def capacity(db, actor, data):
+    """En mostrador solo se comparte la fecha propuesta, nunca el informe administrativo."""
+    store.require(actor, "orders.schedule")
+    items = data.get("items")
+    if not isinstance(items, list) or not 1 <= len(items) <= 50:
+        raise ERROR(400, "Agrega servicios al pedido.")
+    state = settings(db)
+    minutes = 0
+    count = 0
+    for entry in items:
+        if not isinstance(entry, dict):
+            raise ERROR(400, "Revisa los servicios.")
+        quantity = store.number(entry.get("quantity"), "cantidad", 1, 100)
+        count += quantity
+        service = store.number(entry.get("id"), "servicio")
+        rate = state["costs"].get(str(service))
+        if not rate or not store.one(db,"SELECT id FROM catalog WHERE active=1 AND id=?", (service,)):
+            return {"missing":True}
+        minutes += rate["minutes"] * quantity
+    if count > 200:
+        raise ERROR(400, "El pedido admite hasta 200 arreglos.")
+    plan = day.workload(db, store.local_now(), state, minutes)
+    return {"minutes":minutes, "day":plan["suggested"], "missing":bool(plan["estimate_missing"])}
