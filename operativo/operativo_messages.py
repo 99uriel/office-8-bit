@@ -15,7 +15,11 @@ REVIEW_HOSTS = {"g.page", "maps.app.goo.gl", "goo.gl", "google.com", "www.google
 # Una sola vez por clienta: su entrega más reciente, si nunca se le pidió reseña.
 REVIEWS = """SELECT o.id,c.name,c.phone,d.delivered_at FROM orders o JOIN clients c ON c.id=o.client_id
     JOIN deliveries d ON d.order_id=o.id WHERE o.state='delivered' AND d.delivered_at>=?
-    AND o.id=(SELECT MAX(y.id) FROM orders y JOIN deliveries z ON z.order_id=y.id WHERE y.client_id=o.client_id)
+    AND o.id=(SELECT y.id FROM orders y JOIN deliveries z ON z.order_id=y.id WHERE y.client_id=o.client_id
+              AND y.state='delivered' ORDER BY z.delivered_at DESC,y.id DESC LIMIT 1)
+    AND NOT EXISTS (SELECT 1 FROM orders debt WHERE debt.client_id=o.client_id
+        AND debt.state IN ('ready','delivered') AND debt.total_minor >
+        COALESCE((SELECT SUM(p.amount_minor) FROM payments p WHERE p.order_id=debt.id AND p.reversed_at IS NULL),0))
     AND NOT EXISTS (SELECT 1 FROM review_requests r JOIN orders x ON x.id=r.order_id WHERE x.client_id=o.client_id)"""
 PENDING = """SELECT o.id,o.state,o.total_minor,c.name,c.phone,
     o.total_minor-COALESCE((SELECT SUM(p.amount_minor) FROM payments p

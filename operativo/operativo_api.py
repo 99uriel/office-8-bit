@@ -292,7 +292,7 @@ def counter_extras(db, actor):
         money = cash_control.totals(db, today)
         extra["chest"] = {"cash_minor": money["cash"], "transfer_minor": money["transfer"],
                           "status": cash_control.state(db, actor, today)["status"],
-                          "after_reminder": (store.local_now().hour, store.local_now().minute) >= CASH_REMINDER}
+                          "after_reminder": cash_due(store.local_now())}
     if "messages.send" in access:
         found = messages.queue(db, actor)
         extra["messengers"] = {kind: len(found[kind]) for kind in ("ready", "balance", "review")}
@@ -368,7 +368,16 @@ def route(handler, write, path, query):
         handler.send_json(400, {"error": "La solicitud no contiene datos válidos."})
 
 
-CASH_REMINDER = (18, 30)  # 6:30 p. m., hora del taller.
+def cash_reminder(now):
+    """Avisar media hora antes del fin de las entregas ordinarias."""
+    return (14, 30) if now.weekday() == 5 else (18, 30)
+
+
+def cash_due(now):
+    return now.weekday() != 6 and (now.hour, now.minute) >= cash_reminder(now)
+
+
+
 LATE_CASH_DAYS = 7  # El aviso de efectivo fuera del corte dura una semana.
 
 
@@ -377,10 +386,9 @@ def home_alerts(db, actor, budget=None):
     alerts = []
     now = store.local_now()
     admin = cash_control.is_admin(actor)
-    if ((admin or "cash.close" in store.user_access(actor)) and now.weekday() != 6
-            and (now.hour, now.minute) >= CASH_REMINDER
+    if ((admin or "cash.close" in store.user_access(actor)) and cash_due(now)
             and cash_control.state(db, actor, now.date())["status"] == "new"):
-        alerts.append({"kind": "cash", "text": "Ya son más de las 6:30 p. m. y falta el corte de caja de hoy."})
+        alerts.append({"kind": "cash", "text": "Falta el corte de caja de hoy."})
     if admin:
         for offset in range(LATE_CASH_DAYS):
             day = now.date() - timedelta(days=offset)

@@ -189,14 +189,17 @@ export function sale(s) {
         ${action(l.custom?"Usar precio de catálogo":"Personalizar precio","toggle-price","","outline",`data-id="${i}" aria-expanded="${Boolean(l.custom)}"`)}
         ${l.custom?field("Motivo del ajuste",`line_${i}_r`,l.r??"","maxlength=300 placeholder='Dificultad, descuento u otro'"):""}
         ${field("Especificación (opcional)",`line_${i}_n`,l.n??"",'maxlength=500 placeholder="Ej. subir 3 cm · ajustar 2 dedos"')}
+        ${field("Núm. de prenda por arreglo",`line_${i}_g`,l.g??"",'maxlength=399 placeholder="Ej. 1, 2 para dos arreglos"')}
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
       <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}">${entry.unit_minor==null?"":esc(money(entry.unit_minor))}</option>`).join("")}</datalist>
+      <small>Con varias prendas y distinta cantidad de arreglos, asigna cada servicio por número según el orden de las prendas. Si es uno a uno, puedes dejar todos los números vacíos.</small>
       ${action("Agregar servicio","add-line","plus","outline")}
       <div class="card soft">${section("TOTAL DEL PEDIDO")}<div class="kpi big" id="sale-total">${money(sum)} MXN</div></div>
       ${section("INFORMACIÓN DEL COBRO")}<fieldset class="unboxed"><legend>Tipo de cobro</legend>
         ${[["complete","Pago completo"],["advance","Anticipo"],["pending","Pago pendiente"]].map(([key,label]) =>
           `<label class="choice"><input type="radio" name="kind" value="${key}"${plus(d.kind===key)}>${label}</label>`).join("")}</fieldset>
       ${d.kind==="pending" ? "" : `<fieldset class="unboxed"><legend>Método de pago</legend>${methodRadios(d.method)}</fieldset>`}
+      ${d.kind!=="pending" && d.method==="transfer" ? field("Referencia de transferencia","reference",d.reference??"","maxlength=120") : ""}
       ${d.kind==="advance" ? field("Monto del anticipo","advance",d.advance,"inputmode=decimal required") + action("Aplicar anticipo del 50%","half","","outline") : ""}
       <div class="card">${pair("Importe recibido",`<strong class="green" id="sale-paid">${money(paid)}</strong>`)}<hr>
         ${pair("<strong>Saldo pendiente</strong>",`<strong id="sale-balance">${money(sum-paid)}</strong>`)}</div>

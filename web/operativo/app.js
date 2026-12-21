@@ -74,7 +74,7 @@ function initDraft() {
   return {client_id:null,client_name:"",client_phone:"",
           confirm_new:false,lines:[{d:"",q:"1",p:"",n:""}],
           kind:"advance",method:"cash",advance:"",due_date:state.session.day,due_time:"",
-          location_id:"",garment_count:"1",garments:"",notes:"",schedule_reason:""};
+          location_id:"",garment_count:"1",garments:"",reference:"",notes:"",schedule_reason:""};
 }
 
 function monday(day) {
@@ -173,7 +173,7 @@ function applyOrder(data) {
 
 function preserveDraft(input) {
   const {name,value}=input;
-  const match=name.match(/^line_(\d+)_(q|p|d|n|r)$/);
+  const match=name.match(/^line_(\d+)_(q|p|d|n|r|g)$/);
   const draft=state.draft;
   if (match) {
     const index=Number(match[1]), line=draft.lines[index];
@@ -302,12 +302,23 @@ async function register() {
   });
   const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);
   const paid=d.kind==="complete"?total:d.kind==="advance"?positiveAmount(d.advance,"el anticipo"):0;
+  const quantity=items.reduce((sum,i)=>sum+i.quantity,0);
+  let garment_numbers;
+  if (d.lines.some(line=>line.g?.trim()) || (count>1 && quantity!==count)) {
+    garment_numbers=d.lines.flatMap((line,i)=>{
+      const numbers=(line.g||"").split(",").map(n=>Number(n.trim()));
+      if (numbers.length!==items[i].quantity || numbers.some(n=>!Number.isInteger(n)||n<1||n>count))
+        throw new Error("Servicio "+(i+1)+". Escribe el número de prenda de cada arreglo, separado por comas.");
+      return numbers;
+    });
+  }
   const payload=withKey("new-order",{
+    garment_numbers,
     client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new},
     items,garments:Array.from({length:count},(_,i)=>labels[i]??"Prenda "+(i+1)),
     due_local:d.due_date+"T"+d.due_time,notes:d.notes,schedule_reason:d.schedule_reason,
     location_id:d.location_id?Number(d.location_id):null,
-    payment:{kind:d.kind,method:d.method,amount_minor:paid},
+    payment:{kind:d.kind,method:d.method,amount_minor:paid,reference:d.method==="transfer"?d.reference:""},
   });
   let confirmed;
   try {
@@ -410,7 +421,7 @@ screen.addEventListener("change",event=>{
   }
   if (route().page==="sale" && ["method","kind"].includes(input.name)) {
     preserveDraft(input);
-    if(input.name==="kind") render();
+    render();
     return;
   }
   if (input.name==="view_date" || input.name==="worker_filter") {

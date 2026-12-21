@@ -100,6 +100,9 @@ def station_lines(data, today):
     lines += [f"  - {item['folio']} {item['summary']}: {item['action']}"
               + (f" {pesos(item['balance_minor'])}" if item["balance_minor"] else "")
               + (f" ({item['label'].lower()})" if item["waiting"] else "") for item in desk["items"]]
+    debt = desk.get("delivered_debt")
+    if debt and debt["count"]:
+        lines.append(f"Ya entregados con saldo: {debt['count']} · {pesos(debt['amount_minor'])}.")
     if desk["more"]:
         lines.append(f"  Y {desk['more']} más.")
     if "chest" in desk:
