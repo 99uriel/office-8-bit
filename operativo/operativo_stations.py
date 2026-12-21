@@ -52,6 +52,8 @@ def summary(db):
     late = [o for o in orders if o["due_at"] < utc_stamp() and o["state"] != "ready"]
     ready = [o for o in orders if o["state"] == "ready"]
     owed = [o for o in orders if o["balance"] > 0 and (o["state"] == "ready" or o["due_local"][:10] <= day)]
+    delivered = rows(db, f"""SELECT o.id, {BALANCE} AS balance FROM orders o
+                        WHERE o.state='delivered' AND {BALANCE}>0""")
     focus = {o["id"]: o for o in late + due_today if o["state"] != "ready"}.values()
     # Entregas que vienen: pedidos aún en el taller por día de entrega, de hoy a cuatro días.
     days = [(today + timedelta(days=n)).isoformat() for n in range(UPCOMING_DAYS)]
@@ -67,8 +69,9 @@ def summary(db):
             "items": [_item(o, today) for o in sorted(focus, key=lambda o: o["due_at"])][:LIMIT],
             "upcoming": upcoming},
         "recepcion": {
-            "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed),
+            "stats": {"ready": len(ready), "due_today": len(due_today), "owed": len(owed) + len(delivered),
                       "in_workshop_today": sum(o["state"] != "ready" for o in due_today)},
+            "delivered_debt": {"count": len(delivered), "amount_minor": sum(o["balance"] for o in delivered)},
             "due_minor": sum(max(o["balance"], 0) for o in ready),
             "more": max(len(attend) - LIMIT, 0),
             "items": attend[:LIMIT]},

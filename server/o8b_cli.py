@@ -103,6 +103,9 @@ def station_lines(data, today):
     lines += [f"  - {item['folio']} {item['summary']}: {item['action']}"
               + (f" {pesos(item['balance_minor'])}" if item["balance_minor"] else "")
               + (f" ({item['label'].lower()})" if item["waiting"] else "") for item in desk["items"]]
+    debt = desk.get("delivered_debt")
+    if debt and debt["count"]:
+        lines.append(f"Ya entregados con saldo: {debt['count']} · {pesos(debt['amount_minor'])}.")
     if desk["more"]:
         lines.append(f"  Y {desk['more']} más.")
     if "chest" in desk:
@@ -136,6 +139,33 @@ def resumen(as_json):
                  + ("cumplida" if mission["done"] else "pendiente") + f" · racha {mission['streak']}.")
     lines.append("LAFRA: su app todavía no existe (ver docs/lafra-necesidades.md).")
     return "\n".join(lines)
+
+
+def jornada(as_json):
+    """Solo conteos e importes. Nunca imprime contactos, referencias, notas ni nombres."""
+    if not operativo_store.DB_PATH.is_file():
+        return {"initialized": False} if as_json else "Todavía no hay registros de NC."
+    with operativo_store.database() as db:
+        actor = operativo_store.one(db, "SELECT * FROM users WHERE active=1 AND role='admin' ORDER BY id LIMIT 1")
+        if not actor:
+            raise operativo_store.OperativoError(403, "Se necesita una cuenta administradora activa.")
+        data = operativo_api.control.dispatch(db, actor, False, {}, {})
+    summary = {"day":data["day"], "at":data["at"], "cash":data["cash"]["status"], **data["daily"],
+               "net_minor":data["net_minor"], "periods":data["periods"], "forecast":data["forecast"],
+               "delivered_minor":sum(x["amount_minor"] for x in data["debts"] if x["state"]=="delivered"),
+               "waiting":len(data["pickup"]), "risk":sum(t["risk"] in ("atrasado","sin cupo") for t in data["plan"]["tasks"]),
+               "unknown":data["plan"]["estimate_missing"], "materials":sum(x["buy"]>0 for x in data["inventory"]),
+               "deposits":sum(not x["resolved"] for x in data["deposits"]),
+               "transfers":sum(bool(x["reversed"] or not x["fingerprint"]) for x in data["links"])}
+    if as_json:
+        return summary
+    return "\n".join([
+        f"Jornada {summary['day']} · {summary['at']} · {CHEST[summary['cash']]}",
+        f"Contratado {pesos(summary['contracted_minor'])} · cobrado {pesos(summary['received_minor'])} · flujo {pesos(summary['net_minor'])}",
+        f"Ya entregado por cobrar {pesos(summary['delivered_minor'])} · sin recoger {summary['waiting']}",
+        f"Con riesgo {summary['risk']} · sin tiempo estimado {summary['unknown']} · insumos por comprar {summary['materials']}",
+        f"Anticipos por resolver {summary['deposits']} · transferencias por revisar {summary['transfers']}",
+    ])
 
 
 def cifras(as_json):
@@ -227,6 +257,8 @@ def parser():
     areas = main.add_subparsers(dest="area", required=True)
     summary = areas.add_parser("resumen", help="Meta, taller, mostrador, eventos y campaña en pocas líneas.")
     summary.add_argument("--json", action="store_true", help="Salida en JSON.")
+    schedule = areas.add_parser("jornada", help="Excepciones del taller, cobranza y caja sin datos personales.")
+    schedule.add_argument("--json", action="store_true", help="Salida en JSON.")
     key = areas.add_parser("llave", help="Guarda en Windows la llave de una cuenta (Facebook, Google).")
     key.add_argument("nombre", type=str.upper, help="Nombre de la tabla del README, p. ej. NANCY_FACEBOOK_TOKEN_NANCY_COUTURE.")
     campaign = areas.add_parser("campana", help="Campaña de Marketing de Nancy Couture.")
@@ -253,6 +285,8 @@ def main(argv=None):
     try:
         if args.area == "resumen":
             result = resumen(args.json)
+        elif args.area == "jornada":
+            result = jornada(args.json)
         elif args.area == "llave":
             result = llave(args.nombre)
         elif args.accion == "cifras":

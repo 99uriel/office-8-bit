@@ -122,6 +122,7 @@ export function home(s) {
     <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}
       <a class="card order-link" href="${path("listos")}" data-page><strong class="kpi">${esc(data.ready)}</strong><small>Listos para recoger</small></a>
     </div>` : ""}
+    ${user.role==="admin" ? menu("calendar","Mi jornada","Cobranza, taller, caja y compras",path("jornada")) : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
     ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
@@ -189,18 +190,23 @@ export function sale(s) {
         ${action(l.custom?"Usar precio de catálogo":"Personalizar precio","toggle-price","","outline",`data-id="${i}" aria-expanded="${Boolean(l.custom)}"`)}
         ${l.custom?field("Motivo del ajuste",`line_${i}_r`,l.r??"","maxlength=300 placeholder='Dificultad, descuento u otro'"):""}
         ${field("Especificación (opcional)",`line_${i}_n`,l.n??"",'maxlength=500 placeholder="Ej. subir 3 cm · ajustar 2 dedos"')}
+        ${field("Núm. de prenda por arreglo",`line_${i}_g`,l.g??"",'maxlength=399 placeholder="Ej. 1, 2 para dos arreglos"')}
         ${pair("<small>Importe</small>",`<strong id="line-total-${i}">${money((Number(l.q)||0) * (cents(l.p)??0))}</strong>`)}</div>`).join("")}</div>
       <datalist id="service-catalog">${s.config.catalog.map(entry=>`<option value="${esc(entry.name)}">${entry.unit_minor==null?"":esc(money(entry.unit_minor))}</option>`).join("")}</datalist>
+      <small>Con varias prendas y distinta cantidad de arreglos, asigna cada servicio por número según el orden de las prendas. Si es uno a uno, puedes dejar todos los números vacíos.</small>
       ${action("Agregar servicio","add-line","plus","outline")}
       <div class="card soft">${section("TOTAL DEL PEDIDO")}<div class="kpi big" id="sale-total">${money(sum)} MXN</div></div>
       ${section("INFORMACIÓN DEL COBRO")}<fieldset class="unboxed"><legend>Tipo de cobro</legend>
         ${[["complete","Pago completo"],["advance","Anticipo"],["pending","Pago pendiente"]].map(([key,label]) =>
           `<label class="choice"><input type="radio" name="kind" value="${key}"${plus(d.kind===key)}>${label}</label>`).join("")}</fieldset>
       ${d.kind==="pending" ? "" : `<fieldset class="unboxed"><legend>Método de pago</legend>${methodRadios(d.method)}</fieldset>`}
+      ${d.kind!=="pending" && d.method==="transfer" ? field("Referencia de transferencia","reference",d.reference??"","maxlength=120") : ""}
       ${d.kind==="advance" ? field("Monto del anticipo","advance",d.advance,"inputmode=decimal required") + action("Aplicar anticipo del 50%","half","","outline") : ""}
       <div class="card">${pair("Importe recibido",`<strong class="green" id="sale-paid">${money(paid)}</strong>`)}<hr>
         ${pair("<strong>Saldo pendiente</strong>",`<strong id="sale-balance">${money(sum-paid)}</strong>`)}</div>
       <hr>${section("ENTREGA Y ALMACÉN")}
+      ${can(s,"orders.schedule")?action("Consultar cupo para estos arreglos","capacity","calendar","outline"):""}
+      <small id="capacity-result" role="status"></small>
       ${field("Fecha de entrega","due_date",d.due_date,"type=date required")}
       ${field("Hora de entrega","due_time",d.due_time,"type=time required")}
       <label class="labelgroup">Ubicación inicial de las prendas<select name="location_id">${locationOptions(s.config,d.location_id)}</select></label>
@@ -636,6 +642,11 @@ export function ticket(t, s) {
     <div class="qr-placeholder"><canvas id="ticket-qr" aria-label="QR del pedido"></canvas></div>
     <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
     ${action("Descargar ticket","download-ticket","image","soft")}${demo?"":action("Compartir por WhatsApp","share-ticket","","outline")}
+    ${s.data?.id===t.order_id && s.data.garments?.length ? slot("Etiqueta interna por prenda",`<form data-label class="stack">
+      <label class="labelgroup">Prenda<select name="number">${s.data.garments.map((g,i)=>`<option value="${i+1}">${i+1}. ${esc(g.label)}</option>`).join("")}</select></label>
+      <label class="labelgroup">Foto opcional de la prenda<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <small>La foto solo queda en la etiqueta descargada. El QR abre el pedido completo. Para descargar usa el navegador.</small>
+      <button type="submit" class="btn outline">Descargar etiqueta</button></form>`):""}
     ${s.data?.id===t.order_id && s.data.survey_due ? surveyCard(s.data) : ""}
     ${link("Volver al inicio",base,"house","ghost")}`;
 }

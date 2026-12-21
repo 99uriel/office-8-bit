@@ -55,7 +55,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance",jornada:"jornada"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -74,13 +74,14 @@ function initDraft() {
   return {client_id:null,client_name:"",client_phone:"",
           confirm_new:false,lines:[{d:"",q:"1",p:"",n:""}],
           kind:"advance",method:"cash",advance:"",due_date:state.session.day,due_time:"",
-          location_id:"",garment_count:"1",garments:"",notes:"",schedule_reason:""};
+          location_id:"",garment_count:"1",garments:"",reference:"",notes:"",schedule_reason:""};
 }
 
 function monday(day) {
   return view.calendarDay(day, -((new Date(day+"T12:00:00Z").getUTCDay()+6)%7));
 }
 
+let jornada;
 function render() {
   const {page}=route();
   outer.classList.toggle("wide", page==="sale" || Boolean(state.ticket));
@@ -96,7 +97,7 @@ function render() {
     drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5).catch(error=>tell(error.message,true));
     return;
   }
-  screen.innerHTML=view[page](state);
+  screen.innerHTML=page==="jornada"?jornada.jornada(state):view[page](state);
 }
 
 function showLoadError(error) {
@@ -138,6 +139,10 @@ async function load() {
       notices:()=>api("notifications"),
       audit:()=>api("audit?"+params({page:state.query.page??"1"})),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
+      jornada:async()=>{
+        jornada??=await import("./jornada.js");
+        return api("control?"+params({minutes:state.query.minutes}));
+      },
       finance:()=>api("finance?"+params({date,from:state.query.from})),
       admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
         state.query.q?api("clients/search?"+params({q:state.query.q})):[],state.account?api("clients/"+state.account):null])
@@ -173,7 +178,7 @@ function applyOrder(data) {
 
 function preserveDraft(input) {
   const {name,value}=input;
-  const match=name.match(/^line_(\d+)_(q|p|d|n|r)$/);
+  const match=name.match(/^line_(\d+)_(q|p|d|n|r|g)$/);
   const draft=state.draft;
   if (match) {
     const index=Number(match[1]), line=draft.lines[index];
@@ -302,12 +307,23 @@ async function register() {
   });
   const total=items.reduce((sum,item)=>sum+item.quantity*item.unit_minor,0);
   const paid=d.kind==="complete"?total:d.kind==="advance"?positiveAmount(d.advance,"el anticipo"):0;
+  const quantity=items.reduce((sum,i)=>sum+i.quantity,0);
+  let garment_numbers;
+  if (d.lines.some(line=>line.g?.trim()) || (count>1 && quantity!==count)) {
+    garment_numbers=d.lines.flatMap((line,i)=>{
+      const numbers=(line.g||"").split(",").map(n=>Number(n.trim()));
+      if (numbers.length!==items[i].quantity || numbers.some(n=>!Number.isInteger(n)||n<1||n>count))
+        throw new Error("Servicio "+(i+1)+". Escribe el número de prenda de cada arreglo, separado por comas.");
+      return numbers;
+    });
+  }
   const payload=withKey("new-order",{
+    garment_numbers,
     client:{id:d.client_id,name:d.client_name,phone:d.client_phone,confirm_new:d.confirm_new},
     items,garments:Array.from({length:count},(_,i)=>labels[i]??"Prenda "+(i+1)),
     due_local:d.due_date+"T"+d.due_time,notes:d.notes,schedule_reason:d.schedule_reason,
     location_id:d.location_id?Number(d.location_id):null,
-    payment:{kind:d.kind,method:d.method,amount_minor:paid},
+    payment:{kind:d.kind,method:d.method,amount_minor:paid,reference:d.method==="transfer"?d.reference:""},
   });
   let confirmed;
   try {
@@ -376,10 +392,12 @@ screen.addEventListener("input",event=>{
   const input=event.target;
   const key=input.name||"";
   const page=route().page;
+  if(input.closest('[data-control="preview"]')) document.querySelector("#comparison")?.replaceChildren();
   if (page==="sale" && state.draft) {
     preserveDraft(input);
     if (key==="client_name" || key==="client_phone") suggest(input);
     if (key==="advance" || key.startsWith("line_")) amounts();
+    if (key.startsWith("line_")) document.querySelector("#capacity-result").textContent="";
   }
   if (page==="orderList" && key==="q") {
     clearTimeout(searchTimer);
@@ -396,6 +414,7 @@ screen.addEventListener("change",event=>{
       fields.hidden=fields.disabled=fields.dataset.reportPeriod!==active;
     return;
   }
+  if(input.closest('[data-control="preview"]')) document.querySelector("#comparison")?.replaceChildren();
   if (input.id==="qr-image") {
     const file=input.files[0];
     if (!file) return;
@@ -410,7 +429,7 @@ screen.addEventListener("change",event=>{
   }
   if (route().page==="sale" && ["method","kind"].includes(input.name)) {
     preserveDraft(input);
-    if(input.name==="kind") render();
+    render();
     return;
   }
   if (input.name==="view_date" || input.name==="worker_filter") {
@@ -429,6 +448,15 @@ screen.addEventListener("change",event=>{
 
 screen.addEventListener("submit",event=>{
   const form=event.target;
+  if (form.dataset.control || form.hasAttribute("data-label")) {
+    event.preventDefault();
+    save(async()=>{
+      jornada??=await import("./jornada.js");
+      if(form.hasAttribute("data-label")) await jornada.label(state.ticket,state.data,form,download);
+      else await jornada.submitControl(form,state,api,load,nav,tell);
+    },event.submitter);
+    return;
+  }
   if (!form.dataset.action) return;
   event.preventDefault();
   const fields=Object.fromEntries(new FormData(form).entries());
@@ -554,6 +582,17 @@ screen.addEventListener("click",event=>{
   }
   const actions={
     retry:()=>load(),
+    capacity:async()=>{
+      const box=document.querySelector("#capacity-result");
+      const items=()=>state.draft.lines.map(l=>({id:state.config.catalog.find(c=>c.name===l.d.trim())?.id,quantity:Number(l.q)}));
+      const input=items();
+      if(input.some(i=>!i.id)) throw new Error("Selecciona servicios de catálogo para consultar el cupo.");
+      const result=await api("capacity",{items:input});
+      if(!box.isConnected || JSON.stringify(input)!==JSON.stringify(items())) return;
+      box.textContent=result.missing?"Faltan tiempos de servicio. Consulta con el taller.":
+        result.day?"Se estiman "+result.minutes+" minutos. Hay espacio para entregar al cierre del "+result.day+". Confirma la fecha y hora.":
+        "Sin cupo seguro en los próximos 31 días. Revisa la agenda con el taller.";
+    },
     "add-line":()=>{if(state.draft.lines.length<50) state.draft.lines.push({q:"1",d:"",p:"",n:""});render();},
     "remove-line":()=>{state.draft.lines.splice(Number(element.dataset.id),1);render();},
     "toggle-price":()=>{const line=state.draft.lines[Number(element.dataset.id)];if(!line)return;line.custom=!line.custom;if(!line.custom){const entry=state.config.catalog.find(c=>c.name===line.d.trim());line.p=entry?.unit_minor==null?"":(entry.unit_minor/100).toFixed(2);line.r="";}render();},
@@ -626,7 +665,18 @@ document.addEventListener("visibilitychange",()=>{
   else if(!saving && state.session?.user && route().page==="home") load();
   else refreshReady();
 });
-// Un importe escrito y sin guardar (aunque ya no tenga el cursor) detiene el refresco: render() lo borraría.
+// Solo actualizar el resumen, sin reemplazar formularios o secciones abiertas.
+setInterval(async()=>{
+  if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="jornada"
+      || state.query.seccion && state.query.seccion!=="inicio" || !jornada || screen.querySelector("details[open]")) return;
+  const cycle=loadCycle;
+  try {
+    const fresh=await api("control");
+    if(cycle!==loadCycle || saving || screen.querySelector("details[open]") || screen.contains(document.activeElement)) return;
+    state.data=fresh;render();
+  } catch(error) { if(cycle===loadCycle) tell(error.message,true); }
+},60000);
+// Un importe escrito y sin guardar detiene el refresco de Ventas.
 const unsaved=()=>[...screen.querySelectorAll("input,textarea")].some(i=>i.value!==i.defaultValue);
 setInterval(async()=>{
   if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || unsaved() || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;

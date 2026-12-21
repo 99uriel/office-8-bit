@@ -301,6 +301,12 @@ def create_order(db, actor, data):
         garment_ids.append(garment_id)
         db.execute("INSERT INTO movements(garment_id,to_id,event,occurred_at,actor_id,reason) VALUES(?,?,'receive',?,?,?)",
                    (garment_id, location_id, now, actor["id"], "Recepción"))
+    # Las versiones anteriores no envían el reparto y pueden completarlo en el detalle.
+    mapping = data.get("garment_numbers")
+    if mapping is not None:
+        if (not isinstance(mapping, list) or len(mapping) != sum(line[2] for line in lines)
+                or any(type(i) is not int or i < 1 or i > len(garment_ids) for i in mapping)):
+            raise OperativoError(400, "Relaciona cada arreglo con una prenda de este folio.")
     match_one = len(garment_ids) == 1
     match_all = sum(line[2] for line in lines) == len(garment_ids)
     position = 0
@@ -309,6 +315,8 @@ def create_order(db, actor, data):
                               VALUES(?,?,?,?,?,?,?)""", (order_id, catalog_id, description, quantity, price, instructions, now)).lastrowid
         for _ in range(quantity):
             garment_id = garment_ids[0] if match_one else garment_ids[position] if match_all else None
+            if mapping is not None:
+                garment_id = garment_ids[mapping[position] - 1]
             db.execute("INSERT INTO service_units(item_id,garment_id,created_at,updated_at) VALUES(?,?,?,?)",
                        (item_id, garment_id, now, now))
             position += 1

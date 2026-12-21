@@ -162,7 +162,7 @@
           meta: `del presupuesto · ${money(event.actual_minor)} de ${money(event.planned_minor)}`,
           action: "Ver", quiet: true, href: "/operativo/finanzas" };
       }
-      return { title: "Falta el corte de hoy", meta: "ya pasaron las 6:30 p. m.", urgent: true, action: "Ver", quiet: true, href: "/operativo/ventas" };
+      return { title: "Falta el corte de hoy", meta: "Revisar caja", urgent: true, action: "Ver", quiet: true, href: "/operativo/ventas" };
     });
     return { ribbon: "Eventos", icon: "bolt", half: true, items, empty: "Sin eventos: todo en orden.", lines: shields(admin, day) };
   }
@@ -273,7 +273,7 @@
   }
 
   const CHEST = {
-    new: (late) => ({ note: late ? "Ya puedes cerrar el cofre: falta el corte de hoy." : "El cofre se cierra (corte) después de las 6:30 p. m.",
+    new: (late) => ({ note: late ? "Ya puedes cerrar el cofre: falta el corte de hoy." : "Revisa el fondo y los retiros antes del corte.",
       action: "Cerrar", urgent: late }),
     review: () => ({ note: "Corte enviado: falta que lo autorices.", action: "Ver" }),
     mismatch: () => ({ note: "El corte no cuadró: vuelve a contar.", action: "Revisar", urgent: true }),
@@ -323,12 +323,15 @@
     const block = data.recepcion;
     const workshop = block.stats.in_workshop_today ?? 0;
     const notes = [];
+    if (block.delivered_debt?.count) {
+      notes.push(`${block.delivered_debt.count} entregados con saldo de ${money(block.delivered_debt.amount_minor)}. Revisa Saldos pendientes.`);
+    }
     if (block.more) notes.push(`Y ${block.more} ${plural(block.more, "pedido más", "pedidos más")} en NC Operativo.`);
     if (workshop) {
       notes.push(`${workshop} ${plural(workshop, "clienta viene hoy y su pedido sigue", "clientas vienen hoy y sus pedidos siguen")} en el Taller.`);
     }
     return [{
-      ribbon: "Misiones del mostrador" + (block.due_minor ? ` · ${money(block.due_minor)} por ganar` : ""),
+      ribbon: "Misiones del mostrador" + (block.due_minor ? ` · ${money(block.due_minor)} por cobrar al recoger` : ""),
       icon: "coin",
       items: block.items.map((item) => {
         const owes = item.balance_minor > 0;
