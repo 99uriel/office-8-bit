@@ -55,7 +55,7 @@ function route() {
   const order=current.match(/^(pedidos|entregas)\/(\d+)$/);
   if (order) return {page:order[1]==="pedidos"?"detail":"delivery",id:Number(order[2])};
   return {page:({"ventas/nueva":"sale",pedidos:"orderList",escanear:"scan",agenda:"agenda",ventas:"sales",
-     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance"})[current]||"home"};
+     "ventas/reportes":"salesReports","ventas/saldos":"salesBalances",servicios:"services",notificaciones:"notices",perfil:"profile",admin:"admin","admin/bitacora":"audit",listos:"ready",avisos:"messages",finanzas:"finance",jornada:"jornada"})[current]||"home"};
 }
 
 function nav(path, replace = false, preserve = false) {
@@ -81,6 +81,7 @@ function monday(day) {
   return view.calendarDay(day, -((new Date(day+"T12:00:00Z").getUTCDay()+6)%7));
 }
 
+let jornada;
 function render() {
   const {page}=route();
   outer.classList.toggle("wide", page==="sale" || Boolean(state.ticket));
@@ -96,7 +97,7 @@ function render() {
     drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5).catch(error=>tell(error.message,true));
     return;
   }
-  screen.innerHTML=view[page](state);
+  screen.innerHTML=page==="jornada"?jornada.jornada(state):view[page](state);
 }
 
 function showLoadError(error) {
@@ -138,6 +139,10 @@ async function load() {
       notices:()=>api("notifications"),
       audit:()=>api("audit?"+params({page:state.query.page??"1"})),
       profile:()=>Promise.all([api("config?all=1"),can("users.manage")?api("users"):null]),
+      jornada:async()=>{
+        jornada??=await import("./jornada.js");
+        return api("control?"+params({minutes:state.query.minutes}));
+      },
       finance:()=>api("finance?"+params({date,from:state.query.from})),
       admin:()=>Promise.all([api("sales?"+params({date})),api("admin"),
         state.query.q?api("clients/search?"+params({q:state.query.q})):[],state.account?api("clients/"+state.account):null])
@@ -387,6 +392,7 @@ screen.addEventListener("input",event=>{
   const input=event.target;
   const key=input.name||"";
   const page=route().page;
+  if(input.closest('[data-control="preview"]')) document.querySelector("#comparison")?.replaceChildren();
   if (page==="sale" && state.draft) {
     preserveDraft(input);
     if (key==="client_name" || key==="client_phone") suggest(input);
@@ -407,6 +413,7 @@ screen.addEventListener("change",event=>{
       fields.hidden=fields.disabled=fields.dataset.reportPeriod!==active;
     return;
   }
+  if(input.closest('[data-control="preview"]')) document.querySelector("#comparison")?.replaceChildren();
   if (input.id==="qr-image") {
     const file=input.files[0];
     if (!file) return;
@@ -440,6 +447,15 @@ screen.addEventListener("change",event=>{
 
 screen.addEventListener("submit",event=>{
   const form=event.target;
+  if (form.dataset.control || form.hasAttribute("data-label")) {
+    event.preventDefault();
+    save(async()=>{
+      jornada??=await import("./jornada.js");
+      if(form.hasAttribute("data-label")) await jornada.label(state.ticket,state.data,form,download);
+      else await jornada.submitControl(form,state,api,load,nav,tell);
+    },event.submitter);
+    return;
+  }
   if (!form.dataset.action) return;
   event.preventDefault();
   const fields=Object.fromEntries(new FormData(form).entries());

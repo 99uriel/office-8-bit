@@ -11,6 +11,7 @@ from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs
 
 from . import operativo_backup as backups
+from . import operativo_control as control
 from . import operativo_orders as orders
 from . import operativo_cash as cash_control
 from . import operativo_finance as finance
@@ -26,9 +27,9 @@ API = "/api/operativo/"
 DEMO_API = "/api/operativo-demo/"
 DEMO_COOKIE = "nc_demo"
 RESOURCE = re.compile(r"(orders|clients|users|locations|catalog|notifications)/([1-9][0-9]{0,11})(?:/([a-z]+)(?:/([1-9][0-9]{0,11}))?)?")
-SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|avisos|servicios|notificaciones|perfil|admin(?:/bitacora)?|finanzas))?")
+SHELL = re.compile(r"/operativo(?:/demo)?(?:/(?:ventas(?:/(?:nueva|reportes|saldos))?|pedidos(?:/[1-9][0-9]{0,11})?|escanear|entregas/[1-9][0-9]{0,11}|agenda|listos|avisos|servicios|notificaciones|perfil|admin(?:/bitacora)?|finanzas|jornada))?")
 FILES = {
-    "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
+    "/operativo/jornada.js", "/operativo/styles.css", "/operativo/app.js", "/operativo/views.js", "/operativo/ticket.js", "/operativo/icons.js",
     "/operativo/vendor/qrcode.js", "/operativo/vendor/jsQR.js", "/operativo/manifest.webmanifest",
     "/operativo/service-worker.js", "/operativo/icon.svg",
 }
@@ -292,7 +293,7 @@ def counter_extras(db, actor):
         money = cash_control.totals(db, today)
         extra["chest"] = {"cash_minor": money["cash"], "transfer_minor": money["transfer"],
                           "status": cash_control.state(db, actor, today)["status"],
-                          "after_reminder": cash_due(store.local_now())}
+                          "after_reminder": cash_due(db, store.local_now())}
     if "messages.send" in access:
         found = messages.queue(db, actor)
         extra["messengers"] = {kind: len(found[kind]) for kind in ("ready", "balance", "review")}
@@ -368,13 +369,12 @@ def route(handler, write, path, query):
         handler.send_json(400, {"error": "La solicitud no contiene datos válidos."})
 
 
-def cash_reminder(now):
-    """Avisar media hora antes del fin de las entregas ordinarias."""
-    return (14, 30) if now.weekday() == 5 else (18, 30)
-
-
-def cash_due(now):
-    return now.weekday() != 6 and (now.hour, now.minute) >= cash_reminder(now)
+def cash_due(db, now):
+    preferences = control.configuration(db)
+    if now.weekday() == 6 or now.date().isoformat() in preferences.get("closed", []):
+        return False
+    times = preferences.get("reminders", {"regular":"18:30", "saturday":"14:30"})
+    return now.strftime("%H:%M") >= times["saturday" if now.weekday() == 5 else "regular"]
 
 
 
@@ -386,7 +386,7 @@ def home_alerts(db, actor, budget=None):
     alerts = []
     now = store.local_now()
     admin = cash_control.is_admin(actor)
-    if ((admin or "cash.close" in store.user_access(actor)) and cash_due(now)
+    if ((admin or "cash.close" in store.user_access(actor)) and cash_due(db, now)
             and cash_control.state(db, actor, now.date())["status"] == "new"):
         alerts.append({"kind": "cash", "text": "Falta el corte de caja de hoy."})
     if admin:
@@ -405,6 +405,8 @@ def home_alerts(db, actor, budget=None):
 
 def operate(db, actor, write, endpoint, data, args):
     day = lambda: store.business_day(args.get("date", store.local_now().date().isoformat()))
+    if endpoint == "control":
+        return control.dispatch(db, actor, write, data, args)
     if not write and endpoint == "home":
         result = reports.home(db, actor)
         if "messages.send" in store.user_access(actor):

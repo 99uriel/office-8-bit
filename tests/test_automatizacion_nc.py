@@ -56,3 +56,106 @@ class Local(unittest.TestCase):
             with patch.object(store, "local_now", return_value=moment):
                 self.assertEqual(any(x["kind"] == "cash" for x in self.call("home")["alerts"]), due)
                 self.assertEqual(self.call("/api/stations")["recepcion"]["chest"]["after_reminder"], due)
+
+    def save(self, action, **data):
+        return self.call("control", dict(data, action=action, version=self.call("control")["settings"]["version"]))
+
+    def test_banco_revalida_sin_mover_dinero(self):
+        order = self.call("orders", self.payload)
+        header = "Fecha,Importe,Referencia\n"
+        line = f"{self.today},300.00,abc-456\n"
+        preview = lambda text: self.call("control", {"action":"preview", "csv":header+text})["rows"]
+        self.assertEqual(preview(line+line)[0]["status"], "Ambigua")
+        self.assertEqual(preview(line.replace("abc-456", ""))[0]["status"], "Sin referencia")
+        self.assertEqual(preview(line.replace("300.00","300.01"))[0]["status"], "Sin coincidencia")
+        row = preview(line)[0]
+        self.assertEqual(row["status"], "Por confirmar")
+        self.assertEqual(self.nc.admin.request("control", {"action":"match","csv":header+line,
+                         "version":0, "links":{row["fingerprint"]:500}})[0], 409)
+        self.save("match", csv=header+line, links={row["fingerprint"]:row["payment"]})
+        self.assertEqual(preview(line)[0]["status"], "Conciliada")
+        self.assertEqual(self.call("control")["daily"]["received_minor"], 30000)
+        self.call(f"orders/{order['id']}/reverse/{row['payment']}", {"version":order["version"], "reason":"Ensayo"})
+        self.assertEqual(preview(line)[0]["status"], "Revisar reversión")
+        self.save("unlink", fingerprint=row["fingerprint"])
+        self.assertEqual(preview(line)[0]["status"], "Sin coincidencia")
+
+    def test_formato_excel_y_tabla_pegada(self):
+        import base64
+        from io import BytesIO
+        from zipfile import ZipFile
+        text = f"Fecha\tImporte\tReferencia\n{self.today}\t100\tPrueba"
+        buf = BytesIO()
+        with ZipFile(buf, "w") as book:
+            book.writestr("xl/workbook.xml","<workbook/>")
+            rows = "".join("<row>"+"".join(f'<c r="{col}{i}" t="inlineStr"><is><t>{value}</t></is></c>'
+                            for col,value in zip("ABC", line.split("\t")))+"</row>"
+                           for i,line in enumerate(text.splitlines(),1))
+            book.writestr("xl/worksheets/sheet1.xml",f"<worksheet><sheetData>{rows}</sheetData></worksheet>")
+        self.assertEqual(self.call("control",{"action":"preview","csv":text}),
+                         self.call("control",{"action":"preview","xlsx":base64.b64encode(buf.getvalue()).decode()}))
+        for invalid in ["", "correo,edad,nombre", text.replace("100", "-1"), text.replace("100","=1+2")]:
+            self.assertEqual(self.nc.admin.request("control",{"action":"preview","csv":invalid})[0],400)
+        self.assertEqual(self.nc.admin.request("control",{"action":"preview","xlsx":"X123"})[0],400)
+
+    def test_cuenta_operativa_no_ve_ni_escribe_control(self):
+        import secrets
+        login = {"username":"ensayo", "password":secrets.token_urlsafe(20)}
+        self.call("users",dict(login, name="Ficticia",role="nancy"))
+        op = fixture.Session(self.nc.origin)
+        self.nc.success(op,"login",login)
+        for data in (None, {"action":"preview","csv":"x"}, {"action":"count","version":0}):
+            self.assertEqual(op.request("control",data)[0],403)
+        self.assertEqual(fixture.Session(self.nc.origin).request("control")[0],401)
+
+    def test_proyeccion_y_cancelacion(self):
+        o = self.call("orders",self.payload)
+        self.save("commitment",label="Insumos",amount_minor=10000,day=str(self.today+timedelta(days=8)))
+        before = self.call("control")
+        self.assertEqual([x["net_minor"] for x in before["forecast"]],[30000,20000,20000])
+        self.assertEqual(before["net_minor"],30000)
+        self.assertIsNone(before["plan"]["suggested"])
+        canceled = self.call(f"orders/{o['id']}/cancel",{"version":o["version"],"reason":"Prueba"})
+        self.assertEqual(self.call("control")["deposits"][0]["amount_minor"],30000)
+        self.save("deposit",id=o["id"],order_version=canceled["version"],decision="refund",reason="Verificar")
+        self.assertFalse(self.call("control")["deposits"][0]["resolved"])
+        self.call(f"orders/{o['id']}/reverse/{o['payments'][0]['id']}",{"version":canceled["version"],"reason":"Ensayo"})
+        self.assertEqual(self.call("control")["deposits"],[])
+        self.assertEqual(self.call("control")["net_minor"],0)
+        self.save("settled",id=before["settings"]["commitments"][0]["id"])
+        self.assertEqual(self.call("control")["settings"]["commitments"],[])
+
+    def test_taller_costos_y_material(self):
+        c = next(c for c in self.call("control")["catalog"] if c["unit_minor"] and c["unit_minor"]>3000)
+        self.payload["items"] = [{"description":c["name"], "catalog_id":c["id"],"quantity":3,
+                                  "unit_minor":20000, "price_reason":"Ensayo"}]
+        o = self.call("orders",self.payload)
+        self.save("preferences",minutes=400,saturday=0,hour_minor=6000,inactivity=45,closed=[],
+                  reminder_regular="16:40",reminder_saturday="12:15")
+        self.save("cost",service=c["id"],minutes=20,parts_minor=300)
+        self.save("count",service=c["id"],name="Cierre",use=2,count=3,minimum=1,target=10)
+        report = self.call("control?minutes=60")
+        self.assertEqual(report["plan"]["tasks"][0]["minutes"],60)
+        self.assertIsNotNone(report["plan"]["suggested"])
+        svc = next(r for r in report["catalog"] if r["id"]==c["id"])
+        self.assertEqual(svc["cost_minor"],2300)
+        self.assertEqual(svc["margin_minor"],c["unit_minor"]-2300)
+        self.assertEqual(report["inventory"][0]["buy"],0)
+        self.call(f"orders/{o['id']}/unit/{o['units'][0]['id']}", {"action":"complete","version":o["version"]})
+        self.assertEqual(self.call("control")["inventory"][0]["buy"],9)
+        self.assertEqual(self.nc.admin.request("control", {"version":0,"action":"withdraw","name":"Cierre"})[0],409)
+        self.save("withdraw",name="Cierre")
+        self.assertEqual(self.call("control")["inventory"],[])
+
+    def test_seguimiento_exige_permiso_y_no_repite(self):
+        self.payload["payment"]={"method":"cash","kind":"complete","amount_minor":60000}
+        o=self.call("orders",self.payload)
+        self.call(f"orders/{o['id']}/delivery",{"version":o["version"],"reason":"Ensayo"})
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET created_at=?", (store.utc_stamp(datetime.now(store.UTC)-timedelta(days=120)),))
+        self.assertEqual(self.call("control")["customers"]["eligible"],[])
+        self.call("surveys", {"order_id":o["id"],"channel":"google","reason":"quality","status":"answered",
+                              "promotions":True,"request_key":"encuesta-prueba-jornada"})
+        self.assertEqual(len(self.call("control")["customers"]["eligible"]),1)
+        self.save("contact",id=o["client_id"])
+        self.assertEqual(self.call("control")["customers"]["eligible"],[])

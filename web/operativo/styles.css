@@ -178,3 +178,9 @@ a.avatar { color: var(--espresso); }
 .cash-details > summary::-webkit-details-marker { display: none; }
 .notice-action { justify-content: space-between; min-height: 32px; padding: 0; }
 @media (min-width: 600px) { .workspace { margin: 20px auto; } .screen { min-height: 620px; padding: 14px; } }
+
+.day-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.day-nav .btn{padding:8px 3px;font-size:.88rem}
+#screen:has(.day-nav) :is(.card,.stack,.row,select,input,textarea,.labelgroup){min-width:0;max-width:100%;overflow-wrap:anywhere}
+#screen:has(.day-nav) .row.between{flex-wrap:wrap}
+#screen:has(.day-nav) details summary{padding:8px 0}

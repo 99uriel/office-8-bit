@@ -122,6 +122,7 @@ export function home(s) {
     <div class="grid2">${kpi(data.pending,"Pedidos pendientes")}
       <a class="card order-link" href="${path("listos")}" data-page><strong class="kpi">${esc(data.ready)}</strong><small>Listos para recoger</small></a>
     </div>` : ""}
+    ${user.role==="admin" ? menu("calendar","Mi jornada","Cobranza, taller, caja y compras",path("jornada")) : ""}
     ${can(s,"orders.create") ? link("Registrar venta",path("ventas/nueva"),"plus") : ""}
     ${can(s,"orders.read") ? menu("clipboard","Pedidos pendientes","Consultar trabajos por realizar",path("pedidos")+"?state=pending") + menu("scan","Escanear QR","Localizar y entregar prendas",path("escanear")) : ""}
     ${can(s,"agenda.read") ? menu("calendar","Agenda de entregas","Consultar próximos compromisos",path("agenda")) : ""}
@@ -639,6 +640,11 @@ export function ticket(t, s) {
     <div class="qr-placeholder"><canvas id="ticket-qr" aria-label="QR del pedido"></canvas></div>
     <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
     ${action("Descargar ticket","download-ticket","image","soft")}${demo?"":action("Compartir por WhatsApp","share-ticket","","outline")}
+    ${s.data?.id===t.order_id && s.data.garments?.length ? slot("Etiqueta interna por prenda",`<form data-label class="stack">
+      <label class="labelgroup">Prenda<select name="number">${s.data.garments.map((g,i)=>`<option value="${i+1}">${i+1}. ${esc(g.label)}</option>`).join("")}</select></label>
+      <label class="labelgroup">Foto opcional de la prenda<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>
+      <small>La foto solo queda en la etiqueta descargada. El QR abre el pedido completo. Para descargar usa el navegador.</small>
+      <button type="submit" class="btn outline">Descargar etiqueta</button></form>`):""}
     ${s.data?.id===t.order_id && s.data.survey_due ? surveyCard(s.data) : ""}
     ${link("Volver al inicio",base,"house","ghost")}`;
 }
