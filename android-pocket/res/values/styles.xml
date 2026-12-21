@@ -1,0 +1,10 @@
+<resources>
+  <color name="coffee">#392B24</color>
+  <style name="Pocket" parent="android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/coffee</item>
+    <item name="android:statusBarColor">@color/coffee</item>
+    <item name="android:navigationBarColor">@color/coffee</item>
+    <item name="android:colorAccent">#6F5B48</item>
+    <item name="android:fontFamily">sans</item>
+  </style>
+</resources>

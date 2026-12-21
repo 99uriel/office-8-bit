@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+  <!-- La oficina puede usar una autoridad local instalada por el dueño del teléfono. -->
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors>
+      <certificates src="system"/>
+      <certificates src="user" overridePins="false"/>
+    </trust-anchors>
+  </base-config>
+</network-security-config>
