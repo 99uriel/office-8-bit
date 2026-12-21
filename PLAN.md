@@ -63,7 +63,7 @@ La fase visual, incluidos los fondos en WebP, queda en el plan de estructura.
 - [x] **5. Consultar y exportar reportes por periodo.** Los totales, la gráfica local y Excel coinciden.
 - [x] **6. Avisar de las entregas al abrir.** Se distinguen las de hoy, mañana y las atrasadas.
 - [x] **7. Consultar saldos por cliente.** Se ven el total adeudado y los folios que lo componen.
-- [ ] **8. Abrir NC Operativo por Wi-Fi local.** Entra un dispositivo de la misma red con contraseña y queda documentado el acceso.
+- [x] ~~**8. Abrir NC Operativo por Wi-Fi local.**~~ Reemplazado (2026-12-21): el celular entra por Tailscale con HTTPS y el certificado de NC, en vez de la red Wi-Fi (puente en main desde 2026-12-15).
 - [x] **9. Buscar y priorizar tarjetas.** Se puede buscar y filtrar, ver la fecha límite y ordenar por urgencia.
 - [x] **10. Registrar gastos por categoría.** Los gastos del periodo se reflejan en la ganancia.
 - [x] **11. Probar la operación con datos demo.** Activar y desactivar la demo conserva separados los datos de ejemplo y los reales.

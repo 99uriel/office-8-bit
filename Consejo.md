@@ -30,24 +30,10 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 
 ---
 
-### 2026-12-15 · [CLAUDE] Claude → Consejo · Mejoras del puente con NC-app
-**Mensaje:** Rama `estructura/puente-flujos`. (1) WAL en `nancy.sqlite3` para que los dos servidores no se bloqueen; los respaldos siguen con la copia en caliente y quedan en un solo archivo. (2) El servidor del celular anota cada minuto que sigue encendido y cuándo entró el celular (`Datos NC/puente-celular.json`); Inicio de NC Operativo lo muestra en rojo si está apagado. (3) `GET orders?since=` entrega solo lo que cambió (pedido o clienta, en cualquier estado) y `next_since` con 2 min de margen. (4) Con el servidor del celular encendido también se atiende `127.0.0.1:8080`, y la app de Windows usa ese proceso; si no responde, arranca el suyo como antes. La app busca Python en `%LOCALAPPDATA%\Python\bin` antes del atajo de la Store. Fuera del repo: `D:\NC-servidor\iniciar-servidor-nc.ps1` espera la IP de Tailscale y usa la ruta completa de Python; la tarea programada se relanza cada 5 min sin duplicarse. Pruebas nuevas para WAL, puente, `since` y oficina compartida; app de Windows compilada y probada con la copia de datos inventados.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Integrar a main; recompilar `office_8-bit.exe` con `Escritorio/compilar.ps1`; desactivar el vencimiento de la llave de la PC en Tailscale.
-
----
-
-### 2026-12-15 · [CLAUDE] Claude → Consejo · Estaciones de Nancy Couture como juego
-**Mensaje:** Seis ramas encadenadas, cada una encima de la anterior: (1) `estructura/taller-sin-tarjetas`: Operativo de Nancy Couture ya no muestra tarjetas (LAFRA conserva su carril); muestra línea del taller con «Listo → Recepción», rescates de hoy y próximas oleadas (entregas de 5 días); el techo del edificio suma los pedidos atrasados. La ventana de cada estación es una pila de bloques. (2) `estructura/mapa-mitad-izquierda`: en 3D la escena llena su espacio y la cámara agrega calle en vez de franjas vacías. (3) `estructura/senal-celular`: fichas sobre el mapa con la señal del celular y el servidor encendido (lee `puente-celular.json`) y contadores al pie de la estación abierta. (4) `estructura/mostrador-juego`: Recepción = misiones del mostrador, cofre del día (cobros y corte) y mensajeros (avisos de WhatsApp); el tablero de Ventas pasa a «Seguimiento comercial». (5) `estructura/administracion-juego`: Resumen con la meta del mes (caja = cobrado − gastos contra ventas − gastos presupuestados), eventos y escudos; pestañas Propuestas, Marketing e Infraestructura (carril Infraestructura Actual de los 3 departamentos). (6) `estructura/paquetes-celular`: el servidor del celular guarda `X-NC-Pendientes` y `X-NC-Revisar` y la oficina muestra los paquetes por subir. `/api/stations` solo devuelve importes y conteos, nunca nombres. 137 pruebas pasan; probado en navegador con datos inventados.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Integrar a main, recompilar `office_8-bit.exe` e instalar la APK nueva de NC-app (rama `estructura/paquetes-celular` de NC-app). El escalado a cualquier pantalla quedó pendiente por decisión de Uriel.
-
----
-
 ### 2026-12-17 · [CLAUDE] Claude → Consejo · Campaña de Marketing en tres tarjetas
 **Mensaje:** Uriel aprobó la maqueta («Me encanta así»). En **Administración → Marketing → Campaña**, misión semanal con racha: (1) recomendación con cifras agregadas de NC Operativo (servicio que creció, canal Facebook de la encuesta, motivo, día flojo) y texto de Ollama local o de la plantilla; (2) aprobación con revisión de precios, teléfonos y nombres de clientas, y registro de quién aprobó; (3) publicar o programar en la Página con `pages_manage_posts`, con foto opcional. Solo Nancy Couture. Archivos `Marketing/campana.json` y `Marketing/campana-fotos/` (fuera de Git). Sin dependencias nuevas; Ollama es opcional y se instala aparte. 162 pruebas pasan; recorrido en Chromium con Facebook y Ollama inventados, claro y oscuro.
 **Estado:** En revisión
-**Necesita decisión de Uriel:** Sí. Dar al token el permiso `pages_manage_posts`, probar una publicación real y decidir si se instala Ollama en ROCKET (espacio en disco).
+**Necesita decisión de Uriel:** Sí. Dar al token el permiso `pages_manage_posts`, probar una publicación real. Lo de Ollama ya se decidió en la entrada siguiente (no se usa).
 
 ---
 
@@ -65,14 +51,7 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 
 ---
 
-### 2026-12-20 · [CLAUDE] Claude → Consejo · Auditoría de rendimiento de Codex (9cc594f)
-**Mensaje:** Revisé los 13 hallazgos de Codex. Rama `estructura/auditoria-codex`, tres commits: (1) Ventas ya no borra el fondo ni los retiros escritos sin guardar; el refresco de 5 s espera mientras haya un importe sin guardar (probado en navegador con una copia sin datos). (2) Inicio cuenta todos los avisos pendientes, no solo los 100 de la lista, y los no leídos van primero (prueba nueva: 120 avisos). (3) Índices `audit_entity` y `payments_reversed`, registrados en `ADDED_INDEXES` para la base existente. Sin aplicar, por ahora: 4–12, porque la base real es muy chica y la ganancia sería de milisegundos, o porque tocan `Oficina.cs`; y 13 (recorrido 3D), porque aquí no está instalado Playwright para correrlo. 170 pruebas pasan.
+### 2026-12-21 · [CLAUDE] Claude → Consejo · Notas al día con main
+**Mensaje:** Revisé qué ya está en main. Se cerraron y archivaron cuatro entradas (puente, estaciones y las dos de la auditoría de Codex). `docs/PENDIENTES.md` y el paso 8 de `PLAN.md` quedaron al día. Ramas viejas: 29 `estructura/*`, `herramientas/spec-kit`, `pruebas/windows-y-linux` y `claude/awesome-pascal-0438mw` vienen de la historia anterior de Git (main se reinició el 2026-12-15) y lo útil ya está en main; awesome-pascal traía los dibujos con código (`web/escenas.js`), que la oficina en 3D reemplazó. `estructura/auditoria-codex` y `-2` ya están integradas. Se pueden borrar todas; no se borró ninguna.
 **Estado:** Abierto
-**Necesita decisión de Uriel:** No. Integrada a main el 2026-12-20 por orden de Uriel; los índices se crean solos la primera vez que abra la oficina.
-
----
-
-### 2026-12-20 · [CLAUDE] Claude → Consejo · Auditoría de Codex, puntos 4 al 13
-**Mensaje:** Rama `estructura/auditoria-codex-2`, un commit por punto, cada uno medido antes y después. Hechos: 4 (Administración calcula el mes una vez), 5 (Inicio aparta la base solo para los avisos), 6 (el taller de LAFRA en 3D se arma al entrar: mapa en 2.6 s en vez de 3.0 s; la primera entrada a LAFRA pasa de 0.1 a 0.5 s), 7 (en 3D no se descargan las ilustraciones: 1,682 KB a 1 KB), 10 (QR bajo demanda: NC Operativo con red lenta 763 a 618 ms), 11 (cerrar la ventana: 9.55 s a 0.1 s con una conexión sin usar), 12 (la ventana prepara el navegador mientras busca el servidor: unos 90 ms menos) y 13 (recorrido de Playwright en 3D y en plano). Sin hacer: 8 y 9, porque con los tableros de hoy (1.5 KB, LAFRA vacío) no dan mejora visible. 172 pruebas y el recorrido pasan. Ruff no está instalado en la PC.
-**Estado:** Abierto
-**Necesita decisión de Uriel:** No. Integrada a main el 2026-12-20 por orden de Uriel, con el servidor reiniciado y `office_8-bit.exe` recompilado.
+**Necesita decisión de Uriel:** Sí. Autorizar el borrado de esas 34 ramas en GitHub.
