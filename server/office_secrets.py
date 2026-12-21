@@ -1,4 +1,4 @@
-"""Read office connector credentials from the current Windows user or process."""
+"""Read and save office connector credentials for the current Windows user or process."""
 
 import ctypes
 import os
@@ -57,5 +57,22 @@ def read_secret(name):
     if value or os.name != "nt":
         return value
     value = _read_windows_credential(name)
-    _SECRET_CACHE[name] = value
+    if value:  # sin guardar el vacío: una llave agregada después se ve sin reiniciar el servidor
+        _SECRET_CACHE[name] = value
     return value
+
+
+def write_secret(name, value, user="Nancy Couture"):
+    """Guarda una credencial genérica de Windows por la API (el formulario de Windows corrompe algunas)."""
+    blob = value.encode("utf-16-le")
+    if not value or len(blob) > 2560:
+        raise ValueError("El valor está vacío o pasa de 1280 caracteres.")
+    buffer = ctypes.create_string_buffer(blob, len(blob))
+    credential = WindowsCredential(kind=1, target=name, size=len(blob), blob=ctypes.addressof(buffer),
+                                   persist=2, username=user)  # 1 = genérica, 2 = se queda en esta PC
+    write = ctypes.WinDLL("Advapi32.dll", use_last_error=True).CredWriteW
+    write.argtypes = [ctypes.POINTER(WindowsCredential), wintypes.DWORD]
+    write.restype = wintypes.BOOL
+    if not write(ctypes.byref(credential), 0):
+        raise ctypes.WinError(ctypes.get_last_error())
+    _SECRET_CACHE[name] = value
