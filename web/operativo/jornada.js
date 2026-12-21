@@ -117,8 +117,10 @@ function follow(d) {
       "Sin sugerencia segura. Revisa carga, ventas y costos antes de ofrecer fechas."))+
     card("Seguimiento",hint("Revisa el mensaje y el destinatario en WhatsApp. Marca el contacto únicamente después de enviarlo.")+
       list(c.eligible,r=>box(r.name+" · "+r.days+" días",
-        (demo?"":`<a class="btn outline" target="_blank" rel="noopener noreferrer" href="https://wa.me/52${esc(r.phone)}?text=${encodeURIComponent("Hola, te saludamos de Nancy Couture. ¿Te gustaría conocer nuestra disponibilidad para "+(d.campaign||"arreglos de ropa")+"?")}">Abrir WhatsApp</a>`)+
-        form("contact",hidden("id",r.id),"Marcar contacto realizado")),"Sin seguimientos sugeridos"));
+        (demo?"":form("whatsapp",hidden("id",r.id),"Abrir WhatsApp"))+
+        form("contact",hidden("id",r.id),"Marcar contacto realizado")),"Sin seguimientos sugeridos"))+
+    card("Baja de promociones",hint("Si una clienta retira su permiso, confirma un folio y su celular. La baja es permanente para esa clienta y conserva los avisos de sus pedidos.")+
+      form("optout",input("folio","Folio del pedido")+input("phone","Celular","","type=tel required"),"Excluir de promociones"));
 }
 
 function bank(d) {
@@ -158,9 +160,21 @@ export async function submitControl(formEl,s,api,load,nav,tell) {
   const action=formEl.dataset.control;
   const version=s.data.settings.version;
   if(action==="estimate") return nav(base+"/jornada?seccion=taller&minutes="+encodeURIComponent(f.minutes));
+  if(action==="whatsapp" && !demo) {
+    const fresh=await api("control");
+    if(!formEl.isConnected) return;
+    const current=fresh.customers.eligible.find(r=>r.id===Number(f.id));
+    const previous=s.data.customers.eligible.find(r=>r.id===Number(f.id));
+    if(!current || current.phone!==previous?.phone) throw new Error("Actualiza la lista de seguimiento.");
+    const message="Hola, te saludamos de Nancy Couture. ¿Te gustaría conocer nuestra disponibilidad para "+(fresh.campaign||"arreglos de ropa")+"?";
+    location.assign("https://wa.me/52"+current.phone+"?text="+encodeURIComponent(message));
+    return;
+  }
+  if(action==="optout" && !confirm("¿Confirmas la baja permanente de promociones para el folio "+f.folio+"?")) return;
   if(action==="preview") {
     const target=document.getElementById("comparison");
-    target.replaceChildren();
+    const mark=document.createTextNode("");
+    target.replaceChildren(mark);
     const file=f.bankfile;
     const payload={csv:f.csv};
     if(file?.size) {
@@ -170,7 +184,9 @@ export async function submitControl(formEl,s,api,load,nav,tell) {
         payload.xlsx=btoa(String.fromCharCode(...new Uint8Array(await file.arrayBuffer())));
       } else payload.csv=await file.text();
     }
+    if(!mark.isConnected) return;
     const {rows}=await api("control",{action,...payload});
+    if(!mark.isConnected) return;
     const links=Object.fromEntries(rows.filter(r=>r.payment).map(r=>[r.fingerprint,r.payment]));
     const n=Object.keys(links).length;
     target.innerHTML=list(rows,(r)=>pair(esc(r.day)+" · "+money(r.amount_minor),esc(r.status)+" "+esc(r.folio)))+

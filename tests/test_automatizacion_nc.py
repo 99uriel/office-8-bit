@@ -98,6 +98,25 @@ class Local(unittest.TestCase):
             self.assertEqual(self.nc.admin.request("control",{"action":"preview","csv":invalid})[0],400)
         self.assertEqual(self.nc.admin.request("control",{"action":"preview","xlsx":"X123"})[0],400)
 
+    def test_excel_acepta_residuos_binarios_sin_redondear_fracciones_de_centavo(self):
+        from base64 import b64encode
+        from io import BytesIO
+        from zipfile import ZipFile
+        def preview(value):
+            buf=BytesIO()
+            with ZipFile(buf,"w") as book:
+                book.writestr("xl/workbook.xml","<workbook/>")
+                book.writestr("xl/worksheets/sheet1.xml",
+                    '<worksheet><row><c r="A1"><v>Fecha</v></c><c r="B1"><v>Importe</v></c>'
+                    '<c r="C1"><v>Referencia</v></c></row>'
+                    f'<row><c r="A2"><v>{self.today}</v></c><c r="B2"><v>{value}</v></c>'
+                    '<c r="C2"><v>Prueba</v></c></row></worksheet>')
+            return self.nc.admin.request("control",{"action":"preview","xlsx":b64encode(buf.getvalue()).decode()})
+        status,response=preview("300.10000000000002")
+        self.assertEqual(status,200)
+        self.assertEqual(response["rows"][0]["amount_minor"],30010)
+        self.assertEqual(preview("300.105")[0],400)
+
     def test_cuenta_operativa_no_ve_ni_escribe_control(self):
         import secrets
         login = {"username":"ensayo", "password":secrets.token_urlsafe(20)}
@@ -166,6 +185,34 @@ class Local(unittest.TestCase):
         self.save("contact",id=o["client_id"])
         self.assertEqual(self.call("control")["customers"]["eligible"],[])
 
+
+    def test_baja_de_promociones_conserva_una_encuesta_y_bloquea_contacto(self):
+        self.payload["payment"]={"method":"cash","kind":"complete","amount_minor":60000}
+        o=self.call("orders",self.payload)
+        self.call(f"orders/{o['id']}/delivery",{"version":o["version"],"reason":"Ensayo"})
+        answers={"order_id":o["id"],"channel":"google","reason":"quality","status":"answered",
+                 "promotions":True,"request_key":"permiso-original-jornada"}
+        self.call("surveys",answers)
+        duplicate=dict(answers, promotions=False, request_key="permiso-duplicado-jornada")
+        self.assertEqual(self.nc.admin.request("surveys",duplicate)[0],409)
+        self.assertEqual(self.call("control")["customers"]["new"],1)
+        with store.database(write=True) as db:
+            db.execute("UPDATE orders SET created_at=?", (store.utc_stamp(datetime.now(store.UTC)-timedelta(days=120)),))
+        old=self.call("control")
+        self.assertEqual(len(old["customers"]["eligible"]),1)
+        stale={"action":"contact","id":o["client_id"],"version":old["settings"]["version"]}
+        folio=f"NC-{o['id']:06d}"
+        bad={"action":"optout","folio":folio,"phone":"0000000001","version":old["settings"]["version"]}
+        self.assertEqual(self.nc.admin.request("control",bad)[0],400)
+        self.save("optout",folio=folio,phone="+52 000 000 0000")
+        fresh=self.call("control")
+        self.assertEqual(fresh["customers"]["eligible"],[])
+        self.assertEqual(self.nc.admin.request("control",stale)[0],409)
+        stale["version"]=fresh["settings"]["version"]
+        self.assertEqual(self.nc.admin.request("control",stale)[0],409)
+        with store.database() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM client_surveys").fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT detail FROM audit WHERE action='optout'").fetchone()[0],"{}")
 
     def test_jornada_de_pc_sin_datos_de_clientas(self):
         import json

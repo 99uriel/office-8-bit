@@ -123,7 +123,8 @@ def workload(db, now, settings, extra=0):
             "suggested": suggested, "minutes_requested": extra}
 
 
-def customers(db, today, inactivity, contacts):
+def customers(db, today, settings):
+    inactivity = settings["inactivity"]
     result = {"new": 0, "returning": 0, "inactive": 0, "eligible": []}
     for row in store.rows(db, """SELECT c.id,c.name,c.phone,s.promotions,COUNT(*) AS n,MAX(o.created_at) AS last,
            SUM(CASE WHEN o.state<>'delivered' THEN 1 ELSE 0 END) AS open_count,
@@ -134,9 +135,10 @@ def customers(db, today, inactivity, contacts):
         days = (today-local_date(row["last"])).days
         group = "inactive" if days >= inactivity else "returning" if row["n"] > 1 else "new"
         result[group] += 1
-        sent = contacts.get(str(row["id"]))
+        sent = settings["contacts"].get(str(row["id"]))
         if (group == "inactive" and row["promotions"] == 1 and not row["owed"] and not row["open_count"]
-                and row["phone"] and (not sent or (today-store.business_day(sent)).days >= inactivity)):
+                and row["id"] not in settings["opted_out"] and row["phone"]
+                and (not sent or (today-store.business_day(sent)).days >= inactivity)):
             result["eligible"].append({"id": row["id"], "name": row["name"], "phone": row["phone"], "days": days})
     return result
 
@@ -209,5 +211,5 @@ def report(db, actor, settings, extra=0):
     catalog, campaign = services(db, today, settings, plan)
     return {"day": today.isoformat(), "at": now.strftime("%H:%M"), "debts": debts, "pickup": pickup,
             "deposits": deposits, "plan": plan, "forecast": forecast(db, today, settings),
-            "customers": customers(db, today, settings["inactivity"], settings["contacts"]), "catalog": catalog,
+            "customers": customers(db, today, settings), "catalog": catalog,
             "campaign": campaign, "inventory": inventory(db, settings), "cash": cash.state(db, actor, today)}

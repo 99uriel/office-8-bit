@@ -33,6 +33,12 @@ def main():
                 page.locator(".day-nav").get_by_text(name,exact=True).click()
                 expect(page.get_by_role("heading",name=heading,exact=True)).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), name
+                if name=="Clientas":
+                    page.locator("[name=folio]").fill(f"NC-{o['id']:06d}")
+                    page.locator("[name=phone]").fill("0000000000")
+                    with page.expect_response(lambda r: "/api/operativo/control" in r.url and r.request.method=="GET"):
+                        page.get_by_text("Excluir de promociones",exact=True).click()
+                    expect(page.locator("[name=folio]")).to_have_value("")
             page.locator("[name=csv]").fill(f"Fecha,Importe,Referencia\n{demo.today},300.00,ABC-456")
             page.get_by_text("Comparar abonos",exact=True).click()
             page.get_by_text("Confirmar 1 coincidencia única",exact=True).click()

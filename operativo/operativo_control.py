@@ -17,7 +17,7 @@ ERROR = store.OperativoError
 def settings(db):
     """Reproducir decisiones, no los archivos bancarios ni datos de contacto."""
     state = copy.deepcopy(day.DEFAULTS)
-    state.update(version=0, contacts={}, commitments={}, reminders={"regular": "18:30", "saturday": "14:30"})
+    state.update(version=0, contacts={}, opted_out=set(), commitments={}, reminders={"regular": "18:30", "saturday": "14:30"})
     for row in db.execute("SELECT id,action,entity_id,detail FROM audit WHERE entity=? ORDER BY id", (ENTITY,)):
         action = row["action"]
         record = json.loads(row["detail"])
@@ -43,6 +43,8 @@ def settings(db):
             state["matches"].pop(record["fingerprint"], None)
         elif action == "contact":
             state["contacts"][key] = record["day"]
+        elif action == "optout":
+            state["opted_out"].add(row["entity_id"])
     state["commitments"] = list(state["commitments"].values())
     return state
 
@@ -128,9 +130,22 @@ def save(db, actor, data, state):
         if fp not in state["matches"]:
             raise ERROR(409, "Movimiento sin vínculo.")
         detail = {"fingerprint":fp}
+    elif kind == "optout":
+        folio = store.text(data.get("folio"), "folio", 20).upper().removeprefix("NC-")
+        if not folio.isdecimal() or len(folio) > 15:
+            raise ERROR(400, "Escribe el folio de un pedido de la clienta.")
+        phone = store.clean_phone(data.get("phone"))
+        customer = store.one(db, """SELECT c.id FROM clients c JOIN orders o ON o.client_id=c.id
+                                 WHERE o.id=? AND c.phone=?""", (int(folio), phone))
+        if not customer:
+            raise ERROR(400, "El folio y el celular no corresponden a la misma clienta.")
+        entity = customer["id"]
+        if entity in state["opted_out"]:
+            raise ERROR(409, "La clienta ya está excluida de las promociones.")
+        detail = {}
     elif kind == "contact":
         entity = store.number(data.get("id"), "contacto")
-        eligible = day.customers(db, today, state["inactivity"], state["contacts"])["eligible"]
+        eligible = day.customers(db, today, state)["eligible"]
         if not any(c["id"] == entity for c in eligible):
             raise ERROR(409, "Actualiza la lista de seguimiento.")
         detail = {"day":today.isoformat()}

@@ -5,8 +5,10 @@ import hashlib
 import io
 import re
 import zipfile
+import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from xml.etree import ElementTree
 
 from . import operativo_store as store
@@ -48,6 +50,13 @@ def excel(raw):
                     value = "".join(t.text or "" for t in c.iterfind(".//{*}t"))
                 if ref.startswith("A") and value.isdecimal():
                     value = (date(1899, 12, 30)+timedelta(days=int(value))).isoformat()
+                if (ref.startswith("B") and c.get("t", "n") == "n" and
+                        re.fullmatch(r"[0-9]{1,7}\.[0-9]{3,20}", value)):
+                    # Solo tolerar residuos de representación de Excel, nunca fracciones de centavo.
+                    amount = Decimal(value)
+                    rounded = amount.quantize(Decimal("0.01"))
+                    if abs(amount-rounded) <= Decimal("0.000000001"):
+                        value = str(rounded)
                 row[ord(ref[0])-65] = value
             rows.append(row)
         return rows
@@ -82,7 +91,7 @@ def read_rows(data):
             raise ValueError
         return parsed
     except (ValueError, csv.Error, TypeError, IndexError, KeyError, RuntimeError, OverflowError,
-            zipfile.BadZipFile, ElementTree.ParseError, LookupError, OSError) as error:
+            zipfile.BadZipFile, zlib.error, ElementTree.ParseError, LookupError, OSError) as error:
         raise store.OperativoError(400, "Usa Fecha, Importe, Referencia en ese orden. De 1 a 300 abonos positivos con punto decimal.") from error
 
 
