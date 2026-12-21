@@ -1,4 +1,4 @@
-"""Comando de la oficina en la PC: `python o8b.py resumen` y `python o8b.py campana cifras | ver | proponer`.
+"""Comando de la oficina en la PC: `python o8b.py resumen`, `llave NOMBRE` y `campana cifras | ver | proponer`.
 
 Lo usan Uriel o un agente (Claude Code en la PC). `resumen` cuenta en pocas líneas lo que muestran
 las estaciones, para que el agente conteste «¿cómo vamos?» sin leer archivos grandes. `campana`
@@ -7,14 +7,17 @@ ni teléfonos) y guarda con el mismo candado que la oficina. No aprueba ni publi
 """
 
 import argparse
+import getpass
 import json
 import os
+import re
 import sys
 from datetime import date, timedelta
 
 from operativo import operativo_api, operativo_messages, operativo_stations, operativo_store, operativo_surveys
 
 from . import marketing_campaigns as campaigns
+from .office_secrets import write_secret
 
 DAYS = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
 MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
@@ -231,6 +234,15 @@ def proponer(text, service, when, as_json):
             "Falta que Uriel lo revise y lo apruebe en Administración → Marketing → Campaña.")
 
 
+def llave(name):
+    """Guarda una llave de las cuentas (Facebook, Google) sin mostrarla en pantalla ni dejarla en el historial."""
+    if not re.fullmatch(r"NANCY_[A-Z0-9_]{1,60}", name):
+        raise ValueError("El nombre debe ser uno de la tabla del README, por ejemplo NANCY_FACEBOOK_TOKEN_NANCY_COUTURE.")
+    value = getpass.getpass(f"Pega el valor de {name} (no se verá) y pulsa Enter: ").strip()
+    write_secret(name, value)
+    return f"Listo: {name} quedó guardada en el Administrador de credenciales ({len(value)} caracteres)."
+
+
 def read_text(args):
     if args.archivo:
         with open(args.archivo, encoding="utf-8") as source:
@@ -247,6 +259,8 @@ def parser():
     summary.add_argument("--json", action="store_true", help="Salida en JSON.")
     schedule = areas.add_parser("jornada", help="Excepciones del taller, cobranza y caja sin datos personales.")
     schedule.add_argument("--json", action="store_true", help="Salida en JSON.")
+    key = areas.add_parser("llave", help="Guarda en Windows la llave de una cuenta (Facebook, Google).")
+    key.add_argument("nombre", type=str.upper, help="Nombre de la tabla del README, p. ej. NANCY_FACEBOOK_TOKEN_NANCY_COUTURE.")
     campaign = areas.add_parser("campana", help="Campaña de Marketing de Nancy Couture.")
     actions = campaign.add_subparsers(dest="accion", required=True)
     for name, text in (("cifras", "Cifras agregadas y sugerencia para la publicidad."),
@@ -273,13 +287,15 @@ def main(argv=None):
             result = resumen(args.json)
         elif args.area == "jornada":
             result = jornada(args.json)
+        elif args.area == "llave":
+            result = llave(args.nombre)
         elif args.accion == "cifras":
             result = cifras(args.json)
         elif args.accion == "ver":
             result = ver(args.json)
         else:
             result = proponer(read_text(args), args.servicio, args.cuando, args.json)
-    except (campaigns.CampaignError, operativo_store.OperativoError) as error:
+    except (campaigns.CampaignError, operativo_store.OperativoError, ValueError) as error:
         print(f"No se pudo: {error}", file=sys.stderr)
         return 1
     except office().RequestError as error:

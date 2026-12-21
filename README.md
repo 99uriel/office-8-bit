@@ -146,7 +146,9 @@ Guarda el ID numérico de la ubicación de Google Business Profile en el editor.
 
 ### Guardar credenciales en Windows
 
-En **Administrador de credenciales → Credenciales de Windows → Agregar una credencial genérica**, usa el nombre de la tabla como destino. Escribe `Nancy Couture` como nombre de usuario y pega el valor correspondiente en el campo de contraseña. Crea una entrada por valor. La aplicación también acepta variables de entorno con esos mismos nombres para sesiones de desarrollo.
+En una terminal, en la carpeta de la oficina, escribe `py o8b.py llave` y el nombre de la tabla, por ejemplo `py o8b.py llave NANCY_FACEBOOK_TOKEN_NANCY_COUTURE`. Pega el valor y pulsa Enter: no se ve en pantalla ni queda en el historial. Repite con cada valor. La oficina lo lee en la siguiente consulta, sin reiniciar el servidor.
+
+Evita el formulario **Agregar una credencial genérica** del Administrador de credenciales para tokens largos: cuando la longitud es múltiplo de 4, Windows puede guardar el valor alterado. La aplicación también acepta variables de entorno con esos mismos nombres para sesiones de desarrollo.
 
 | Credencial genérica | Valor |
 | --- | --- |
