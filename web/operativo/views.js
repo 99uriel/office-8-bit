@@ -12,7 +12,8 @@ export const bridgeStatus = b => {
       "El servidor del celular está apagado"+(b.server ? " desde el "+esc(stampText(b.server)) : "")+": el celular no puede sincronizar."}</small>
     <small class="${phone?"":"red"}">${b.phone ? "Último contacto del celular: "+esc(stampText(b.phone)) : "El celular todavía no se ha conectado."}</small>`;
 };
-export const money = value => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format((value ?? 0) / 100);
+const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+export const money = value => pesos.format((value ?? 0) / 100);
 export const ic = (name, cls = "") => `<svg aria-hidden="true" class="icon ${cls}" viewBox="0 0 24 24">${paths[name] || paths.clipboard}</svg>`;
 export const field = (label, name, value = "", attrs = "") =>
   `<label class="labelgroup">${esc(label)}<input name="${name}" value="${esc(value)}" ${attrs}></label>`;

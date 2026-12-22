@@ -82,6 +82,7 @@ function monday(day) {
 }
 
 let jornada;
+let painted=""; // lo último que se dibujó, para no repetirlo en cada consulta
 function render() {
   const {page}=route();
   outer.classList.toggle("wide", page==="sale" || Boolean(state.ticket));
@@ -97,7 +98,7 @@ function render() {
     drawQR(document.querySelector("#ticket-qr"),state.ticket.token,5).catch(error=>tell(error.message,true));
     return;
   }
-  screen.innerHTML=page==="jornada"?jornada.jornada(state):view[page](state);
+  screen.innerHTML=painted=page==="jornada"?jornada.jornada(state):view[page](state);
 }
 
 function showLoadError(error) {
@@ -665,6 +666,11 @@ document.addEventListener("visibilitychange",()=>{
   else if(!saving && state.session?.user && route().page==="home") load();
   else refreshReady();
 });
+// Repintar solo si algo cambió: reemplazar la pantalla a medio toque hace que el toque se pierda.
+function refresh(fresh) {
+  state.data=fresh;
+  if (view[route().page](state)!==painted) render();
+}
 // Solo actualizar el resumen, sin reemplazar formularios o secciones abiertas.
 setInterval(async()=>{
   if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="jornada"
@@ -681,12 +687,12 @@ const unsaved=()=>[...screen.querySelectorAll("input,textarea")].some(i=>i.value
 setInterval(async()=>{
   if (document.hidden || saving || state.session?.user?.role!=="admin" || route().page!=="sales" || unsaved() || screen.contains(document.activeElement) && document.activeElement.matches("input,textarea,button")) return;
   const cycle=loadCycle;
-  try {const fresh=await api("sales?"+params({date:state.data.day}));if(cycle===loadCycle && !saving && !unsaved() && !screen.contains(document.activeElement)){state.data=fresh;render();}}catch(error){if(cycle===loadCycle)tell(error.message,true);}
+  try {const fresh=await api("sales?"+params({date:state.data.day}));if(cycle===loadCycle && !saving && !unsaved() && !screen.contains(document.activeElement)) refresh(fresh);}catch(error){if(cycle===loadCycle)tell(error.message,true);}
 },5000);
 setInterval(async()=>{
   if (document.hidden || saving || !state.session?.user || route().page!=="home") return;
   const cycle=loadCycle;
-  try {const fresh=await api("home"); if(cycle===loadCycle){state.data=fresh;render();}}
+  try {const fresh=await api("home"); if(cycle===loadCycle && !saving) refresh(fresh);}
   catch(error){if(cycle===loadCycle)tell(error.message,true);}
 },45000);
 
