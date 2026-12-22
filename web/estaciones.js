@@ -37,6 +37,7 @@
   let orders;
   let loadedAt = 0;
   let loading = null;
+  let failed = false;
   let current = null;
   let painted = "";
   let lateSeen = 0;
@@ -45,9 +46,14 @@
     if (loading) return loading;
     if (orders !== undefined && Date.now() - loadedAt < 15000) return orders;
     loading = fetch("/api/stations", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null)
-      .then((data) => { orders = data; loadedAt = Date.now(); return data; })
+      .then((response) => {
+        if (response.status === 401 || response.status === 403) orders = undefined; // ya no le toca ver estos datos
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+      })
+      .then((data) => { orders = data; loadedAt = Date.now(); failed = false; })
+      .catch(() => { failed = true; }) // un tropiezo no borra lo último que se leyó: la fuente dice a qué hora fue
+      .then(() => orders)
       .finally(() => { loading = null; });
     return loading;
   }
@@ -536,15 +542,20 @@
     return section;
   }
 
+  function noData() {
+    return [{
+      ribbon: "Sin datos de NC Operativo",
+      note: failed ? "No se pudo consultar NC Operativo. La oficina lo vuelve a intentar sola en unos segundos."
+        : "Crea la cuenta administradora en NC Operativo para ver aquí los pedidos del día."
+    }];
+  }
+
   function paint(views) {
     // Se repinta solo si algo cambió, para no quitar el foco en cada refresco.
     const key = JSON.stringify(views);
     if (key === painted) return;
     painted = key;
-    panel.replaceChildren(...(views ?? [{
-      ribbon: "Sin datos de NC Operativo",
-      note: "Crea la cuenta administradora en NC Operativo para ver aquí los pedidos del día."
-    }]).map(block));
+    panel.replaceChildren(...views.map(block));
   }
 
   function reveal(location, views) {
@@ -565,7 +576,7 @@
     if (current?.location !== location) return;
     paintHud();
     if (location === "estudio") return reveal(location, adminView(state, data));
-    if (!data) return reveal(location, null);
+    if (!data) return reveal(location, noData());
     reveal(location, location === "taller" ? workshopView(data) : counterView(data));
   }
 
