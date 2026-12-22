@@ -46,7 +46,7 @@ class ServidorHttpsTest(unittest.TestCase):
         with socket.create_connection(("127.0.0.1", self.port), timeout=5) as raw, \
                 client.wrap_socket(raw) as conn:
             conn.sendall(f"GET /operativo/icon.svg HTTP/1.0\r\nHost: 127.0.0.1:{self.port}\r\n\r\n".encode())
-            self.assertTrue(conn.recv(64).startswith(b"HTTP/1.0 200"))
+            self.assertTrue(conn.recv(64).startswith(b"HTTP/1.1 200"))
 
 
 if __name__ == "__main__":

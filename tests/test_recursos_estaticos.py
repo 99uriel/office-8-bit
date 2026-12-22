@@ -1,5 +1,6 @@
 """Pruebas de los recursos estáticos: que todo lo que la página necesita se sirva y nada más."""
 
+import gzip
 import json
 import posixpath
 import re
@@ -125,7 +126,7 @@ class StaticServingTests(unittest.TestCase):
         original_lock = server.OFFICE_LOCK_FILE
         server.OFFICE_LOCK_FILE = server.OFFICE_FILE + ".lock"
         self.addCleanup(setattr, server, "OFFICE_LOCK_FILE", original_lock)
-        listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        self.listener = listener = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
         threading.Thread(target=listener.serve_forever, daemon=True).start()
         self.addCleanup(listener.server_close)
         self.addCleanup(listener.shutdown)
@@ -148,7 +149,7 @@ class StaticServingTests(unittest.TestCase):
         return self.response(path)[0]
 
     def test_los_archivos_de_la_pagina_se_revisan_antes_de_reusar_la_copia(self):
-        for path in ("/oficina-3d/inicio.js", "/board.css"):
+        for path in ("/oficina-3d/inicio.js", "/board.css", "/operativo", "/operativo/views.js"):
             status, headers, _ = self.response(path)
             self.assertEqual(status, 200, path)
             self.assertEqual(headers.get_all("Cache-Control"), ["no-cache"], path)
@@ -158,6 +159,29 @@ class StaticServingTests(unittest.TestCase):
             self.assertEqual(headers.get_all("Cache-Control"), ["no-cache"], path)
         _, headers, _ = self.response("/api/office")
         self.assertEqual(headers.get_all("Cache-Control"), ["no-store"])
+
+    def test_los_textos_van_comprimidos_solo_en_el_servidor_del_celular(self):
+        original = (ROOT / "operativo/views.js").read_bytes()
+        gzipped = {"Accept-Encoding": "gzip, deflate"}
+        _, headers, body = self.response("/operativo/views.js", headers=gzipped)
+        self.assertIsNone(headers["Content-Encoding"])
+        self.assertEqual(body, original)
+
+        self.listener.operativo_origin = self.origin.replace("http", "https")
+        _, headers, body = self.response("/operativo/views.js")
+        self.assertIsNone(headers["Content-Encoding"])
+        self.assertEqual(body, original)
+        _, headers, body = self.response("/operativo/views.js", headers=gzipped)
+        self.assertEqual(headers["Content-Encoding"], "gzip")
+        self.assertEqual(headers["Content-Type"].split(";")[0], "text/javascript")
+        self.assertEqual(headers.get_all("Cache-Control"), ["no-cache"])
+        for name, value in server.SECURITY_HEADERS.items():
+            self.assertEqual(headers[name], value)
+        self.assertEqual(gzip.decompress(body), original)
+        again = {**gzipped, "If-Modified-Since": headers["Last-Modified"]}
+        self.assertEqual(self.response("/operativo/views.js", headers=again)[::2], (304, b""))
+        self.assertIsNone(self.response("/operativo/icon.svg", headers=gzipped)[1]["Content-Encoding"])
+        self.assertEqual(self.response("/server.py", headers=gzipped)[0], 404)
 
     def test_api_office_acepta_parametros_en_la_url(self):
         status, _, body = self.response("/api/office?x=1")

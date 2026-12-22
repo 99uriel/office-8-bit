@@ -19,7 +19,12 @@ class SlowHandler(server.CoutureHandler):
 
 class CierreServidorTest(unittest.TestCase):
     def test_el_cierre_espera_la_peticion_en_curso_y_no_la_conexion_muda(self):
-        office = server.OfficeServer(("127.0.0.1", 0), SlowHandler)
+        for kind in (server.OfficeServer, server.LocalOfficeServer):  # la del celular y la de la PC
+            with self.subTest(kind=kind.__name__):
+                self.check_close(kind)
+
+    def check_close(self, kind):
+        office = kind(("127.0.0.1", 0), SlowHandler)
         threading.Thread(target=office.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
         port = office.server_port
         base = threading.active_count()
@@ -43,7 +48,7 @@ class CierreServidorTest(unittest.TestCase):
         office.server_close()
         self.assertLess(time.monotonic() - start, 2)
         client.join(5)
-        self.assertTrue(answer and answer[0].startswith(b"HTTP/1.0 200"))
+        self.assertTrue(answer and answer[0].startswith(b"HTTP/1.1 200"))
 
 
 if __name__ == "__main__":

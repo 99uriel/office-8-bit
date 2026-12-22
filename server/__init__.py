@@ -1,6 +1,8 @@
 import argparse
 import base64
+import gzip
 import hashlib
+import io
 import json
 import ipaddress
 import os
@@ -10,7 +12,7 @@ import sqlite3
 import ssl
 import sys
 import tempfile
-from functools import partial
+from functools import lru_cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Event, Thread, current_thread
@@ -83,6 +85,8 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+# Más que los 10 s tras los que un celular revisa si su conexión sigue viva antes de reusarla para guardar.
+IDLE_SECONDS = 20
 SPRITE_PATH = re.compile(r"/(?:sprites|interior-sprites)/[a-zA-Z0-9][a-zA-Z0-9_-]*\.png")
 
 
@@ -169,6 +173,12 @@ def is_static_file(path):
         return False
 
 
+@lru_cache(maxsize=32)
+def compressed_file(path, modified, size):
+    """Se comprime una vez por versión del archivo (fecha y tamaño)."""
+    return gzip.compress(Path(path).read_bytes(), mtime=0)
+
+
 def is_office_asset(path):
     prefix = f"/{OFFICE_ASSET_DIR}/"
     return (
@@ -181,6 +191,11 @@ def is_office_asset(path):
 class CoutureHandler(SimpleHTTPRequestHandler):
     server_version = "Oficina"  # Sin anunciar versiones de Python.
     sys_version = ""
+    path = ""  # Una petición ilegible se rechaza antes de tener ruta.
+    # Una conexión sirve para varias peticiones: en el celular cada conexión nueva cuesta dos viajes de ida
+    # y vuelta (TCP y TLS) antes de pedir nada.
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # Encabezados y datos van en dos envíos: que el segundo no espere al primero.
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=WEB_DIR, **kwargs)
@@ -210,7 +225,27 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         busy = getattr(self.server, "busy", None)
         if busy is not None:
             busy.add(current_thread())  # Ya trajo su petición: el cierre la deja terminar.
-        return super().parse_request()
+        self.connection.settimeout(10)
+        if not super().parse_request():
+            return False
+        # Si se rechaza la petición sin leer sus datos, la conexión se cierra: de otro modo lo que quedó
+        # sin leer se tomaría como la petición siguiente. read_payload la deja abierta cuando ya los leyó.
+        self.keep_open = not self.close_connection and "Transfer-Encoding" not in self.headers
+        if "Content-Length" in self.headers or "Transfer-Encoding" in self.headers:
+            self.close_connection = True
+        return True
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        finally:
+            busy = getattr(self.server, "busy", None)
+            if busy is not None:
+                busy.discard(current_thread())  # Entre peticiones el cierre no la espera.
+                if self.server.closing:
+                    self.close_connection = True
+            if not self.close_connection:
+                self.connection.settimeout(IDLE_SECONDS)
 
     def allowed_host(self):
         port = self.server.server_port
@@ -254,6 +289,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.send_header("Service-Worker-Allowed", "/operativo")
         for name, value in SECURITY_HEADERS.items():
             self.send_header(name, value)
+        if self.close_connection:
+            self.send_header("Connection", "close")
         if getattr(self, "revalidar", False):
             # Que el navegador pregunte antes de reusar su copia: tras una actualización no debe
             # mezclar un index.html nuevo con scripts viejos. Si no cambió, recibe un 304 sin datos.
@@ -273,6 +310,7 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         if path in ("/", "/index.html"):
             self.send_response(303)
             self.send_header("Location", "/operativo?panel=oficina")
+            self.send_header("Content-Length", "0")
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
         elif allowed is None:
@@ -305,10 +343,10 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             self.operativo_request(False, path, query)
         elif operativo_api.SHELL.fullmatch(path):
             self.path = "/operativo/index.html"
-            serve()
+            self.serve_checked(serve)
         elif path in operativo_api.FILES:
             self.path = path
-            serve()
+            self.serve_checked(serve)
         elif self.protect_office(path):
             return
         elif path == "/api/state":
@@ -332,12 +370,38 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             return
         if self.path == "/":
             self.path = "/index.html"
+        self.serve_checked(serve)
+
+    def serve_checked(self, serve):
         # Solo para esta respuesta: con la conexión abierta, la siguiente puede ser de la API.
         self.revalidar = True
         try:
             serve()
         finally:
             self.revalidar = False
+
+    def send_head(self):
+        # Al celular los textos de la app le llegan comprimidos; en la PC no hace falta.
+        path = self.translate_path(self.path)
+        if not (getattr(self, "revalidar", False) and getattr(self.server, "operativo_origin", None)
+                and path.endswith((".html", ".js", ".css")) and "gzip" in self.headers.get("Accept-Encoding", "")):
+            return super().send_head()
+        try:
+            stat = os.stat(path)
+            data = compressed_file(path, stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return super().send_head()
+        modified = self.date_time_string(stat.st_mtime)
+        if self.headers.get("If-Modified-Since") == modified:
+            return super().send_head()  # Sin cambios: responde 304.
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Last-Modified", modified)
+        self.end_headers()
+        return io.BytesIO(data)
 
     def do_POST(self):
         path, _, query = self.path.partition("?")
@@ -446,8 +510,9 @@ class CoutureHandler(SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", ""))
             if not 0 < length <= limit:
                 raise ValueError("Tamaño inválido.")
-            body = self.rfile.read(length).decode("utf-8")
-            payload = json.loads(body, parse_constant=reject_json_constant)
+            body = self.rfile.read(length)
+            self.close_connection = not self.keep_open or len(body) < length
+            payload = json.loads(body.decode("utf-8"), parse_constant=reject_json_constant)
             if not isinstance(payload, dict):
                 raise ValueError("El cambio debe ser un objeto.")
             json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -585,7 +650,8 @@ class CoutureHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(data)
+        if self.command != "HEAD":
+            self.wfile.write(data)
 
     def campaign_photo(self, business, value):
         """Guarda la foto elegida (JPEG o PNG, hasta 4 MB) y devuelve su nombre; None la quita."""
@@ -711,17 +777,6 @@ def google_connection(details, provider):
     return result
 
 
-class LocalOfficeServer(ThreadingHTTPServer):
-    """Oficina de la PC dentro del servidor del celular: así hay un solo proceso con la base abierta."""
-    allow_reuse_address = False
-
-    def server_bind(self):
-        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
-            # En Windows, sin esto otro programa podría escuchar en el mismo puerto.
-            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        super().server_bind()
-
-
 def open_local_office(demo_db_path, port=PORT):
     """127.0.0.1:8080 para la app de Windows; si el puerto está ocupado, la app abre su propio servidor."""
     try:
@@ -767,6 +822,7 @@ class OfficeServer(ThreadingHTTPServer):
 
     def __init__(self, *args, **kwargs):
         self.busy = set()
+        self.closing = False
         super().__init__(*args, **kwargs)
 
     def process_request_thread(self, request, client_address):
@@ -776,6 +832,7 @@ class OfficeServer(ThreadingHTTPServer):
             self.busy.discard(current_thread())
 
     def server_close(self):
+        self.closing = True  # Antes de mirar quién sigue ocupado: quien termine ya no espera otra petición.
         super().server_close()
         for thread in list(self.busy):
             thread.join()
@@ -785,6 +842,17 @@ class OfficeServer(ThreadingHTTPServer):
         if isinstance(sys.exc_info()[1], (ssl.SSLError, ConnectionError, TimeoutError)):
             return
         super().handle_error(request, client_address)
+
+
+class LocalOfficeServer(OfficeServer):
+    """Oficina de la PC dentro del servidor del celular: así hay un solo proceso con la base abierta."""
+    allow_reuse_address = False
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            # En Windows, sin esto otro programa podría escuchar en el mismo puerto.
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 def use_tls(server, tls):
