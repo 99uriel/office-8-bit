@@ -376,6 +376,36 @@ class OperativoTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "delete")  # un solo archivo
         self.assertEqual(self.success(self.admin, "home")["backup"], today)
 
+    def test_al_cerrar_la_oficina_el_respaldo_lleva_lo_vendido_en_el_dia(self):
+        self.bootstrap()
+        copy = store.daily_backup()  # La copia que se hace al abrir.
+        with store.database(write=True) as db:
+            db.execute("UPDATE users SET name='Venta de la tarde'")
+
+        def saved():
+            with closing(sqlite3.connect(copy)) as db:
+                return db.execute("SELECT name FROM users").fetchone()[0]
+
+        class Closing:
+            waits = iter((False, True))  # Media hora con la oficina abierta y luego el cierre.
+
+            def wait(self, _seconds):
+                seen.append(saved())
+                return next(self.waits)
+
+        seen = []
+        self.enterContext(mock.patch.object(operativo_api.backups, "external_backup"))
+        server.keep_daily_backup(Closing())
+        self.assertNotIn("Venta de la tarde", seen)  # Abierta, la copia del día no se vuelve a hacer.
+        self.assertEqual(saved(), "Venta de la tarde")
+        copy.with_name(copy.name + ".1.tmp").write_bytes(b"a medias")  # Quedó de un cierre forzado.
+        # Si la copia nueva falla, se conserva la que ya estaba.
+        with mock.patch.object(store, "copy_database", side_effect=sqlite3.DatabaseError("dañada")):
+            with self.assertRaises(sqlite3.DatabaseError):
+                store.daily_backup(refresh=True)
+        self.assertEqual(saved(), "Venta de la tarde")
+        self.assertEqual(list(store.backup_folder().glob("*.tmp")), [])
+
     def test_inicio_muestra_el_puente_con_el_celular(self):
         self.enterContext(mock.patch.dict(operativo_api._bridge, clear=True))
         self.bootstrap()

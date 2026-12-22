@@ -7,7 +7,7 @@ import re
 import secrets
 import sqlite3
 import unicodedata
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -206,10 +206,11 @@ def copy_database(path, target):
             raise sqlite3.DatabaseError("El respaldo no pasó la revisión de integridad.")
 
 
-def daily_backup(path=None, day=None):
+def daily_backup(path=None, day=None, refresh=False):
     """Copia diaria de la base en «Datos NC/respaldos»; conserva los últimos 30 días.
 
     Usa la copia en caliente de SQLite, revisa su integridad y solo entonces la deja con su nombre final.
+    Con «refresh» renueva la copia del día: si algo falla, queda la que ya estaba.
     """
     path = DB_PATH if path is None else path
     if not path.is_file():
@@ -217,10 +218,13 @@ def daily_backup(path=None, day=None):
     day = local_now().date() if day is None else day
     folder = backup_folder(path)
     target = folder / f"{path.stem}-{day.isoformat()}.sqlite3"
-    if target.is_file():
+    if target.is_file() and not refresh:
         return target
     folder.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".tmp")
+    for leftover in folder.glob(f"{path.stem}-*.tmp"):  # De un cierre forzado a media copia.
+        with suppress(OSError):
+            leftover.unlink()
+    partial = target.with_name(f"{target.name}.{os.getpid()}.tmp")
     try:
         copy_database(path, partial)
         os.replace(partial, target)

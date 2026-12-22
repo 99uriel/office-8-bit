@@ -800,10 +800,13 @@ def keep_bridge_alive(stop):
 
 
 def keep_daily_backup(stop, every=1800):
-    """Respalda al abrir, cada media hora y una última vez al cerrar el servidor."""
+    """Respalda al abrir, cada media hora y una última vez al cerrar el servidor.
+
+    Al cerrar se renueva la copia diaria, para que lleve también lo que se vendió después de abrir.
+    """
     closing_down = False
     while True:
-        for label, backup in (("el respaldo diario", operativo_api.store.daily_backup),
+        for label, backup in (("el respaldo diario", partial(operativo_api.store.daily_backup, refresh=closing_down)),
                               ("la segunda copia", operativo_api.backups.external_backup)):
             try:
                 backup()
