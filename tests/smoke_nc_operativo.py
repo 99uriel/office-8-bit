@@ -14,6 +14,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+# Edge en la PC; donde no hay Edge (Linux, la nube) O8B_NAVEGADOR lleva la ruta de otro Chromium.
+BROWSER = {"executable_path": os.environ["O8B_NAVEGADOR"]} if os.environ.get("O8B_NAVEGADOR") else {"channel": "msedge"}
+
 
 def copy_project(root, destination):
     local_data = {
@@ -85,7 +88,7 @@ def enter(page, location):
 def check_office(origin):
     name = "Prueba de recorrido"
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        browser = playwright.chromium.launch(**BROWSER, headless=True)
         page = browser.new_page(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
         page.set_default_timeout(10_000)
         page.goto(f"{origin}/operativo")

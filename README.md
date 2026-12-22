@@ -88,7 +88,7 @@ python -m pip install -r requirements.txt "playwright==1.65.3"
 python -B tests/smoke_nc_operativo.py
 ```
 
-La prueba crea una cuenta ficticia y recorre **Mapa → Nancy Couture → Taller → NC Operativo**. Usa una copia temporal del proyecto con datos de ejemplo y cierra su servidor al terminar.
+La prueba crea una cuenta ficticia y recorre **Mapa → Nancy Couture → Taller → NC Operativo**. Usa una copia temporal del proyecto con datos de ejemplo y cierra su servidor al terminar. Donde no hay Edge, la variable `O8B_NAVEGADOR` con la ruta de otro Chromium permite correrla.
 
 ## Mapa de negocios
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tests.smoke_nc_operativo import BROWSER
 from tests.test_automatizacion_nc import Local
 
 
@@ -16,7 +17,7 @@ def main():
         errors = []
         origin = demo.nc.origin
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="msedge", headless=True)
+            browser = pw.chromium.launch(**BROWSER, headless=True)
             context = browser.new_context(viewport={"width":360,"height":800},locale="es-MX",is_mobile=True)
             context.add_cookies([dict(name=c.name,value=c.value,url=origin) for c in demo.nc.admin.jar])
             page = context.new_page()
