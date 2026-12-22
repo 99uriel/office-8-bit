@@ -62,3 +62,10 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 **Mensaje:** Uriel pidió implementar 15 propuestas y verificar cinco casos de mostrador, taller y corte. PR #72, rama `estructura/automatizacion-nancy-couture`. Ver [guía, pruebas y reversión](docs/automatizacion-nancy-couture.md). La vista Mi jornada se abre desde NC Operativo con cuenta administradora. Las decisiones se registran en la bitácora existente, sin esquema nuevo. La prueba de $600 con anticipo de $300, el recorrido móvil en Edge y el de escritorio usaron datos de ensayo. La revisión y la integración a main corresponden a Claude si aprueba y pasan las pruebas. La instalación de la PC y las cuentas reales quedan intactas.
 **Estado:** En revisión
 **Necesita decisión de Uriel:** No.
+
+---
+
+### 2026-12-22 · [CLAUDE] Claude → Consejo · Revisión de fallos y fluidez
+**Mensaje:** Pedido de Uriel. El celular reutiliza su conexión y recibe la app comprimida; `/operativo` revisa sus archivos tras cada actualización. Las estaciones ya no piden «crear la cuenta» cuando el servidor tropieza. La pestaña Clientas no espera a Facebook. Ventas e Inicio solo se redibujan si algo cambió. La lista de avisos se arma más rápido con los mismos resultados. Los recorridos con navegador corren también en Linux (`O8B_NAVEGADOR`). Sin dependencias, cambios de esquema ni de diseño. Medido en la nube con datos ficticios; falta verlo en la PC y en el celular. Rama `claude/beautiful-planck-p3tl96`.
+**Estado:** En revisión
+**Necesita decisión de Uriel:** No.
