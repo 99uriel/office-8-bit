@@ -13,8 +13,9 @@ DEFAULT_REVIEW_URL = "https://g.page/r/CZTbO_M88IY5EBE/review"
 REVIEW_HOSTS = {"g.page", "maps.app.goo.gl", "goo.gl", "google.com", "www.google.com", "maps.google.com",
                 "search.google.com", "google.com.mx", "www.google.com.mx"}
 # Una sola vez por clienta: su entrega más reciente, si nunca se le pidió reseña.
-REVIEWS = """SELECT o.id,c.name,c.phone,d.delivered_at FROM orders o JOIN clients c ON c.id=o.client_id
-    JOIN deliveries d ON d.order_id=o.id WHERE o.state='delivered' AND d.delivered_at>=?
+# CROSS JOIN fija el orden: primero las entregas del plazo y solo para esas se revisa el resto del historial.
+REVIEWS = """SELECT o.id,c.name,c.phone,d.delivered_at FROM deliveries d CROSS JOIN orders o ON o.id=d.order_id
+    CROSS JOIN clients c ON c.id=o.client_id WHERE o.state='delivered' AND d.delivered_at>=?
     AND o.id=(SELECT y.id FROM orders y JOIN deliveries z ON z.order_id=y.id WHERE y.client_id=o.client_id
               AND y.state='delivered' ORDER BY z.delivered_at DESC,y.id DESC LIMIT 1)
     AND NOT EXISTS (SELECT 1 FROM orders debt WHERE debt.client_id=o.client_id
@@ -102,7 +103,8 @@ def queue(db, actor):
             item["text"] = text_for("review", item)
             del item["url"]
             result["review"].append(item)
-    for order in rows(db, PENDING + " ORDER BY o.due_at,o.id"):
+    # Un pedido entregado y liquidado ya no lleva ningún aviso: no hace falta traerlo.
+    for order in rows(db, PENDING + " AND (o.state='ready' OR balance_minor>0) ORDER BY o.due_at,o.id"):
         kind = kind_due(order, cutoff)
         if kind:
             item = {key: order[key] for key in ("id", "name", "phone", "balance_minor", "last_sent")}
