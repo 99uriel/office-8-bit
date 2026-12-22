@@ -104,7 +104,9 @@
       const action = `crm-${item.id}-${item.kind}`;
       await api("messages", { order_id: item.id, kind: item.kind, request_key: requestKey(action) });
       keys.delete(action);
-      await paint();
+      const queue = await api("messages");
+      // Solo cambia la lista: no se vuelve a consultar Facebook ni se borra lo escrito en el buscador.
+      button.closest("section")?.replaceWith(pendingBlock(queue));
     } catch (error) {
       button.disabled = false;
       note.textContent = error.message;
@@ -177,10 +179,15 @@
     }
   }
 
-  async function networksBlock() {
+  // Facebook puede tardar varios segundos: cada renglón se llena cuando contesta, sin detener la pestaña.
+  function networksBlock() {
     const { section, body } = block("Mensajes y opiniones", "star", true);
     const list = element("ul", "station-summary-list");
-    list.append(...await Promise.all([facebookRow(), googleRow()]));
+    for (const [name, ready] of [["Facebook", facebookRow()], ["Reseñas de Google", googleRow()]]) {
+      const waiting = row(name, "Consultando…");
+      list.append(waiting);
+      ready.then((found) => waiting.replaceWith(found));
+    }
     body.append(list);
     return section;
   }
@@ -232,9 +239,9 @@
     const cycle = ++paintCycle;
     try {
       csrf = (await api("me")).csrf ?? "";
-      const [queue, networks] = await Promise.all([api("messages"), networksBlock()]);
+      const queue = await api("messages");
       if (cycle !== paintCycle || panel.hidden) return;
-      panel.replaceChildren(pendingBlock(queue), networks, searchBlock());
+      panel.replaceChildren(pendingBlock(queue), networksBlock(), searchBlock());
     } catch (error) {
       if (cycle !== paintCycle || panel.hidden) return;
       const { section, body } = block("Clientas", "chat");
