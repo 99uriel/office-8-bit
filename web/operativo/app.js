@@ -102,6 +102,7 @@ function render() {
 }
 
 function showLoadError(error) {
+  painted=""; // al volver la conexión se dibuja aunque los datos sean los mismos
   screen.innerHTML=`<h2>No se pudo abrir esta vista</h2><button class="btn outline" type="button" data-do="retry">Reintentar</button><a class="btn ghost" href="${base}" data-page>Volver al inicio</a>`;
   tell(error.message,true);
 }
