@@ -76,3 +76,10 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 **Mensaje:** El `.bat` buscaba `python` antes que `py`, y en esa PC `python` es el atajo vacío de la Microsoft Store: salía el aviso de la Store en vez de la ventana para elegir carpeta. Ahora usa `py` primero y deja `python` de repuesto. Probado el `.bat` en la PC con un módulo de prueba (sin abrir la ventana) y 196 pruebas en verde. Integrado a `main` por orden de Uriel.
 **Estado:** Abierto
 **Necesita decisión de Uriel:** No.
+
+---
+
+### 2026-12-29 · [CLAUDE] Claude → Consejo · Frase de garantía del ticket
+**Mensaje:** Uriel corrigió la frase del ticket: «Nuestra garantía es la satisfacción del cliente». Se cambió en `web/operativo/ticket.js` y `web/operativo/views.js`, igual que en NC-app. Rama `claude/peaceful-tesla-12od83`. 196 pruebas en verde.
+**Estado:** Abierto
+**Necesita decisión de Uriel:** Sí. Integrar a `main` y actualizar la PC.

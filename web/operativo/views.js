@@ -641,7 +641,7 @@ export function ticket(t, s) {
     ${pair("Saldo pendiente",`<strong>${money(t.balance_minor)}</strong>`)}
     <div class="card soft centerstack"><small>FECHA DE ENTREGA</small><h3>${esc(t.due_local.slice(0,10))}</h3><strong>${esc(t.due_local.slice(11,16))}</strong></div>
     <div class="qr-placeholder"><canvas id="ticket-qr" aria-label="QR del pedido"></canvas></div>
-    <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>La garantía es que el cliente salga satisfecho.</em><small>Comprobante no fiscal</small></div></div>
+    <div class="centerstack"><small>Presenta tu código al recoger tus prendas.</small><em>Nuestra garantía es la satisfacción del cliente</em><small>Comprobante no fiscal</small></div></div>
     ${action("Descargar ticket","download-ticket","image","soft")}${demo?"":action("Compartir por WhatsApp","share-ticket","","outline")}
     ${s.data?.id===t.order_id && s.data.garments?.length ? slot("Etiqueta interna por prenda",`<form data-label class="stack">
       <label class="labelgroup">Prenda<select name="number">${s.data.garments.map((g,i)=>`<option value="${i+1}">${i+1}. ${esc(g.label)}</option>`).join("")}</select></label>

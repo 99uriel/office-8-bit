@@ -121,7 +121,7 @@ export async function ticketFile(ticket, timezone) {
   line(localDue(ticket.due_local),width/2,"bold 15px system-ui","#392B24","center"); y+=44;
   pen.drawImage(qr,(width-qr.width)/2,y); y+=qr.height+16;
   line("Presenta tu código al recoger tus prendas.",width/2,"12px system-ui","#8C7861","center"); y+=20;
-  line("La garantía es que el cliente salga satisfecho.",width/2,"italic 13px Georgia","#392B24","center"); y+=19;
+  line("Nuestra garantía es la satisfacción del cliente",width/2,"italic 13px Georgia","#392B24","center"); y+=19;
   line("Comprobante no fiscal",width/2,"12px system-ui","#8C7861","center"); y+=22;
   for (const note of privacy) { line(note,width/2,"11px system-ui","#8C7861","center"); y+=14; }
   const png = await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
