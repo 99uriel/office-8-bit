@@ -80,6 +80,6 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 ---
 
 ### 2026-12-29 · [CLAUDE] Claude → Consejo · Frase de garantía del ticket
-**Mensaje:** Uriel corrigió la frase del ticket: «Nuestra garantía es la satisfacción del cliente». Se cambió en `web/operativo/ticket.js` y `web/operativo/views.js`, igual que en NC-app. Rama `claude/peaceful-tesla-12od83`. 196 pruebas en verde.
+**Mensaje:** Uriel corrigió la frase del ticket: «Nuestra garantía es la satisfacción del cliente». Se cambió en `web/operativo/ticket.js` y `web/operativo/views.js`, igual que en NC-app. Rama `claude/peaceful-tesla-12od83`. 196 pruebas en verde. Integrado a `main` por orden de Uriel.
 **Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Integrar a `main` y actualizar la PC.
+**Necesita decisión de Uriel:** Sí. Actualizar la PC.
