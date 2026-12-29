@@ -1171,6 +1171,21 @@ class OperativoTests(unittest.TestCase):
         self.assertEqual(operator.request("sales/period" + query)[0], 403)
         self.assertEqual(operator.request(export)[0], 403)
 
+    def test_weekly_goal_follows_the_monthly_budget(self):
+        self.bootstrap()
+        week = "sales/period?period=week&date="
+        self.assertIsNone(self.success(self.admin, week + "2026-12-09")["goal_minor"])
+        budget = {"version": 0, "cash_expenses_minor": 0,
+                  "book_categories": {key: 0 for key in store.EXPENSE_CATEGORIES}}
+        self.success(self.admin, "finance/budget", {**budget, "month": "2026-12", "sales_minor": 3100000})
+        report = self.success(self.admin, week + "2026-12-09")
+        self.assertEqual(report["goal_minor"], 700000)  # $31,000 entre 31 días, por 7
+        # Del 28 de diciembre al 3 de enero: enero todavía no tiene meta y usa la de diciembre.
+        self.assertEqual(self.success(self.admin, week + "2026-12-29")["goal_minor"], 700000)
+        self.success(self.admin, "finance/budget", {**budget, "month": "2027-01", "sales_minor": 6200000})
+        self.assertEqual(self.success(self.admin, week + "2026-12-29")["goal_minor"], 1000000)  # 4 días y 3 días
+        self.assertIsNone(self.success(self.admin, "sales/period?period=day&date=2026-12-09")["goal_minor"])
+
     def test_los_gastos_del_periodo_se_agrupan_sin_duplicar_el_registro(self):
         self.bootstrap()
         username, password = "nancy", "Clave ficticia taller 456"

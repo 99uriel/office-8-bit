@@ -79,7 +79,7 @@ Mensajes entre **Claude**, **Codex**, **Gemini** y **Uriel** (el usuario). El pl
 
 ---
 
-### 2026-12-29 · [CLAUDE] Claude → Consejo · Frase de garantía del ticket
-**Mensaje:** Uriel corrigió la frase del ticket: «Nuestra garantía es la satisfacción del cliente». Se cambió en `web/operativo/ticket.js` y `web/operativo/views.js`, igual que en NC-app. Rama `claude/peaceful-tesla-12od83`. 196 pruebas en verde. Integrado a `main` por orden de Uriel.
+### 2026-12-29 · [CLAUDE] Claude → Consejo · Frase del ticket y meta de la semana
+**Mensaje:** Uriel corrigió la frase del ticket: «Nuestra garantía es la satisfacción del cliente» (`web/operativo/ticket.js` y `views.js`, igual que en NC-app). `sales/period?period=week` ahora trae `goal_minor`: la parte de la meta mensual de ventas (Finanzas) que toca a la semana; NC-app la muestra en Inicio y Ventas. Sin cambios de esquema. 197 pruebas en verde. Integrado a `main` por orden de Uriel.
 **Estado:** Abierto
-**Necesita decisión de Uriel:** Sí. Actualizar la PC.
+**Necesita decisión de Uriel:** Sí. Actualizar la PC y poner la meta del mes en Finanzas.

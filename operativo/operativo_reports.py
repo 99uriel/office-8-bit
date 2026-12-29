@@ -129,6 +129,22 @@ def daily(db, actor, day):
     }
 
 
+def week_goal(db, monday):
+    """Meta de la semana: la parte que le toca de la meta mensual de ventas (Finanzas), en pesos cerrados.
+
+    Si la semana cruza a un mes sin meta, sus días usan la del otro mes. Sin ninguna meta, None.
+    """
+    rates = []
+    for offset in range(7):
+        day = monday + timedelta(days=offset)
+        first = day.replace(day=1)
+        length = ((first + timedelta(days=32)).replace(day=1) - first).days
+        saved = one(db, "SELECT sales_minor FROM monthly_budgets WHERE month=?", (day.isoformat()[:7],))
+        rates.append(saved["sales_minor"] / length if saved and saved["sales_minor"] else None)
+    known = [rate for rate in rates if rate is not None]
+    return round(sum(known) * 7 / len(known) / 100) * 100 if known else None
+
+
 def sales_period(db, actor, query):
     require(actor, "sales.read")
     period = query.get("period", "day")
@@ -204,6 +220,7 @@ def sales_period(db, actor, query):
         "profit_minor": received - expenses, "days": days,
         "expenses": sorted(categories.values(), key=lambda group: group["category"]),
         "expense_categories": EXPENSE_CATEGORIES, "expense_methods": EXPENSE_METHODS,
+        "goal_minor": week_goal(db, start_day) if period == "week" else None,
     }
 
 
